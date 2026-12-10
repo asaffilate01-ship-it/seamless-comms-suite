@@ -23,7 +23,7 @@ export function hashServiceSecret(secret: string) {
 
 export function verifyServiceSecret(secret: string, expectedHash: string) {
   // Node's hex decoder silently truncates malformed input; require a complete digest.
-  if (typeof expectedHash !== "string" || !/^[a-fA-F0-9]{64}$/.test(expectedHash)) return false;
+  if (typeof expectedHash !== "string" || expectedHash.length !== 64 || !/^[a-fA-F0-9]{64}$/.test(expectedHash)) return false;
   const actual = Buffer.from(hashServiceSecret(secret), "hex");
   const expected = Buffer.from(expectedHash, "hex");
   return actual.length === expected.length && timingSafeEqual(actual, expected);
