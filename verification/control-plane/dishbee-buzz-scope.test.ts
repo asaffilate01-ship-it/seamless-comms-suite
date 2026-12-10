@@ -50,7 +50,7 @@ test("service secret verification rejects truncated, appended and malformed hexa
   expect(verifyServiceSecret(secret,hash)).toBe(true);
   expect(verifyServiceSecret(secret,hash.toUpperCase())).toBe(true);
   expect(verifyServiceSecret("different",hash)).toBe(false);
-  for(const malformed of [hash.slice(0,-1),hash+"g",hash+"00",hash.slice(0,-1)+"g",hash+"\u0020"]){
+  for(const malformed of [hash.slice(0,-1),hash+"g",hash+"00",hash.slice(0,-1)+"g",hash+"\u0020",hash+"\n"]){
     expect(verifyServiceSecret(secret,malformed)).toBe(false);
   }
 });
