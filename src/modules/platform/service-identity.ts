@@ -65,3 +65,21 @@ export function authoriseServiceScope(
   if (!match) throw new Error("Service scope refused");
   return match;
 }
+
+/** Endpoints that do not apply brand filters must never admit brand-scoped keys.
+ * A missing location is a whole-product read/write, not a wildcard for restricted keys.
+ * Leave the generic matcher unchanged for separately audited endpoint contracts.
+ */
+export function authoriseUnbrandedServiceScope(
+  record: ServiceCredentialRecord,
+  requested: {tenantId:string;productKey:string;locationId?:string|null;capability:string},
+  now = new Date(),
+) {
+  return authoriseServiceScope({
+    ...record,
+    scopes: record.scopes.filter(scope =>
+      !scope.brandIds?.length &&
+      (!scope.locationIds?.length || (!!requested.locationId && scope.locationIds.includes(requested.locationId)))
+    ),
+  }, requested, now);
+}

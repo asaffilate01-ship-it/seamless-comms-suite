@@ -1,6 +1,6 @@
 import {z} from "zod";
 import {createHash,timingSafeEqual} from "node:crypto";
-import {authoriseServiceScope,parseServiceAuthorization,verifyServiceSecret,type ServiceCredentialRecord} from "@/modules/platform/service-identity";
+import {authoriseServiceScope,authoriseUnbrandedServiceScope,parseServiceAuthorization,verifyServiceSecret,type ServiceCredentialRecord} from "@/modules/platform/service-identity";
 import {CRICLUME_BUDGET_REQUIRED,legacyIntelligenceRunAllowed} from "@/modules/intelligence/criclume-policy";
 import {criclumeBudgetedStartSchema,criclumeBudgetedCancelSchema,sanitizeBudgetAdmissionResult,sanitizeBudgetCancelResult} from "@/modules/intelligence/criclume-budget-contract";
 
@@ -89,7 +89,9 @@ export async function serveIntelligenceService(httpRequest:Request){
    input.operation==="action.review"?"intelligence.action.review":
    input.operation==="action.claim"?"intelligence.action.claim":
    input.operation==="action.finish"?"intelligence.action.finish":"ai.proposals";
-  const permittedScope=credential?authoriseServiceScope(credential,{tenantId:input.tenantId,productKey:input.productKey,capability}):null;
+  // The Dishbee intelligence contract does not apply brand or location filters to runs,
+  // steps, jobs or actions. Reject restricted service credentials rather than widening them.
+  const permittedScope=credential?(input.productKey==="dishbee"?authoriseUnbrandedServiceScope:authoriseServiceScope)(credential,{tenantId:input.tenantId,productKey:input.productKey,capability}):null;
   if(["action.review","action.claim","action.finish"].includes(input.operation)){
    // This execution contract is product-wide. Restricted location/brand keys
    // cannot silently acquire broader authority through an omitted location.
