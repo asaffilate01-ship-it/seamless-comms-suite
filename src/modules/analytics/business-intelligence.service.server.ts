@@ -1,6 +1,6 @@
 import {z} from "zod";
 import {
-  authoriseServiceScope,
+  authoriseUnbrandedServiceScope,
   parseServiceAuthorization,
   verifyServiceSecret,
   type ServiceCredentialRecord,
@@ -51,7 +51,7 @@ export async function serveBusinessIntelligenceSummary(request:Request){
   try{
     const input=schema.parse(await request.json());
     const{db,credential}=await authenticate(request);
-    authoriseServiceScope(credential,{
+    authoriseUnbrandedServiceScope(credential,{
       tenantId:input.tenantId,productKey:input.productKey,locationId:input.locationId??undefined,
       capability:"intelligence.read",
     });
