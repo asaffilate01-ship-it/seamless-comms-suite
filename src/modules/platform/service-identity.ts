@@ -22,6 +22,8 @@ export function hashServiceSecret(secret: string) {
 }
 
 export function verifyServiceSecret(secret: string, expectedHash: string) {
+  // Node's hex decoder silently truncates malformed input; require a complete digest.
+  if (typeof expectedHash !== "string" || expectedHash.length !== 64 || !/^[a-fA-F0-9]{64}$/.test(expectedHash)) return false;
   const actual = Buffer.from(hashServiceSecret(secret), "hex");
   const expected = Buffer.from(expectedHash, "hex");
   return actual.length === expected.length && timingSafeEqual(actual, expected);
@@ -40,6 +42,15 @@ export function parseServiceAuthorization(header: string | null) {
   return { keyId, secret };
 }
 
+/** Null is an explicitly non-expiring credential; corrupt expiry data fails closed. */
+export function credentialExpiryRefused(expiresAt: string | null | undefined, now = new Date()) {
+  const current = now.getTime();
+  if (!Number.isFinite(current)) return true;
+  if (expiresAt == null) return false;
+  const expiry = typeof expiresAt === "string" ? Date.parse(expiresAt) : NaN;
+  return !Number.isFinite(expiry) || expiry <= current;
+}
+
 export function authoriseServiceScope(
   record: ServiceCredentialRecord,
   requested: {
@@ -52,7 +63,7 @@ export function authoriseServiceScope(
   now = new Date(),
 ) {
   if (record.status !== "active") throw new Error("Service credential is not active");
-  if (record.expiresAt && Date.parse(record.expiresAt) <= now.getTime()) {
+  if (credentialExpiryRefused(record.expiresAt, now)) {
     throw new Error("Service credential expired");
   }
   const match = record.scopes.find((scope) =>

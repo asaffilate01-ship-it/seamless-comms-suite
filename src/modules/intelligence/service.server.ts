@@ -1,6 +1,6 @@
 import {z} from "zod";
 import {createHash,timingSafeEqual} from "node:crypto";
-import {authoriseServiceScope,authoriseUnbrandedServiceScope,parseServiceAuthorization,verifyServiceSecret,type ServiceCredentialRecord} from "@/modules/platform/service-identity";
+import {authoriseServiceScope,authoriseUnbrandedServiceScope,credentialExpiryRefused,parseServiceAuthorization,verifyServiceSecret,type ServiceCredentialRecord} from "@/modules/platform/service-identity";
 import {CRICLUME_BUDGET_REQUIRED,legacyIntelligenceRunAllowed} from "@/modules/intelligence/criclume-policy";
 import {criclumeBudgetedStartSchema,criclumeBudgetedCancelSchema,sanitizeBudgetAdmissionResult,sanitizeBudgetCancelResult} from "@/modules/intelligence/criclume-budget-contract";
 
@@ -49,7 +49,7 @@ async function auth(request:Request,input:z.infer<typeof requestSchema>){
   const actual=Buffer.from(digest,"hex"),expected=Buffer.from(row.credential_hash,"hex");
   if(actual.length!==expected.length||!timingSafeEqual(actual,expected))throw new Error("Connector credential refused");
   if(!["configured","connected","degraded"].includes(row.status))throw new Error("Connector credential is inactive");
-  if(row.credential_expires_at&&Date.parse(row.credential_expires_at)<=Date.now())throw new Error("Connector credential expired");
+  if(credentialExpiryRefused(row.credential_expires_at))throw new Error("Connector credential expired");
   if(row.tenant_id!==input.tenantId||row.product_key!==input.productKey)throw new Error("Connector tenant scope refused");
   const capability=
     input.operation==="run.cancel.budgeted"?"intelligence.run.cancel":
