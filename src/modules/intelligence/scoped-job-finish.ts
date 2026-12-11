@@ -36,11 +36,16 @@ export async function finishScopedIntelligenceJob(
  };
  // Predicates are part of the write, not a preceding SELECT. A different
  // tenant/product, worker, reclaimed attempt or expired lock cannot settle it.
- const settlement = await db.from("intelligence_jobs").update(changes)
+ let settlement;
+ try {
+  settlement = await db.from("intelligence_jobs").update(changes)
   .eq("id", input.jobId).eq("tenant_id", input.tenantId).eq("product_key", input.productKey)
   .eq("status", "processing").eq("worker_key_id", workerKey).eq("attempts", input.attempts)
   .gt("locked_at", new Date(now.getTime() - 600000).toISOString())
   .select("subject_type,subject_id,job_type,status").maybeSingle();
+ } catch {
+  return { outcome: "unavailable" as const };
+ }
  if (settlement.error) return { outcome: "unavailable" as const };
  if (!settlement.data) return { outcome: "refused" as const };
  const job = settlement.data;
