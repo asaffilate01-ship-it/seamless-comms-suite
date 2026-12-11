@@ -160,7 +160,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                 const active = isWorkspacePageActive(pathname, item.to, item.exact);
                 const Icon = item.icon;
                 return (
-                  <Link key={item.to} to={item.to as "/app"} onClick={onNavigate}
+                  <Link key={item.to} to={item.to as "/app"} activeOptions={{ exact: item.exact ?? false }} onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
                     className={cn("group flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring motion-reduce:transition-none",
                       active ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground" : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground")}>
@@ -284,7 +284,7 @@ export function AppShell({ children, title, subtitle, actions }: {
           {shortcuts.map(item => {
             const active = isWorkspacePageActive(pathname, item.to, item.exact);
             const Icon = item.icon;
-            return <Link key={item.to} to={item.to as "/app"} aria-current={active ? "page" : undefined}
+            return <Link key={item.to} to={item.to as "/app"} activeOptions={{ exact: item.exact ?? false }} aria-current={active ? "page" : undefined}
               aria-label={item.label ?? t(item.labelKey)}
               className={cn("flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[11px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 active ? "bg-primary-soft text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
