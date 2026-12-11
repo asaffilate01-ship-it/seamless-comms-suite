@@ -26,18 +26,77 @@ function ConnectionReadiness({tenantId,connectionId}:{tenantId:string;connection
 export const Route=createFileRoute('/_authenticated/app/integrations')({component:Integrations,
   head:()=>({meta:[{title:'Product connections — Omniqora'},{name:'robots',content:'noindex'}]})});
 function Integrations(){
- const {tenantId,loading,error}=useTenant(); const [search,setSearch]=useState(''); const request=useServerFn(getBridgeStatus);
- const connections=useQuery({queryKey:['bridges',tenantId],enabled:!!tenantId,queryFn:()=>request({data:{tenantId:tenantId!}}),retry:false});
- const products=catalogue.filter(p=>(p.name+' '+p.product+' '+p.profile).toLowerCase().includes(search.toLowerCase()));
- return <AppShell title="Product connections" subtitle="Connect an authorised business, product and source collection to Omniqora.">
-  <section className="mb-8 rounded-xl border p-6"><h2 className="text-lg font-semibold">This workspace</h2>
-   <p className="mt-2 text-sm text-muted-foreground">Business360 can run independently or inside Omniqora. Product bridges return private drafts and observations for review in the source app. Access to one product never grants access to another tenant.</p>
-   {loading?<p role="status">Loading workspace…</p>:error?<p role="alert">{error}</p>:connections.isPending?<p role="status">Checking connections…</p>:connections.error?<p role="alert" className="mt-4">{connections.error.message}</p>:connections.data?.length?
-    <ul className="mt-4 space-y-3">{connections.data.map(c=><li key={`${tenantId}:${c.id}`} className="rounded-lg bg-muted p-4"><b>{c.product} · {c.id}</b><p className="text-sm">{c.status}</p><p className="text-xs text-muted-foreground">Source workspace: {c.externalTenant} · Contracts: {c.contracts.join(', ')}</p><ConnectionReadiness tenantId={tenantId!} connectionId={c.id}/></li>)}</ul>:
-    <p className="mt-4 rounded-lg bg-muted p-4">No product connections have been configured for this workspace. Your administrator can arrange a connection using the product, source workspace and permitted records.</p>}
+ const {tenantId,loading,error,role,name}=useTenant();
+ const [search,setSearch]=useState('');
+ const [sourceStatus,setSourceStatus]=useState('all');
+ const request=useServerFn(getBridgeStatus);
+ // Presentation gate only. The server independently verifies tenant membership and role.
+ const canInspect=!loading&&!error&&!!tenantId&&(role==='owner'||role==='admin');
+ const connections=useQuery({
+  queryKey:['bridges',tenantId,role],enabled:canInspect,
+  queryFn:()=>request({data:{tenantId:tenantId!}}),retry:false,
+ });
+ const rows=canInspect&&!connections.isError?connections.data:undefined;
+ const configured=rows?.filter(c=>c.status==='configured—not live-verified').length;
+ const needsSetup=rows?.filter(c=>c.status!=='configured—not live-verified').length;
+ const sourceStatuses=[...new Set(catalogue.map(p=>p.status))].sort();
+ const term=search.trim().toLowerCase();
+ const products=catalogue.filter(p=>(sourceStatus==='all'||p.status===sourceStatus)&&
+  (p.name+' '+p.product+' '+p.profile).toLowerCase().includes(term));
+ const clearFilters=()=>{setSearch('');setSourceStatus('all');};
+ return <AppShell title="Product connections" subtitle="Manage source-specific access, configuration and readiness across your SaaS portfolio.">
+  <section className="mb-8 overflow-hidden rounded-2xl border bg-card shadow-sm" aria-labelledby="workspace-connections-heading">
+   <div className="flex flex-wrap items-start justify-between gap-3 border-b p-4 sm:p-6">
+    <div className="min-w-0">
+     <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Workspace connections</p>
+     <h2 id="workspace-connections-heading" className="mt-1 break-words text-xl font-semibold">{name||'This workspace'}</h2>
+     <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">Product bridges return private drafts and observations for review in the source app. Access to one product never grants access to another tenant. Configuration and provider verification are separate.</p>
+    </div>
+    {canInspect&&<Button variant="outline" size="sm" disabled={connections.isFetching} onClick={()=>void connections.refetch()}>{connections.isFetching?'Refreshing…':'Refresh connections'}</Button>}
+   </div>
+   <div className="p-4 sm:p-6">
+    {loading?<p role="status" className="text-sm text-muted-foreground">Loading workspace…</p>
+     :error?<p role="alert" className="text-sm">Workspace could not be loaded. Reopen this page to retry.</p>
+     :!tenantId?<p role="status" className="text-sm">No workspace is available. Ask your workspace administrator to confirm your membership.</p>
+     :!canInspect?<p role="status" className="rounded-lg bg-muted p-4 text-sm">Only workspace owners and administrators can inspect private connection configuration. You can browse the source registry below.</p>
+     :connections.isPending?<p role="status" className="text-sm text-muted-foreground">Checking connections…</p>
+     :connections.isError?<div role="alert" className="rounded-lg border border-destructive/30 p-4 text-sm"><p className="font-medium">Connection configuration could not be loaded.</p><p className="mt-1 text-muted-foreground">Check your workspace access or refresh the list. A failed check is not evidence that a connection is missing.</p></div>
+     :rows&&<>
+      <dl className="mb-5 grid grid-cols-1 gap-3 min-[400px]:grid-cols-3">
+       <div className="rounded-xl border bg-background p-4"><dt className="text-sm text-muted-foreground">Workspace bindings</dt><dd className="mt-2 text-2xl font-semibold tabular-nums">{rows.length}</dd></div>
+       <div className="rounded-xl border bg-background p-4"><dt className="text-sm text-muted-foreground">Configured, not live-verified</dt><dd className="mt-2 text-2xl font-semibold tabular-nums">{configured}</dd></div>
+       <div className="rounded-xl border bg-background p-4"><dt className="text-sm text-muted-foreground">Needs setup or disabled</dt><dd className="mt-2 text-2xl font-semibold tabular-nums">{needsSetup}</dd></div>
+      </dl>
+      {connections.isFetching&&<p role="status" className="mb-3 text-xs text-muted-foreground">Refreshing recorded configuration…</p>}
+      {rows.length?<ul className="space-y-3">{rows.map(c=><li key={`${tenantId}:${c.id}:${c.status}`} className="rounded-xl border bg-background p-4">
+       <div className="flex flex-wrap items-start justify-between gap-2"><h3 className="min-w-0 break-words font-semibold">{c.product}</h3><span className="rounded-md border px-2 py-1 text-xs font-medium">{c.status.replaceAll('-',' ')}</span></div>
+       <p className="mt-1 break-all text-xs text-muted-foreground">Connection: {c.id}</p>
+       <p className="mt-2 break-words text-sm text-muted-foreground">Source workspace: {c.externalTenant}</p>
+       <p className="mt-1 break-words text-xs text-muted-foreground">Contracts: {c.contracts.join(', ')}</p>
+       {c.status==='configured—not live-verified'?<ConnectionReadiness tenantId={tenantId} connectionId={c.id}/>:<p className="mt-3 text-sm text-muted-foreground">Resolve the configuration status before checking AI draft readiness.</p>}
+      </li>)}</ul>:<p className="rounded-lg bg-muted p-4 text-sm">No product connections have been configured for this workspace. Your administrator can arrange a connection using the product, source workspace and permitted records.</p>}
+     </>}
+   </div>
   </section>
-  <div className="mb-5 flex flex-wrap items-center justify-between gap-4"><div><h2 className="text-xl font-semibold">Product and tenant deployment registry</h2><p className="text-sm text-muted-foreground">{catalogue.length} recovered or added deployment records. Source readiness does not confirm an active service.</p></div><Input aria-label="Search products" placeholder="Search product or industry" value={search} onChange={e=>setSearch(e.target.value)} className="max-w-xs"/></div>
-  <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{products.map(p=><article key={p.id} className="rounded-xl border p-5"><h3 className="font-semibold">{p.name}</h3><p className="my-2 text-xs font-medium text-primary">{p.status.replaceAll('-',' ')}</p><p className="text-sm text-muted-foreground">{p.boundary}</p></article>)}</div>
-  {!products.length&&<p>No matching products.</p>}
+  <section aria-labelledby="deployment-registry-heading">
+   <div className="mb-4">
+    <h2 id="deployment-registry-heading" className="text-xl font-semibold">Product and tenant deployment registry</h2>
+    <p className="mt-1 text-sm text-muted-foreground">{catalogue.length} source deployment records. These are not counts of active customers or live connections.</p>
+   </div>
+   <div className="mb-4 flex flex-wrap items-end gap-3 rounded-xl border bg-card p-3 sm:p-4">
+    <label className="min-w-0 flex-1 basis-48 text-sm font-medium">Find a product
+     <Input aria-label="Search products" placeholder="Product or industry" value={search} onChange={e=>setSearch(e.target.value)} className="mt-1.5"/>
+    </label>
+    <label className="min-w-0 flex-1 basis-48 text-sm font-medium">Source status
+     <select value={sourceStatus} onChange={e=>setSourceStatus(e.target.value)} className="mt-1.5 h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <option value="all">All source statuses</option>{sourceStatuses.map(status=><option key={status} value={status}>{status.replaceAll('-',' ')}</option>)}
+     </select>
+    </label>
+    <Button variant="outline" type="button" onClick={clearFilters} disabled={!search&&sourceStatus==='all'}>Clear filters</Button>
+   </div>
+   <p aria-live="polite" className="mb-3 text-sm text-muted-foreground">Showing {products.length} of {catalogue.length} deployment records</p>
+   <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{products.map(p=><article key={p.id} className="min-w-0 rounded-xl border bg-card p-4 sm:p-5"><h3 className="break-words font-semibold">{p.name}</h3><p className="my-2 break-words text-xs font-medium text-muted-foreground">Source: {p.status.replaceAll('-',' ')}</p><p className="break-words text-sm leading-relaxed text-muted-foreground">{p.boundary}</p></article>)}</div>
+   {!products.length&&<div className="rounded-xl border bg-card p-6 text-center"><p className="font-medium">No matching deployment records.</p><p className="mt-1 text-sm text-muted-foreground">Try another product or status.</p><Button variant="outline" className="mt-3" onClick={clearFilters}>Reset search</Button></div>}
+  </section>
  </AppShell>;
 }
