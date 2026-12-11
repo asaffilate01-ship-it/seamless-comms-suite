@@ -16,9 +16,10 @@ import {
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { LanguageToggle, useT } from "@/lib/i18n";
+import { LanguageToggle, useT, useTx } from "@/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import { OmniqoraLogo } from "@/components/brand/omniqora-logo";
+import { groupWorkspaceItems, isWorkspacePageActive, mobilePaths } from "./workspace-navigation";
 
 type NavItem = {
   to: string;
@@ -84,6 +85,7 @@ const nav: NavItem[] = [
 function NavigationSearch() {
   const navigate = useNavigate();
   const t = useT();
+  const tx = useTx();
   const [query, setQuery] = useState("");
   const term = query.trim().toLocaleLowerCase();
   const matches = term
@@ -100,8 +102,8 @@ function NavigationSearch() {
     <div className="relative hidden max-w-sm flex-1 md:block">
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
       <Input
-        aria-label="Find an Omniqora workspace page"
-        placeholder="Find a page (CRM, Growth, Dispatch…)"
+        aria-label={tx("Omniqora-Seite finden", "Find an Omniqora workspace page")}
+        placeholder={tx("Seite finden (CRM, Wachstum…)", "Find a page (CRM, Growth, Dispatch…)")}
         className="pl-9"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
@@ -111,17 +113,17 @@ function NavigationSearch() {
         }}
       />
       {term && (
-        <div role="listbox" aria-label="Matching workspace pages"
+        <div role="group" aria-label={tx("Passende Seiten", "Matching workspace pages")}
           className="absolute left-0 right-0 top-full z-50 mt-2 max-h-80 overflow-y-auto rounded-md border border-border bg-background p-1 shadow-lg">
           {matches.length ? matches.map((item) => (
-            <button key={item.to} type="button" role="option" aria-selected={false}
+            <button key={item.to} type="button"
               onClick={() => openPage(item.to)}
               className="flex w-full items-center gap-3 rounded px-3 py-2 text-left text-sm hover:bg-muted focus-visible:bg-muted">
               <item.icon className="h-4 w-4 shrink-0 text-muted-foreground" />
               <span>{item.label ?? t(item.labelKey)}</span>
             </button>
           )) : (
-            <p className="px-3 py-2 text-sm text-muted-foreground">No matching workspace page.</p>
+            <p className="px-3 py-2 text-sm text-muted-foreground">{tx("Keine passende Seite.", "No matching workspace page.")}</p>
           )}
         </div>
       )}
@@ -132,39 +134,48 @@ function NavigationSearch() {
 function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const t = useT();
+  const tx = useTx();
+  const [filter, setFilter] = useState("");
+  const term = filter.trim().toLocaleLowerCase();
+  const groups = groupWorkspaceItems(nav.filter(item => !term || (item.label ?? t(item.labelKey)).toLocaleLowerCase().includes(term) || item.to.toLocaleLowerCase().includes(term)));
   return (
     <>
-      <div className="flex h-16 items-center gap-2 border-b border-sidebar-border px-5">
+      <div className="flex h-16 shrink-0 items-center gap-2 border-b border-sidebar-border px-5 pr-10">
         <OmniqoraLogo slogan={t("footer.tagline")} theme="dark" size="sm" />
       </div>
-      <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-4">
-        {nav.map((item) => {
-          const active = item.exact ? pathname === item.to : pathname.startsWith(item.to);
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.to}
-              to={item.to as "/app"}
-              onClick={onNavigate}
-              className={cn(
-                "group flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
-                active
-                  ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                  : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground",
-              )}
-            >
-              <Icon className="h-4 w-4" />
-              <span className="flex-1">{item.label ?? t(item.labelKey)}</span>
-              {item.badge && (
-                <span className="rounded-full bg-sidebar-primary/20 px-2 py-0.5 text-[10px] font-medium text-sidebar-primary">
-                  {item.badge}
-                </span>
-              )}
-            </Link>
-          );
-        })}
+      <div className="relative shrink-0 px-3 pt-4">
+        <Search aria-hidden="true" className="pointer-events-none absolute left-6 top-7 h-4 w-4 text-sidebar-foreground/60" />
+        <Input aria-label={tx("Arbeitsbereiche filtern", "Filter workspace pages")}
+          placeholder={tx("Seite finden…", "Find a workspace…")} value={filter}
+          onChange={event => setFilter(event.target.value)}
+          onKeyDown={event => { if (event.key === "Escape") setFilter(""); }}
+          className="h-10 border-sidebar-border bg-sidebar-accent/40 pl-9 text-sidebar-foreground placeholder:text-sidebar-foreground/60 focus-visible:ring-sidebar-ring" />
+      </div>
+      <nav aria-label={tx("Arbeitsbereich-Navigation", "Workspace navigation")} className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-4">
+        {groups.map(group => (
+          <section key={group.key} aria-label={tx(group.de, group.en)}>
+            <h2 className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/60">{tx(group.de, group.en)}</h2>
+            <div className="space-y-0.5">
+              {group.items.map(item => {
+                const active = isWorkspacePageActive(pathname, item.to, item.exact);
+                const Icon = item.icon;
+                return (
+                  <Link key={item.to} to={item.to as "/app"} onClick={onNavigate}
+                    aria-current={active ? "page" : undefined}
+                    className={cn("group flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring motion-reduce:transition-none",
+                      active ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground" : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground")}>
+                    <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+                    <span className="min-w-0 flex-1 break-words">{item.label ?? t(item.labelKey)}</span>
+                    {item.badge && <span className="rounded-full bg-sidebar-primary/20 px-2 py-0.5 text-[10px] font-medium text-sidebar-primary">{item.badge}</span>}
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+        {!groups.length && <p role="status" className="px-3 py-3 text-sm text-sidebar-foreground/70">{tx("Keine passende Seite.", "No matching workspace page.")}</p>}
       </nav>
-      <div className="space-y-3 border-t border-sidebar-border p-4">
+      <div className="shrink-0 space-y-3 border-t border-sidebar-border p-4">
         <LanguageToggle variant="sidebar" />
         <div className="flex items-center gap-3 rounded-md bg-sidebar-accent/40 p-3">
           <ShieldCheck className="h-4 w-4 text-sidebar-primary" />
@@ -226,51 +237,76 @@ export function AppShell({ children, title, subtitle, actions }: {
   children: ReactNode; title: string; subtitle?: string; actions?: ReactNode;
 }) {
   const t = useT();
+  const tx = useTx();
+  const pathname = useRouterState({ select: s => s.location.pathname });
   const [mobileOpen, setMobileOpen] = useState(false);
+  const shortcuts = mobilePaths.flatMap(path => nav.filter(item => item.to === path));
+  const mobileLabels: Record<string, string> = {
+    "/app": tx("Start", "Home"), "/app/inbox": tx("Postfach", "Inbox"),
+    "/app/crm": "CRM", "/app/intelligence": tx("KI", "AI"),
+  };
 
   return (
-    <div className="flex min-h-screen bg-surface-2">
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex">
+    <div className="flex min-h-dvh bg-surface-2">
+      <a href="#workspace-main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-background focus:px-4 focus:py-3 focus:text-foreground focus:ring-2 focus:ring-ring">{tx("Zum Hauptinhalt", "Skip to workspace content")}</a>
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col self-start border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex xl:w-72">
         <SidebarNav />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/95 px-4 backdrop-blur sm:px-6">
-          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="lg:hidden" aria-label={t("app.menu")}>
-                <Menu className="h-5 w-5" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent
-              side="left"
-              className="flex w-72 flex-col border-sidebar-border bg-sidebar p-0 text-sidebar-foreground"
-            >
-              <SheetTitle className="sr-only">{t("app.menu")}</SheetTitle>
-              <SidebarNav onNavigate={() => setMobileOpen(false)} />
-            </SheetContent>
-          </Sheet>
-
+        <header className="sticky top-0 z-30 flex min-h-16 items-center gap-3 border-b border-border bg-background/95 px-4 backdrop-blur sm:px-6">
+          <Link to="/app" className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden">
+            <OmniqoraLogo size="xs" showSlogan={false} />
+          </Link>
           <NavigationSearch />
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             <LanguageToggle />
-
             <AccountMenu />
           </div>
         </header>
 
-        <div className="border-b border-border bg-background px-4 py-5 sm:px-6">
+        <div className="border-b border-border bg-background px-4 py-5 sm:px-6 lg:py-7">
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
+            <div className="min-w-0">
               <h1 className="font-display text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
-              {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
+              {subtitle && <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">{subtitle}</p>}
             </div>
             <div className="flex flex-wrap items-center gap-2">{actions}</div>
           </div>
         </div>
 
-        <main className="flex-1 px-4 py-6 sm:px-6">{children}</main>
+        <main id="workspace-main" tabIndex={-1} className="min-w-0 flex-1 px-4 pt-6 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] sm:px-6 lg:pb-6">{children}</main>
       </div>
+
+      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+        <nav aria-label={tx("Mobile Hauptnavigation", "Primary mobile navigation")}
+          className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-background/95 px-1 pt-1 pb-[calc(0.25rem+env(safe-area-inset-bottom,0px))] shadow-elegant backdrop-blur lg:hidden">
+          {shortcuts.map(item => {
+            const active = isWorkspacePageActive(pathname, item.to, item.exact);
+            const Icon = item.icon;
+            return <Link key={item.to} to={item.to as "/app"} aria-current={active ? "page" : undefined}
+              aria-label={item.label ?? t(item.labelKey)}
+              className={cn("flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[11px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                active ? "bg-primary-soft text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+              <Icon aria-hidden="true" className={cn("h-5 w-5", active && "text-primary")} />
+              <span className="max-w-full truncate">{mobileLabels[item.to]}</span>
+            </Link>;
+          })}
+          <SheetTrigger asChild>
+            <button type="button" aria-label={t("app.menu")}
+              className={cn("flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[11px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                mobileOpen || !shortcuts.some(item => isWorkspacePageActive(pathname, item.to, item.exact)) ? "bg-primary-soft text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+              <Menu aria-hidden="true" className="h-5 w-5" />
+              <span>{tx("Mehr", "More")}</span>
+            </button>
+          </SheetTrigger>
+        </nav>
+        <SheetContent side="left" aria-describedby={undefined}
+          className="flex w-[min(22rem,100vw)] max-w-full flex-col gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground motion-reduce:animate-none motion-reduce:transition-none">
+          <SheetTitle className="sr-only">{t("app.menu")}</SheetTitle>
+          <SidebarNav onNavigate={() => setMobileOpen(false)} />
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
