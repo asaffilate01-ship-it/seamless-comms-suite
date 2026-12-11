@@ -1,4 +1,5 @@
 import io
+import hashlib
 from concurrent.futures import ThreadPoolExecutor
 import threading
 import subprocess
@@ -18,8 +19,10 @@ from automation import Service, LibreOfficeHarness, UPSTREAM_COMMIT, portfolio, 
 def odt():
     b = io.BytesIO()
     with zipfile.ZipFile(b, 'w') as z:
-        z.writestr('mimetype', 'application/vnd.oasis.opendocument.text')
-        z.writestr('content.xml', '<document/>')
+        # ZipFile.writestr(name, ...) defaults to the wall clock. Keep fixture
+        # metadata deterministic across second boundaries and CI runners.
+        z.writestr(zipfile.ZipInfo('mimetype'), 'application/vnd.oasis.opendocument.text')
+        z.writestr(zipfile.ZipInfo('content.xml'), '<document/>')
     return b.getvalue()
 
 
@@ -48,12 +51,20 @@ class Tests(unittest.TestCase):
         job = self.submit()
         result = self.service.run(self.scope, job)
         self.assertEqual(result['status'], 'completed')
-        self.assertEqual(len(result['sha256']), 64)
-        self.assertEqual(self.service.download(self.scope, job), odt())
+        artifact = self.service.download(self.scope, job)
+        self.assertEqual(artifact, odt())
+        self.assertEqual(result['sha256'], hashlib.sha256(artifact).hexdigest())
         row = self.service.db.execute('SELECT payload FROM jobs').fetchone()
         self.assertIsNone(row[0])
         self.assertEqual([x[0] for x in self.service.db.execute('SELECT event FROM audit')],
                          ['queued', 'running', 'completed'])
+    def test_fixture_archive_is_independent_of_wall_clock(self):
+        artifact = odt()
+        with zipfile.ZipFile(io.BytesIO(artifact)) as archive:
+            self.assertEqual(archive.namelist(), ['mimetype', 'content.xml'])
+            self.assertTrue(all(entry.date_time == (1980, 1, 1, 0, 0, 0)
+                                for entry in archive.infolist()))
+        self.assertEqual(artifact, odt())
     def test_retry_deduplicates_and_conflict_denies(self):
         job = self.submit()
         self.assertEqual(self.submit(), job)
