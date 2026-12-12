@@ -6,9 +6,11 @@ on:
       - 'src/modules/control-plane/portfolio-factory-registry.json'
       - 'scripts/factory-portfolio-audit.mjs'
       - 'scripts/factory-ci-diagnose.mjs'
+      - 'scripts/factory-release-evidence.mjs'
       - 'src/modules/control-plane/PortfolioFactoryDirectory.tsx'
       - 'verification/control-plane/portfolio-factory-audit.test.mjs'
       - 'verification/control-plane/portfolio-ci-triage.test.mjs'
+      - 'verification/control-plane/factory-release-evidence.test.mjs'
       - '.github/workflows/portfolio-source-audit.yml'
   workflow_dispatch:
 
@@ -30,6 +32,8 @@ jobs:
         run: node --test verification/control-plane/portfolio-factory-audit.test.mjs
       - name: Check CI diagnostics classification (no network)
         run: node --test verification/control-plane/portfolio-ci-triage.test.mjs
+      - name: Exact-head release evidence regression tests (no network)
+        run: node --test verification/control-plane/factory-release-evidence.test.mjs
       - name: Validate source mappings (no network, no secrets)
         run: node scripts/factory-portfolio-audit.mjs --strict > portfolio-source-audit.json
       - name: Publish source audit evidence
