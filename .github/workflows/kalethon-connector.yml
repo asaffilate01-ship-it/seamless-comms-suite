@@ -1,0 +1,18 @@
+name: KALËTHON partner connector
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Server adapter and tenant boundaries
+        run: node --test adapters/kalethon/*.test.mjs
