@@ -17,6 +17,10 @@ SCHEMA = '''CREATE TABLE IF NOT EXISTS bridge_jobs(
  FOREIGN KEY(tenant,project) REFERENCES projects(tenant,id));'''
 
 
+def receipt_authority(row):
+    return {'product': row['product'], 'contract': row['contract'], 'profile': row['profile']}
+
+
 class Bridges:
     def __init__(self, engine):
         self.e = engine
@@ -68,7 +72,7 @@ class Bridges:
             row = self.row(db, actor, project, data)
             if row['status'] == 'draft': self._draft_access(db, actor, project, row)
         return {'runId': row['id'], 'status': row['status'], 'reviewRequired': True,
-                'scope': json.loads(row['scope']), 'result': json.loads(row['result']) if row['result'] else None,
+                'authority': receipt_authority(row), 'scope': json.loads(row['scope']), 'result': json.loads(row['result']) if row['result'] else None,
                 'error': row['error'], 'created': row['created']}
 
     def _draft_access(self, db, actor, project, row):
@@ -156,4 +160,4 @@ class Bridges:
 
     @staticmethod
     def _result(row):
-        return {'runId':row['id'],'status':'draft','reviewRequired':True,'scope':json.loads(row['scope']),'result':json.loads(row['result'])}
+        return {'runId':row['id'],'status':'draft','reviewRequired':True,'authority':receipt_authority(row),'scope':json.loads(row['scope']),'result':json.loads(row['result'])}
