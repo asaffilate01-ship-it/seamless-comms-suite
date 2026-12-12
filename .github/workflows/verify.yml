@@ -37,6 +37,8 @@ jobs:
         run: node --test verification/eventplanr/*.test.mjs
       - name: Public release smoke contract tests
         run: node --test verification/public-smoke.test.mjs
+      - name: PWA manifest and private-data-safe offline navigation
+        run: node --test verification/ui/pwa-contract.test.mjs
       - name: Provisioning worker preflight and manual-drain safety
         run: bun test verification/control-plane/provisioning-preflight.test.ts
       - name: Provider onboarding directory and manual-health isolation
