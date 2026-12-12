@@ -719,6 +719,7 @@ Deno.serve(async req=>{
   if(!verified.ok)return json({error:verified.error},401);
   let body:any={};
   try{body=raw?JSON.parse(raw):{};}catch{return json({error:"Invalid JSON"},400);}
+  if (/^(learning\.|prediction\.|watch\.)/.test(String(body.action??"")) && Deno.env.get("AUTOHASHI_AUCTION_LEARNING_ENABLED")!=="true")return json({error:"Auction learning is disabled pending acceptance"},503);
   try{
     const unscopedActions=new Set(["health","search","compare","detail"]);
     if(!unscopedActions.has(String(body.action??"")))body.omniqoraTenantId=await resolveAutohashiTenant(body);

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {seedIsolatedDishbeeTestTenants} from "./dishbee-fixture.mjs";
 import { readFile,readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 
@@ -17,17 +18,34 @@ await db.query("INSERT INTO auth.users(id,email) VALUES($1,$2)",[admin,admin+"@e
 await db.query("INSERT INTO public.platform_admins(user_id) VALUES($1)",[admin]);
 async function asUser(fn){await db.exec("BEGIN;SET LOCAL ROLE authenticated;");await db.query("SELECT set_config('request.jwt.claim.sub',$1,true)",[admin]);try{const v=await fn();await db.exec("COMMIT");return v;}catch(e){await db.exec("ROLLBACK");throw e;}}
 
-const pilot=await asUser(async()=> (await db.query("SELECT public.platform_bootstrap_dishbee_pilot() AS result")).rows[0].result);
+const pilot=await seedIsolatedDishbeeTestTenants(db,admin);
 const mealdeck=pilot.tenants.find(x=>x.tenantSlug==="mealdeck");
 assert(mealdeck?.tenantId);
 await asUser(()=>db.query("SELECT public.network_seed_mealdeck_programme($1)",[mealdeck.tenantId]));
 
 const programme=await db.query("SELECT * FROM public.network_programmes WHERE tenant_id=$1 AND programme_key='mealdeck-england-wales'",[mealdeck.tenantId]);
 assert.equal(programme.rows.length,1);
-assert.equal(programme.rows[0].royalty_bps,550);
+assert.equal(programme.rows[0].royalty_bps,null);
+assert.equal(programme.rows[0].royalty_status,"quote_required");
 assert.equal(programme.rows[0].marketing_bps,150);
-assert.equal(programme.rows[0].tech_fee_minor_per_order,25);
-assert.equal(programme.rows[0].supply_markup_bps,1000);
+assert.equal(programme.rows[0].tech_fee_minor_per_order,35);
+assert.equal(programme.rows[0].supply_markup_bps,0);
+assert.equal(programme.rows[0].fee_min_minor,375000);
+assert.equal(programme.rows[0].fee_max_minor,1250000);
+assert.equal(programme.rows[0].offer.pricing.franchiseFeeVersion,"2026-10-06-r2");
+assert.equal(programme.rows[0].offer.pricing.offerVersion,"2026-10-06-r3");
+assert.equal(programme.rows[0].offer.pricing.royaltyPercent,null);
+assert.equal(programme.rows[0].offer.pricing.techFeePerOrder,0.35);
+assert.equal(programme.rows[0].offer.pricing.techIncludesHaccora,true);
+assert.equal(programme.rows[0].offer.pricing.techFeeBasis,"per_completed_order");
+assert.equal("techFeePerMonth" in programme.rows[0].offer.pricing,false);
+assert.equal(programme.rows[0].offer.pricing.accountancyFeePerMonth,100);
+assert.equal(programme.rows[0].offer.pricing.boughtInSupplyMarkupPercent,0);
+assert.equal(programme.rows[0].offer.pricing.manufacturedSupplyMarkupPercent,15);
+assert.equal(programme.rows[0].offer.pricing.equipmentOpeningSuppliesFee,15000);
+assert.equal(programme.rows[0].offer.pricing.equipmentOpeningSuppliesPaymentTiming,"upfront");
+assert.equal(programme.rows[0].offer.pricing.franchiseFeePaymentTiming,"upfront");
+assert.equal("equipmentOpeningSuppliesEstimate" in programme.rows[0].offer.pricing,false);
 assert.equal(programme.rows[0].managed_franchise_available,true);
 assert.equal(programme.rows[0].managed_profit_share_bps,2000);
 assert.equal(programme.rows[0].managed_profit_basis,"managed_operating_profit");

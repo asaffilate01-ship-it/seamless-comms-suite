@@ -93,4 +93,9 @@ assert(!watchWorker.includes("bid.submit")&&!watchWorker.includes("automotive_bi
 assert(watchWorkflow.includes("AUTOHASHI_AUCTION_WATCH_WORKER_SECRET"),"watch scheduler secret missing");
 assert(visionWorkflow.includes("AUTOHASHI_AUCTION_VISION_RUNNER_SECRET"),"vision scheduler secret missing");
 
+for(const runtime of [gateway,visionRunner,watchWorker])assert(runtime.includes('AUTOHASHI_AUCTION_LEARNING_ENABLED')&&runtime.includes('pending acceptance'),"learning runtime must remain explicitly disabled");
+for(const workflow of [watchWorkflow,visionWorkflow]){
+ assert(workflow.includes("vars.AUTOHASHI_AUCTION_LEARNING_ENABLED"),"provider calls require separate operator activation");
+ assert(!workflow.includes("  schedule:"),"pre-acceptance workers must not be scheduled");
+}
 console.log("AutoHashi auction learning v4 prediction, correction and watch safety verified");

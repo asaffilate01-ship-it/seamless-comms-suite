@@ -24,34 +24,60 @@ export type ConnectionLike = {
   status: string;
 };
 
-export type ProvisioningDecision =
-  | { outcome: "succeed"; reason: string }
-  | { outcome: "block"; reason: string };
+export type DomainLike = {
+  domain: string;
+  verification_status: string;
+  ssl_status: string;
+  failure_reason?: string | null;
+};
 
-const implemented = (status?: string | null) =>
-  status === "live_main" || status === "built_main";
+export type ProvisioningDecision =
+  { outcome: "succeed"; reason: string } | { outcome: "block"; reason: string };
+
+const implemented = (status?: string | null) => status === "live_main" || status === "built_main";
 
 export function decideProvisioning(input: {
   job: ProvisioningJobLike;
   product?: ProductCatalogueLike | null;
   service?: ServiceCatalogueLike | null;
   connection?: ConnectionLike | null;
+  domain?: DomainLike | null;
 }): ProvisioningDecision {
-  const { job, product, service, connection } = input;
+  const { job, product, service, connection, domain } = input;
 
   if (job.target_kind === "branding") {
-    return { outcome: "succeed", reason: "Branding is authoritative in the Omniqora control plane." };
+    return {
+      outcome: "succeed",
+      reason: "Branding is authoritative in the Omniqora control plane.",
+    };
   }
 
   if (job.target_kind === "domain") {
-    return { outcome: "block", reason: "DNS ownership and SSL verification adapter is not configured yet." };
+    if (domain?.verification_status === "verified" && domain.ssl_status === "active") {
+      return { outcome: "succeed", reason: "DNS ownership and HTTPS certificate were verified." };
+    }
+    if (domain?.verification_status === "verified") {
+      return {
+        outcome: "block",
+        reason:
+          domain.failure_reason ??
+          "DNS ownership is verified; HTTPS certificate or route is pending.",
+      };
+    }
+    return {
+      outcome: "block",
+      reason: domain?.failure_reason ?? "DNS TXT ownership challenge is pending.",
+    };
   }
 
   if (job.target_kind === "integration") {
     if (connection?.status === "connected") {
       return { outcome: "succeed", reason: "Product connector has been live-verified." };
     }
-    return { outcome: "block", reason: "External product connector must be verified before activation." };
+    return {
+      outcome: "block",
+      reason: "External product connector must be verified before activation.",
+    };
   }
 
   if (job.target_kind === "product") {
@@ -60,15 +86,33 @@ export function decideProvisioning(input: {
       return { outcome: "succeed", reason: "Hosted product is implemented on current main." };
     }
     if (connection?.status === "connected") {
-      return { outcome: "succeed", reason: "External product workspace is connected and verified." };
+      return {
+        outcome: "succeed",
+        reason: "External product workspace is connected and verified.",
+      };
     }
     return {
       outcome: "block",
-      reason: "External product needs a connected workspace or product-specific provisioning adapter.",
+      reason:
+        "External product needs a connected workspace or product-specific provisioning adapter.",
     };
   }
 
   if (!service) return { outcome: "block", reason: "Service catalogue entry is unavailable." };
+
+  if (service.implementation_status === "external_product") {
+    if (connection?.status === "connected") {
+      return {
+        outcome: "succeed",
+        reason: "External-product service is backed by a connected, verified product workspace.",
+      };
+    }
+    return {
+      outcome: "block",
+      reason: "External-product service requires its authoritative product workspace to be connected.",
+    };
+  }
+
   if (!implemented(service.implementation_status)) {
     return {
       outcome: "block",
@@ -78,14 +122,34 @@ export function decideProvisioning(input: {
           : "Service is not implemented on current main.",
     };
   }
-  if (service.owner_product_key === "haccora" && connection?.status === "connected") {
-    return { outcome: "succeed", reason: "Haccora service is backed by a connected, verified Haccora workspace." };
+
+  if (
+    service.owner_product_key &&
+    service.owner_product_key !== "omniqora" &&
+    connection?.status === "connected"
+  ) {
+    return {
+      outcome: "succeed",
+      reason: "Product-owned service is implemented and its authoritative workspace is connected.",
+    };
   }
+
   if (service.provisioning_mode === "automatic" && service.owner_product_key === "omniqora") {
-    return { outcome: "succeed", reason: "Shared Omniqora service is implemented and automatically provisionable." };
+    return {
+      outcome: "succeed",
+      reason: "Shared Omniqora service is implemented and automatically provisionable.",
+    };
   }
+
+  if (!service.owner_product_key && service.provisioning_mode === "automatic") {
+    return {
+      outcome: "succeed",
+      reason: "Shared automatic service is implemented in the control plane.",
+    };
+  }
+
   return {
     outcome: "block",
-    reason: "Service needs an external/manual provisioning adapter before it can become active.",
+    reason: "Service needs a connected owner-product workspace or a product-specific provisioning adapter.",
   };
 }

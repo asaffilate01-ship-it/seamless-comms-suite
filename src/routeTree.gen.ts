@@ -25,8 +25,11 @@ import { Route as WebsiteRouteImport } from './routes/website'
 import { Route as WorkflowPacksRouteImport } from './routes/workflow-packs'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedLandlordRouteImport } from './routes/_authenticated/landlord'
+import { Route as TrackTokenRouteImport } from './routes/track.$token'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppAccessControlRouteImport } from './routes/_authenticated/app.access-control'
+import { Route as AuthenticatedAppAgentRouteImport } from './routes/_authenticated/app.agent'
+import { Route as AuthenticatedAppAiEmployeesRouteImport } from './routes/_authenticated/app.ai-employees'
 import { Route as AuthenticatedAppAnalyticsRouteImport } from './routes/_authenticated/app.analytics'
 import { Route as AuthenticatedAppAutomotiveRouteImport } from './routes/_authenticated/app.automotive'
 import { Route as AuthenticatedAppCampaignsRouteImport } from './routes/_authenticated/app.campaigns'
@@ -48,11 +51,13 @@ import { Route as AuthenticatedAppEmbeddedFinanceRouteImport } from './routes/_a
 import { Route as AuthenticatedAppFeedbackRouteImport } from './routes/_authenticated/app.feedback'
 import { Route as AuthenticatedAppFinanceAiRouteImport } from './routes/_authenticated/app.finance-ai'
 import { Route as AuthenticatedAppFranchiseSalesRouteImport } from './routes/_authenticated/app.franchise-sales'
+import { Route as AuthenticatedAppGrowthRouteImport } from './routes/_authenticated/app.growth'
 import { Route as AuthenticatedAppGrowthLabRouteImport } from './routes/_authenticated/app.growth-lab'
 import { Route as AuthenticatedAppIdentityRouteImport } from './routes/_authenticated/app.identity'
 import { Route as AuthenticatedAppInboxRouteImport } from './routes/_authenticated/app.inbox'
 import { Route as AuthenticatedAppIntegrationsRouteImport } from './routes/_authenticated/app.integrations'
 import { Route as AuthenticatedAppIntelligenceRouteImport } from './routes/_authenticated/app.intelligence'
+import { Route as AuthenticatedAppMcpReviewRouteImport } from './routes/_authenticated/app.mcp-review'
 import { Route as AuthenticatedAppMigrationFactoryRouteImport } from './routes/_authenticated/app.migration-factory'
 import { Route as AuthenticatedAppOrderIntakeRouteImport } from './routes/_authenticated/app.order-intake'
 import { Route as AuthenticatedAppPartnersRouteImport } from './routes/_authenticated/app.partners'
@@ -60,6 +65,8 @@ import { Route as AuthenticatedAppPlatformDepthRouteImport } from './routes/_aut
 import { Route as AuthenticatedAppPlatformKernelRouteImport } from './routes/_authenticated/app.platform-kernel'
 import { Route as AuthenticatedAppProcurementReadinessRouteImport } from './routes/_authenticated/app.procurement-readiness'
 import { Route as AuthenticatedAppRegulatoryMonitoringRouteImport } from './routes/_authenticated/app.regulatory-monitoring'
+import { Route as AuthenticatedAppRoutingRouteImport } from './routes/_authenticated/app.routing'
+import { Route as AuthenticatedAppSalesRouteImport } from './routes/_authenticated/app.sales'
 import { Route as AuthenticatedAppSettingsRouteImport } from './routes/_authenticated/app.settings'
 import { Route as AuthenticatedAppSharedEnginesRouteImport } from './routes/_authenticated/app.shared-engines'
 import { Route as AuthenticatedAppTenantFactoryRouteImport } from './routes/_authenticated/app.tenant-factory'
@@ -76,19 +83,28 @@ import { Route as ApiPlatformAgentRouteImport } from './routes/api.platform.agen
 import { Route as ApiPlatformBusinessIntelligenceRouteImport } from './routes/api.platform.business-intelligence'
 import { Route as ApiPlatformCrmRouteImport } from './routes/api.platform.crm'
 import { Route as ApiPlatformDeliveryRouteImport } from './routes/api.platform.delivery'
+import { Route as ApiPlatformGrowthRouteImport } from './routes/api.platform.growth'
 import { Route as ApiPlatformIntelligenceRouteImport } from './routes/api.platform.intelligence'
 import { Route as ApiPlatformOrderIntakeRouteImport } from './routes/api.platform.order-intake'
+import { Route as ApiPlatformRufloProbeRouteImport } from './routes/api.platform.ruflo-probe'
 import { Route as ApiPlatformRuntimeRouteImport } from './routes/api.platform.runtime'
 import { Route as ApiPublicFeedbackRouteImport } from './routes/api.public.feedback'
 import { Route as ApiPublicNetworkExpansionRouteImport } from './routes/api.public.network-expansion'
 import { Route as AuthenticatedAppCasesIndexRouteImport } from './routes/_authenticated/app.cases.index'
 import { Route as AuthenticatedAppCasesCaseIdRouteImport } from './routes/_authenticated/app.cases.$caseId'
+import { Route as ApiControlPlaneNafsiConnectRouteImport } from './routes/api.control-plane.nafsi.connect'
+import { Route as ApiControlPlaneNafsiConnectEventsRouteImport } from './routes/api.control-plane.nafsi.connect-events'
+import { Route as ApiControlPlaneNafsiEventsRouteImport } from './routes/api.control-plane.nafsi.events'
+import { Route as ApiControlPlaneNafsiIntelligenceRouteImport } from './routes/api.control-plane.nafsi.intelligence'
+import { Route as ApiControlPlaneNafsiIntelligenceShadowRouteImport } from './routes/api.control-plane.nafsi.intelligence-shadow'
+import { Route as ApiControlPlaneNafsiParityRouteImport } from './routes/api.control-plane.nafsi.parity'
 import { Route as ApiControlPlaneWorkersProvisioningRouteImport } from './routes/api.control-plane.workers.provisioning'
 import { Route as ApiIntegrationsConnectEventsRouteImport } from './routes/api.integrations.connect.events'
 import { Route as ApiIntegrationsHaccoraConnectionIdRouteImport } from './routes/api.integrations.haccora.$connectionId'
 import { Route as ApiIntegrationsRunsRunIdRouteImport } from './routes/api.integrations.runs.$runId'
 import { Route as ApiPlatformWebhooksDrainRouteImport } from './routes/api.platform.webhooks.drain'
 import { Route as ApiPublicTrackTokenRouteImport } from './routes/api.public.track.$token'
+import { Route as ApiPublicTwilioMaskedVoiceRouteImport } from './routes/api.public.twilio.masked-voice'
 import { Route as ApiPublicTwilioOrderIntakeRouteImport } from './routes/api.public.twilio.order-intake'
 import { Route as ApiPublicWhatsappWebhookRouteImport } from './routes/api/public/whatsapp/webhook'
 import { Route as ApiVerticalsLessonaheadRuntimeRouteImport } from './routes/api.verticals.lessonahead.runtime'
@@ -173,6 +189,11 @@ const AuthenticatedLandlordRoute = AuthenticatedLandlordRouteImport.update({
   path: '/landlord',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const TrackTokenRoute = TrackTokenRouteImport.update({
+  id: '/track/$token',
+  path: '/track/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -182,6 +203,17 @@ const AuthenticatedAppAccessControlRoute =
   AuthenticatedAppAccessControlRouteImport.update({
     id: '/access-control',
     path: '/access-control',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppAgentRoute = AuthenticatedAppAgentRouteImport.update({
+  id: '/agent',
+  path: '/agent',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppAiEmployeesRoute =
+  AuthenticatedAppAiEmployeesRouteImport.update({
+    id: '/ai-employees',
+    path: '/ai-employees',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
 const AuthenticatedAppAnalyticsRoute =
@@ -308,6 +340,11 @@ const AuthenticatedAppFranchiseSalesRoute =
     path: '/franchise-sales',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppGrowthRoute = AuthenticatedAppGrowthRouteImport.update({
+  id: '/growth',
+  path: '/growth',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
 const AuthenticatedAppGrowthLabRoute =
   AuthenticatedAppGrowthLabRouteImport.update({
     id: '/growth-lab',
@@ -335,6 +372,12 @@ const AuthenticatedAppIntelligenceRoute =
   AuthenticatedAppIntelligenceRouteImport.update({
     id: '/intelligence',
     path: '/intelligence',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppMcpReviewRoute =
+  AuthenticatedAppMcpReviewRouteImport.update({
+    id: '/mcp-review',
+    path: '/mcp-review',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
 const AuthenticatedAppMigrationFactoryRoute =
@@ -379,6 +422,16 @@ const AuthenticatedAppRegulatoryMonitoringRoute =
     path: '/regulatory-monitoring',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppRoutingRoute = AuthenticatedAppRoutingRouteImport.update({
+  id: '/routing',
+  path: '/routing',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppSalesRoute = AuthenticatedAppSalesRouteImport.update({
+  id: '/sales',
+  path: '/sales',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
 const AuthenticatedAppSettingsRoute =
   AuthenticatedAppSettingsRouteImport.update({
     id: '/settings',
@@ -469,6 +522,11 @@ const ApiPlatformDeliveryRoute = ApiPlatformDeliveryRouteImport.update({
   path: '/api/platform/delivery',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPlatformGrowthRoute = ApiPlatformGrowthRouteImport.update({
+  id: '/api/platform/growth',
+  path: '/api/platform/growth',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPlatformIntelligenceRoute = ApiPlatformIntelligenceRouteImport.update({
   id: '/api/platform/intelligence',
   path: '/api/platform/intelligence',
@@ -477,6 +535,11 @@ const ApiPlatformIntelligenceRoute = ApiPlatformIntelligenceRouteImport.update({
 const ApiPlatformOrderIntakeRoute = ApiPlatformOrderIntakeRouteImport.update({
   id: '/api/platform/order-intake',
   path: '/api/platform/order-intake',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPlatformRufloProbeRoute = ApiPlatformRufloProbeRouteImport.update({
+  id: '/api/platform/ruflo-probe',
+  path: '/api/platform/ruflo-probe',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPlatformRuntimeRoute = ApiPlatformRuntimeRouteImport.update({
@@ -506,6 +569,42 @@ const AuthenticatedAppCasesCaseIdRoute =
     id: '/$caseId',
     path: '/$caseId',
     getParentRoute: () => AuthenticatedAppCasesRoute,
+  } as any)
+const ApiControlPlaneNafsiConnectRoute =
+  ApiControlPlaneNafsiConnectRouteImport.update({
+    id: '/api/control-plane/nafsi/connect',
+    path: '/api/control-plane/nafsi/connect',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiControlPlaneNafsiConnectEventsRoute =
+  ApiControlPlaneNafsiConnectEventsRouteImport.update({
+    id: '/api/control-plane/nafsi/connect-events',
+    path: '/api/control-plane/nafsi/connect-events',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiControlPlaneNafsiEventsRoute =
+  ApiControlPlaneNafsiEventsRouteImport.update({
+    id: '/api/control-plane/nafsi/events',
+    path: '/api/control-plane/nafsi/events',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiControlPlaneNafsiIntelligenceRoute =
+  ApiControlPlaneNafsiIntelligenceRouteImport.update({
+    id: '/api/control-plane/nafsi/intelligence',
+    path: '/api/control-plane/nafsi/intelligence',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiControlPlaneNafsiIntelligenceShadowRoute =
+  ApiControlPlaneNafsiIntelligenceShadowRouteImport.update({
+    id: '/api/control-plane/nafsi/intelligence-shadow',
+    path: '/api/control-plane/nafsi/intelligence-shadow',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiControlPlaneNafsiParityRoute =
+  ApiControlPlaneNafsiParityRouteImport.update({
+    id: '/api/control-plane/nafsi/parity',
+    path: '/api/control-plane/nafsi/parity',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const ApiControlPlaneWorkersProvisioningRoute =
   ApiControlPlaneWorkersProvisioningRouteImport.update({
@@ -542,6 +641,12 @@ const ApiPublicTrackTokenRoute = ApiPublicTrackTokenRouteImport.update({
   path: '/api/public/track/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicTwilioMaskedVoiceRoute =
+  ApiPublicTwilioMaskedVoiceRouteImport.update({
+    id: '/api/public/twilio/masked-voice',
+    path: '/api/public/twilio/masked-voice',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicTwilioOrderIntakeRoute =
   ApiPublicTwilioOrderIntakeRouteImport.update({
     id: '/api/public/twilio/order-intake',
@@ -583,7 +688,10 @@ export interface FileRoutesByFullPath {
   '/workflow-packs': typeof WorkflowPacksRoute
   '/app': typeof AuthenticatedAppRouteWithChildren
   '/landlord': typeof AuthenticatedLandlordRoute
+  '/track/$token': typeof TrackTokenRoute
   '/app/access-control': typeof AuthenticatedAppAccessControlRoute
+  '/app/agent': typeof AuthenticatedAppAgentRoute
+  '/app/ai-employees': typeof AuthenticatedAppAiEmployeesRoute
   '/app/analytics': typeof AuthenticatedAppAnalyticsRoute
   '/app/automotive': typeof AuthenticatedAppAutomotiveRoute
   '/app/campaigns': typeof AuthenticatedAppCampaignsRoute
@@ -605,11 +713,13 @@ export interface FileRoutesByFullPath {
   '/app/feedback': typeof AuthenticatedAppFeedbackRoute
   '/app/finance-ai': typeof AuthenticatedAppFinanceAiRoute
   '/app/franchise-sales': typeof AuthenticatedAppFranchiseSalesRoute
+  '/app/growth': typeof AuthenticatedAppGrowthRoute
   '/app/growth-lab': typeof AuthenticatedAppGrowthLabRoute
   '/app/identity': typeof AuthenticatedAppIdentityRoute
   '/app/inbox': typeof AuthenticatedAppInboxRoute
   '/app/integrations': typeof AuthenticatedAppIntegrationsRoute
   '/app/intelligence': typeof AuthenticatedAppIntelligenceRoute
+  '/app/mcp-review': typeof AuthenticatedAppMcpReviewRoute
   '/app/migration-factory': typeof AuthenticatedAppMigrationFactoryRoute
   '/app/order-intake': typeof AuthenticatedAppOrderIntakeRoute
   '/app/partners': typeof AuthenticatedAppPartnersRoute
@@ -617,6 +727,8 @@ export interface FileRoutesByFullPath {
   '/app/platform-kernel': typeof AuthenticatedAppPlatformKernelRoute
   '/app/procurement-readiness': typeof AuthenticatedAppProcurementReadinessRoute
   '/app/regulatory-monitoring': typeof AuthenticatedAppRegulatoryMonitoringRoute
+  '/app/routing': typeof AuthenticatedAppRoutingRoute
+  '/app/sales': typeof AuthenticatedAppSalesRoute
   '/app/settings': typeof AuthenticatedAppSettingsRoute
   '/app/shared-engines': typeof AuthenticatedAppSharedEnginesRoute
   '/app/tenant-factory': typeof AuthenticatedAppTenantFactoryRoute
@@ -633,19 +745,28 @@ export interface FileRoutesByFullPath {
   '/api/platform/business-intelligence': typeof ApiPlatformBusinessIntelligenceRoute
   '/api/platform/crm': typeof ApiPlatformCrmRoute
   '/api/platform/delivery': typeof ApiPlatformDeliveryRoute
+  '/api/platform/growth': typeof ApiPlatformGrowthRoute
   '/api/platform/intelligence': typeof ApiPlatformIntelligenceRoute
   '/api/platform/order-intake': typeof ApiPlatformOrderIntakeRoute
+  '/api/platform/ruflo-probe': typeof ApiPlatformRufloProbeRoute
   '/api/platform/runtime': typeof ApiPlatformRuntimeRoute
   '/api/public/feedback': typeof ApiPublicFeedbackRoute
   '/api/public/network-expansion': typeof ApiPublicNetworkExpansionRoute
   '/app/': typeof AuthenticatedAppIndexRoute
   '/app/cases/$caseId': typeof AuthenticatedAppCasesCaseIdRoute
+  '/api/control-plane/nafsi/connect': typeof ApiControlPlaneNafsiConnectRoute
+  '/api/control-plane/nafsi/connect-events': typeof ApiControlPlaneNafsiConnectEventsRoute
+  '/api/control-plane/nafsi/events': typeof ApiControlPlaneNafsiEventsRoute
+  '/api/control-plane/nafsi/intelligence': typeof ApiControlPlaneNafsiIntelligenceRoute
+  '/api/control-plane/nafsi/intelligence-shadow': typeof ApiControlPlaneNafsiIntelligenceShadowRoute
+  '/api/control-plane/nafsi/parity': typeof ApiControlPlaneNafsiParityRoute
   '/api/control-plane/workers/provisioning': typeof ApiControlPlaneWorkersProvisioningRoute
   '/api/integrations/connect/events': typeof ApiIntegrationsConnectEventsRoute
   '/api/integrations/haccora/$connectionId': typeof ApiIntegrationsHaccoraConnectionIdRoute
   '/api/integrations/runs/$runId': typeof ApiIntegrationsRunsRunIdRouteWithChildren
   '/api/platform/webhooks/drain': typeof ApiPlatformWebhooksDrainRoute
   '/api/public/track/$token': typeof ApiPublicTrackTokenRoute
+  '/api/public/twilio/masked-voice': typeof ApiPublicTwilioMaskedVoiceRoute
   '/api/public/twilio/order-intake': typeof ApiPublicTwilioOrderIntakeRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/api/verticals/lessonahead/runtime': typeof ApiVerticalsLessonaheadRuntimeRoute
@@ -667,7 +788,10 @@ export interface FileRoutesByTo {
   '/website': typeof WebsiteRoute
   '/workflow-packs': typeof WorkflowPacksRoute
   '/landlord': typeof AuthenticatedLandlordRoute
+  '/track/$token': typeof TrackTokenRoute
   '/app/access-control': typeof AuthenticatedAppAccessControlRoute
+  '/app/agent': typeof AuthenticatedAppAgentRoute
+  '/app/ai-employees': typeof AuthenticatedAppAiEmployeesRoute
   '/app/analytics': typeof AuthenticatedAppAnalyticsRoute
   '/app/automotive': typeof AuthenticatedAppAutomotiveRoute
   '/app/campaigns': typeof AuthenticatedAppCampaignsRoute
@@ -688,11 +812,13 @@ export interface FileRoutesByTo {
   '/app/feedback': typeof AuthenticatedAppFeedbackRoute
   '/app/finance-ai': typeof AuthenticatedAppFinanceAiRoute
   '/app/franchise-sales': typeof AuthenticatedAppFranchiseSalesRoute
+  '/app/growth': typeof AuthenticatedAppGrowthRoute
   '/app/growth-lab': typeof AuthenticatedAppGrowthLabRoute
   '/app/identity': typeof AuthenticatedAppIdentityRoute
   '/app/inbox': typeof AuthenticatedAppInboxRoute
   '/app/integrations': typeof AuthenticatedAppIntegrationsRoute
   '/app/intelligence': typeof AuthenticatedAppIntelligenceRoute
+  '/app/mcp-review': typeof AuthenticatedAppMcpReviewRoute
   '/app/migration-factory': typeof AuthenticatedAppMigrationFactoryRoute
   '/app/order-intake': typeof AuthenticatedAppOrderIntakeRoute
   '/app/partners': typeof AuthenticatedAppPartnersRoute
@@ -700,6 +826,8 @@ export interface FileRoutesByTo {
   '/app/platform-kernel': typeof AuthenticatedAppPlatformKernelRoute
   '/app/procurement-readiness': typeof AuthenticatedAppProcurementReadinessRoute
   '/app/regulatory-monitoring': typeof AuthenticatedAppRegulatoryMonitoringRoute
+  '/app/routing': typeof AuthenticatedAppRoutingRoute
+  '/app/sales': typeof AuthenticatedAppSalesRoute
   '/app/settings': typeof AuthenticatedAppSettingsRoute
   '/app/shared-engines': typeof AuthenticatedAppSharedEnginesRoute
   '/app/tenant-factory': typeof AuthenticatedAppTenantFactoryRoute
@@ -716,19 +844,28 @@ export interface FileRoutesByTo {
   '/api/platform/business-intelligence': typeof ApiPlatformBusinessIntelligenceRoute
   '/api/platform/crm': typeof ApiPlatformCrmRoute
   '/api/platform/delivery': typeof ApiPlatformDeliveryRoute
+  '/api/platform/growth': typeof ApiPlatformGrowthRoute
   '/api/platform/intelligence': typeof ApiPlatformIntelligenceRoute
   '/api/platform/order-intake': typeof ApiPlatformOrderIntakeRoute
+  '/api/platform/ruflo-probe': typeof ApiPlatformRufloProbeRoute
   '/api/platform/runtime': typeof ApiPlatformRuntimeRoute
   '/api/public/feedback': typeof ApiPublicFeedbackRoute
   '/api/public/network-expansion': typeof ApiPublicNetworkExpansionRoute
   '/app': typeof AuthenticatedAppIndexRoute
   '/app/cases/$caseId': typeof AuthenticatedAppCasesCaseIdRoute
+  '/api/control-plane/nafsi/connect': typeof ApiControlPlaneNafsiConnectRoute
+  '/api/control-plane/nafsi/connect-events': typeof ApiControlPlaneNafsiConnectEventsRoute
+  '/api/control-plane/nafsi/events': typeof ApiControlPlaneNafsiEventsRoute
+  '/api/control-plane/nafsi/intelligence': typeof ApiControlPlaneNafsiIntelligenceRoute
+  '/api/control-plane/nafsi/intelligence-shadow': typeof ApiControlPlaneNafsiIntelligenceShadowRoute
+  '/api/control-plane/nafsi/parity': typeof ApiControlPlaneNafsiParityRoute
   '/api/control-plane/workers/provisioning': typeof ApiControlPlaneWorkersProvisioningRoute
   '/api/integrations/connect/events': typeof ApiIntegrationsConnectEventsRoute
   '/api/integrations/haccora/$connectionId': typeof ApiIntegrationsHaccoraConnectionIdRoute
   '/api/integrations/runs/$runId': typeof ApiIntegrationsRunsRunIdRouteWithChildren
   '/api/platform/webhooks/drain': typeof ApiPlatformWebhooksDrainRoute
   '/api/public/track/$token': typeof ApiPublicTrackTokenRoute
+  '/api/public/twilio/masked-voice': typeof ApiPublicTwilioMaskedVoiceRoute
   '/api/public/twilio/order-intake': typeof ApiPublicTwilioOrderIntakeRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/api/verticals/lessonahead/runtime': typeof ApiVerticalsLessonaheadRuntimeRoute
@@ -753,7 +890,10 @@ export interface FileRoutesById {
   '/workflow-packs': typeof WorkflowPacksRoute
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/landlord': typeof AuthenticatedLandlordRoute
+  '/track/$token': typeof TrackTokenRoute
   '/_authenticated/app/access-control': typeof AuthenticatedAppAccessControlRoute
+  '/_authenticated/app/agent': typeof AuthenticatedAppAgentRoute
+  '/_authenticated/app/ai-employees': typeof AuthenticatedAppAiEmployeesRoute
   '/_authenticated/app/analytics': typeof AuthenticatedAppAnalyticsRoute
   '/_authenticated/app/automotive': typeof AuthenticatedAppAutomotiveRoute
   '/_authenticated/app/campaigns': typeof AuthenticatedAppCampaignsRoute
@@ -775,11 +915,13 @@ export interface FileRoutesById {
   '/_authenticated/app/feedback': typeof AuthenticatedAppFeedbackRoute
   '/_authenticated/app/finance-ai': typeof AuthenticatedAppFinanceAiRoute
   '/_authenticated/app/franchise-sales': typeof AuthenticatedAppFranchiseSalesRoute
+  '/_authenticated/app/growth': typeof AuthenticatedAppGrowthRoute
   '/_authenticated/app/growth-lab': typeof AuthenticatedAppGrowthLabRoute
   '/_authenticated/app/identity': typeof AuthenticatedAppIdentityRoute
   '/_authenticated/app/inbox': typeof AuthenticatedAppInboxRoute
   '/_authenticated/app/integrations': typeof AuthenticatedAppIntegrationsRoute
   '/_authenticated/app/intelligence': typeof AuthenticatedAppIntelligenceRoute
+  '/_authenticated/app/mcp-review': typeof AuthenticatedAppMcpReviewRoute
   '/_authenticated/app/migration-factory': typeof AuthenticatedAppMigrationFactoryRoute
   '/_authenticated/app/order-intake': typeof AuthenticatedAppOrderIntakeRoute
   '/_authenticated/app/partners': typeof AuthenticatedAppPartnersRoute
@@ -787,6 +929,8 @@ export interface FileRoutesById {
   '/_authenticated/app/platform-kernel': typeof AuthenticatedAppPlatformKernelRoute
   '/_authenticated/app/procurement-readiness': typeof AuthenticatedAppProcurementReadinessRoute
   '/_authenticated/app/regulatory-monitoring': typeof AuthenticatedAppRegulatoryMonitoringRoute
+  '/_authenticated/app/routing': typeof AuthenticatedAppRoutingRoute
+  '/_authenticated/app/sales': typeof AuthenticatedAppSalesRoute
   '/_authenticated/app/settings': typeof AuthenticatedAppSettingsRoute
   '/_authenticated/app/shared-engines': typeof AuthenticatedAppSharedEnginesRoute
   '/_authenticated/app/tenant-factory': typeof AuthenticatedAppTenantFactoryRoute
@@ -803,19 +947,28 @@ export interface FileRoutesById {
   '/api/platform/business-intelligence': typeof ApiPlatformBusinessIntelligenceRoute
   '/api/platform/crm': typeof ApiPlatformCrmRoute
   '/api/platform/delivery': typeof ApiPlatformDeliveryRoute
+  '/api/platform/growth': typeof ApiPlatformGrowthRoute
   '/api/platform/intelligence': typeof ApiPlatformIntelligenceRoute
   '/api/platform/order-intake': typeof ApiPlatformOrderIntakeRoute
+  '/api/platform/ruflo-probe': typeof ApiPlatformRufloProbeRoute
   '/api/platform/runtime': typeof ApiPlatformRuntimeRoute
   '/api/public/feedback': typeof ApiPublicFeedbackRoute
   '/api/public/network-expansion': typeof ApiPublicNetworkExpansionRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/_authenticated/app/cases/$caseId': typeof AuthenticatedAppCasesCaseIdRoute
+  '/api/control-plane/nafsi/connect': typeof ApiControlPlaneNafsiConnectRoute
+  '/api/control-plane/nafsi/connect-events': typeof ApiControlPlaneNafsiConnectEventsRoute
+  '/api/control-plane/nafsi/events': typeof ApiControlPlaneNafsiEventsRoute
+  '/api/control-plane/nafsi/intelligence': typeof ApiControlPlaneNafsiIntelligenceRoute
+  '/api/control-plane/nafsi/intelligence-shadow': typeof ApiControlPlaneNafsiIntelligenceShadowRoute
+  '/api/control-plane/nafsi/parity': typeof ApiControlPlaneNafsiParityRoute
   '/api/control-plane/workers/provisioning': typeof ApiControlPlaneWorkersProvisioningRoute
   '/api/integrations/connect/events': typeof ApiIntegrationsConnectEventsRoute
   '/api/integrations/haccora/$connectionId': typeof ApiIntegrationsHaccoraConnectionIdRoute
   '/api/integrations/runs/$runId': typeof ApiIntegrationsRunsRunIdRouteWithChildren
   '/api/platform/webhooks/drain': typeof ApiPlatformWebhooksDrainRoute
   '/api/public/track/$token': typeof ApiPublicTrackTokenRoute
+  '/api/public/twilio/masked-voice': typeof ApiPublicTwilioMaskedVoiceRoute
   '/api/public/twilio/order-intake': typeof ApiPublicTwilioOrderIntakeRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/api/verticals/lessonahead/runtime': typeof ApiVerticalsLessonaheadRuntimeRoute
@@ -840,7 +993,10 @@ export interface FileRouteTypes {
     | '/workflow-packs'
     | '/app'
     | '/landlord'
+    | '/track/$token'
     | '/app/access-control'
+    | '/app/agent'
+    | '/app/ai-employees'
     | '/app/analytics'
     | '/app/automotive'
     | '/app/campaigns'
@@ -862,11 +1018,13 @@ export interface FileRouteTypes {
     | '/app/feedback'
     | '/app/finance-ai'
     | '/app/franchise-sales'
+    | '/app/growth'
     | '/app/growth-lab'
     | '/app/identity'
     | '/app/inbox'
     | '/app/integrations'
     | '/app/intelligence'
+    | '/app/mcp-review'
     | '/app/migration-factory'
     | '/app/order-intake'
     | '/app/partners'
@@ -874,6 +1032,8 @@ export interface FileRouteTypes {
     | '/app/platform-kernel'
     | '/app/procurement-readiness'
     | '/app/regulatory-monitoring'
+    | '/app/routing'
+    | '/app/sales'
     | '/app/settings'
     | '/app/shared-engines'
     | '/app/tenant-factory'
@@ -890,19 +1050,28 @@ export interface FileRouteTypes {
     | '/api/platform/business-intelligence'
     | '/api/platform/crm'
     | '/api/platform/delivery'
+    | '/api/platform/growth'
     | '/api/platform/intelligence'
     | '/api/platform/order-intake'
+    | '/api/platform/ruflo-probe'
     | '/api/platform/runtime'
     | '/api/public/feedback'
     | '/api/public/network-expansion'
     | '/app/'
     | '/app/cases/$caseId'
+    | '/api/control-plane/nafsi/connect'
+    | '/api/control-plane/nafsi/connect-events'
+    | '/api/control-plane/nafsi/events'
+    | '/api/control-plane/nafsi/intelligence'
+    | '/api/control-plane/nafsi/intelligence-shadow'
+    | '/api/control-plane/nafsi/parity'
     | '/api/control-plane/workers/provisioning'
     | '/api/integrations/connect/events'
     | '/api/integrations/haccora/$connectionId'
     | '/api/integrations/runs/$runId'
     | '/api/platform/webhooks/drain'
     | '/api/public/track/$token'
+    | '/api/public/twilio/masked-voice'
     | '/api/public/twilio/order-intake'
     | '/api/public/whatsapp/webhook'
     | '/api/verticals/lessonahead/runtime'
@@ -924,7 +1093,10 @@ export interface FileRouteTypes {
     | '/website'
     | '/workflow-packs'
     | '/landlord'
+    | '/track/$token'
     | '/app/access-control'
+    | '/app/agent'
+    | '/app/ai-employees'
     | '/app/analytics'
     | '/app/automotive'
     | '/app/campaigns'
@@ -945,11 +1117,13 @@ export interface FileRouteTypes {
     | '/app/feedback'
     | '/app/finance-ai'
     | '/app/franchise-sales'
+    | '/app/growth'
     | '/app/growth-lab'
     | '/app/identity'
     | '/app/inbox'
     | '/app/integrations'
     | '/app/intelligence'
+    | '/app/mcp-review'
     | '/app/migration-factory'
     | '/app/order-intake'
     | '/app/partners'
@@ -957,6 +1131,8 @@ export interface FileRouteTypes {
     | '/app/platform-kernel'
     | '/app/procurement-readiness'
     | '/app/regulatory-monitoring'
+    | '/app/routing'
+    | '/app/sales'
     | '/app/settings'
     | '/app/shared-engines'
     | '/app/tenant-factory'
@@ -973,19 +1149,28 @@ export interface FileRouteTypes {
     | '/api/platform/business-intelligence'
     | '/api/platform/crm'
     | '/api/platform/delivery'
+    | '/api/platform/growth'
     | '/api/platform/intelligence'
     | '/api/platform/order-intake'
+    | '/api/platform/ruflo-probe'
     | '/api/platform/runtime'
     | '/api/public/feedback'
     | '/api/public/network-expansion'
     | '/app'
     | '/app/cases/$caseId'
+    | '/api/control-plane/nafsi/connect'
+    | '/api/control-plane/nafsi/connect-events'
+    | '/api/control-plane/nafsi/events'
+    | '/api/control-plane/nafsi/intelligence'
+    | '/api/control-plane/nafsi/intelligence-shadow'
+    | '/api/control-plane/nafsi/parity'
     | '/api/control-plane/workers/provisioning'
     | '/api/integrations/connect/events'
     | '/api/integrations/haccora/$connectionId'
     | '/api/integrations/runs/$runId'
     | '/api/platform/webhooks/drain'
     | '/api/public/track/$token'
+    | '/api/public/twilio/masked-voice'
     | '/api/public/twilio/order-intake'
     | '/api/public/whatsapp/webhook'
     | '/api/verticals/lessonahead/runtime'
@@ -1009,7 +1194,10 @@ export interface FileRouteTypes {
     | '/workflow-packs'
     | '/_authenticated/app'
     | '/_authenticated/landlord'
+    | '/track/$token'
     | '/_authenticated/app/access-control'
+    | '/_authenticated/app/agent'
+    | '/_authenticated/app/ai-employees'
     | '/_authenticated/app/analytics'
     | '/_authenticated/app/automotive'
     | '/_authenticated/app/campaigns'
@@ -1031,11 +1219,13 @@ export interface FileRouteTypes {
     | '/_authenticated/app/feedback'
     | '/_authenticated/app/finance-ai'
     | '/_authenticated/app/franchise-sales'
+    | '/_authenticated/app/growth'
     | '/_authenticated/app/growth-lab'
     | '/_authenticated/app/identity'
     | '/_authenticated/app/inbox'
     | '/_authenticated/app/integrations'
     | '/_authenticated/app/intelligence'
+    | '/_authenticated/app/mcp-review'
     | '/_authenticated/app/migration-factory'
     | '/_authenticated/app/order-intake'
     | '/_authenticated/app/partners'
@@ -1043,6 +1233,8 @@ export interface FileRouteTypes {
     | '/_authenticated/app/platform-kernel'
     | '/_authenticated/app/procurement-readiness'
     | '/_authenticated/app/regulatory-monitoring'
+    | '/_authenticated/app/routing'
+    | '/_authenticated/app/sales'
     | '/_authenticated/app/settings'
     | '/_authenticated/app/shared-engines'
     | '/_authenticated/app/tenant-factory'
@@ -1059,19 +1251,28 @@ export interface FileRouteTypes {
     | '/api/platform/business-intelligence'
     | '/api/platform/crm'
     | '/api/platform/delivery'
+    | '/api/platform/growth'
     | '/api/platform/intelligence'
     | '/api/platform/order-intake'
+    | '/api/platform/ruflo-probe'
     | '/api/platform/runtime'
     | '/api/public/feedback'
     | '/api/public/network-expansion'
     | '/_authenticated/app/'
     | '/_authenticated/app/cases/$caseId'
+    | '/api/control-plane/nafsi/connect'
+    | '/api/control-plane/nafsi/connect-events'
+    | '/api/control-plane/nafsi/events'
+    | '/api/control-plane/nafsi/intelligence'
+    | '/api/control-plane/nafsi/intelligence-shadow'
+    | '/api/control-plane/nafsi/parity'
     | '/api/control-plane/workers/provisioning'
     | '/api/integrations/connect/events'
     | '/api/integrations/haccora/$connectionId'
     | '/api/integrations/runs/$runId'
     | '/api/platform/webhooks/drain'
     | '/api/public/track/$token'
+    | '/api/public/twilio/masked-voice'
     | '/api/public/twilio/order-intake'
     | '/api/public/whatsapp/webhook'
     | '/api/verticals/lessonahead/runtime'
@@ -1094,6 +1295,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   WebsiteRoute: typeof WebsiteRoute
   WorkflowPacksRoute: typeof WorkflowPacksRoute
+  TrackTokenRoute: typeof TrackTokenRoute
   ApiControlPlaneTenantSnapshotRoute: typeof ApiControlPlaneTenantSnapshotRoute
   ApiHaccoraBridgeRoute: typeof ApiHaccoraBridgeRoute
   ApiIntegrationsEventsRoute: typeof ApiIntegrationsEventsRoute
@@ -1102,17 +1304,26 @@ export interface RootRouteChildren {
   ApiPlatformBusinessIntelligenceRoute: typeof ApiPlatformBusinessIntelligenceRoute
   ApiPlatformCrmRoute: typeof ApiPlatformCrmRoute
   ApiPlatformDeliveryRoute: typeof ApiPlatformDeliveryRoute
+  ApiPlatformGrowthRoute: typeof ApiPlatformGrowthRoute
   ApiPlatformIntelligenceRoute: typeof ApiPlatformIntelligenceRoute
   ApiPlatformOrderIntakeRoute: typeof ApiPlatformOrderIntakeRoute
+  ApiPlatformRufloProbeRoute: typeof ApiPlatformRufloProbeRoute
   ApiPlatformRuntimeRoute: typeof ApiPlatformRuntimeRoute
   ApiPublicFeedbackRoute: typeof ApiPublicFeedbackRoute
   ApiPublicNetworkExpansionRoute: typeof ApiPublicNetworkExpansionRoute
+  ApiControlPlaneNafsiConnectRoute: typeof ApiControlPlaneNafsiConnectRoute
+  ApiControlPlaneNafsiConnectEventsRoute: typeof ApiControlPlaneNafsiConnectEventsRoute
+  ApiControlPlaneNafsiEventsRoute: typeof ApiControlPlaneNafsiEventsRoute
+  ApiControlPlaneNafsiIntelligenceRoute: typeof ApiControlPlaneNafsiIntelligenceRoute
+  ApiControlPlaneNafsiIntelligenceShadowRoute: typeof ApiControlPlaneNafsiIntelligenceShadowRoute
+  ApiControlPlaneNafsiParityRoute: typeof ApiControlPlaneNafsiParityRoute
   ApiControlPlaneWorkersProvisioningRoute: typeof ApiControlPlaneWorkersProvisioningRoute
   ApiIntegrationsConnectEventsRoute: typeof ApiIntegrationsConnectEventsRoute
   ApiIntegrationsHaccoraConnectionIdRoute: typeof ApiIntegrationsHaccoraConnectionIdRoute
   ApiIntegrationsRunsRunIdRoute: typeof ApiIntegrationsRunsRunIdRouteWithChildren
   ApiPlatformWebhooksDrainRoute: typeof ApiPlatformWebhooksDrainRoute
   ApiPublicTrackTokenRoute: typeof ApiPublicTrackTokenRoute
+  ApiPublicTwilioMaskedVoiceRoute: typeof ApiPublicTwilioMaskedVoiceRoute
   ApiPublicTwilioOrderIntakeRoute: typeof ApiPublicTwilioOrderIntakeRoute
   ApiPublicWhatsappWebhookRoute: typeof ApiPublicWhatsappWebhookRoute
   ApiVerticalsLessonaheadRuntimeRoute: typeof ApiVerticalsLessonaheadRuntimeRoute
@@ -1232,6 +1443,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLandlordRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/track/$token': {
+      id: '/track/$token'
+      path: '/track/$token'
+      fullPath: '/track/$token'
+      preLoaderRoute: typeof TrackTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/app/': {
       id: '/_authenticated/app/'
       path: '/'
@@ -1244,6 +1462,20 @@ declare module '@tanstack/react-router' {
       path: '/access-control'
       fullPath: '/app/access-control'
       preLoaderRoute: typeof AuthenticatedAppAccessControlRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/agent': {
+      id: '/_authenticated/app/agent'
+      path: '/agent'
+      fullPath: '/app/agent'
+      preLoaderRoute: typeof AuthenticatedAppAgentRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/ai-employees': {
+      id: '/_authenticated/app/ai-employees'
+      path: '/ai-employees'
+      fullPath: '/app/ai-employees'
+      preLoaderRoute: typeof AuthenticatedAppAiEmployeesRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/analytics': {
@@ -1393,6 +1625,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppFranchiseSalesRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/growth': {
+      id: '/_authenticated/app/growth'
+      path: '/growth'
+      fullPath: '/app/growth'
+      preLoaderRoute: typeof AuthenticatedAppGrowthRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/growth-lab': {
       id: '/_authenticated/app/growth-lab'
       path: '/growth-lab'
@@ -1426,6 +1665,13 @@ declare module '@tanstack/react-router' {
       path: '/intelligence'
       fullPath: '/app/intelligence'
       preLoaderRoute: typeof AuthenticatedAppIntelligenceRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/mcp-review': {
+      id: '/_authenticated/app/mcp-review'
+      path: '/mcp-review'
+      fullPath: '/app/mcp-review'
+      preLoaderRoute: typeof AuthenticatedAppMcpReviewRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/migration-factory': {
@@ -1475,6 +1721,20 @@ declare module '@tanstack/react-router' {
       path: '/regulatory-monitoring'
       fullPath: '/app/regulatory-monitoring'
       preLoaderRoute: typeof AuthenticatedAppRegulatoryMonitoringRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/routing': {
+      id: '/_authenticated/app/routing'
+      path: '/routing'
+      fullPath: '/app/routing'
+      preLoaderRoute: typeof AuthenticatedAppRoutingRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/sales': {
+      id: '/_authenticated/app/sales'
+      path: '/sales'
+      fullPath: '/app/sales'
+      preLoaderRoute: typeof AuthenticatedAppSalesRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/settings': {
@@ -1589,6 +1849,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPlatformDeliveryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/platform/growth': {
+      id: '/api/platform/growth'
+      path: '/api/platform/growth'
+      fullPath: '/api/platform/growth'
+      preLoaderRoute: typeof ApiPlatformGrowthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/platform/intelligence': {
       id: '/api/platform/intelligence'
       path: '/api/platform/intelligence'
@@ -1601,6 +1868,13 @@ declare module '@tanstack/react-router' {
       path: '/api/platform/order-intake'
       fullPath: '/api/platform/order-intake'
       preLoaderRoute: typeof ApiPlatformOrderIntakeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/platform/ruflo-probe': {
+      id: '/api/platform/ruflo-probe'
+      path: '/api/platform/ruflo-probe'
+      fullPath: '/api/platform/ruflo-probe'
+      preLoaderRoute: typeof ApiPlatformRufloProbeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/platform/runtime': {
@@ -1637,6 +1911,48 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/cases/$caseId'
       preLoaderRoute: typeof AuthenticatedAppCasesCaseIdRouteImport
       parentRoute: typeof AuthenticatedAppCasesRoute
+    }
+    '/api/control-plane/nafsi/connect': {
+      id: '/api/control-plane/nafsi/connect'
+      path: '/api/control-plane/nafsi/connect'
+      fullPath: '/api/control-plane/nafsi/connect'
+      preLoaderRoute: typeof ApiControlPlaneNafsiConnectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/control-plane/nafsi/connect-events': {
+      id: '/api/control-plane/nafsi/connect-events'
+      path: '/api/control-plane/nafsi/connect-events'
+      fullPath: '/api/control-plane/nafsi/connect-events'
+      preLoaderRoute: typeof ApiControlPlaneNafsiConnectEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/control-plane/nafsi/events': {
+      id: '/api/control-plane/nafsi/events'
+      path: '/api/control-plane/nafsi/events'
+      fullPath: '/api/control-plane/nafsi/events'
+      preLoaderRoute: typeof ApiControlPlaneNafsiEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/control-plane/nafsi/intelligence': {
+      id: '/api/control-plane/nafsi/intelligence'
+      path: '/api/control-plane/nafsi/intelligence'
+      fullPath: '/api/control-plane/nafsi/intelligence'
+      preLoaderRoute: typeof ApiControlPlaneNafsiIntelligenceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/control-plane/nafsi/intelligence-shadow': {
+      id: '/api/control-plane/nafsi/intelligence-shadow'
+      path: '/api/control-plane/nafsi/intelligence-shadow'
+      fullPath: '/api/control-plane/nafsi/intelligence-shadow'
+      preLoaderRoute: typeof ApiControlPlaneNafsiIntelligenceShadowRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/control-plane/nafsi/parity': {
+      id: '/api/control-plane/nafsi/parity'
+      path: '/api/control-plane/nafsi/parity'
+      fullPath: '/api/control-plane/nafsi/parity'
+      preLoaderRoute: typeof ApiControlPlaneNafsiParityRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/control-plane/workers/provisioning': {
       id: '/api/control-plane/workers/provisioning'
@@ -1678,6 +1994,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/track/$token'
       fullPath: '/api/public/track/$token'
       preLoaderRoute: typeof ApiPublicTrackTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/twilio/masked-voice': {
+      id: '/api/public/twilio/masked-voice'
+      path: '/api/public/twilio/masked-voice'
+      fullPath: '/api/public/twilio/masked-voice'
+      preLoaderRoute: typeof ApiPublicTwilioMaskedVoiceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/twilio/order-intake': {
@@ -1728,6 +2051,8 @@ const AuthenticatedAppCasesRouteWithChildren =
 
 interface AuthenticatedAppRouteChildren {
   AuthenticatedAppAccessControlRoute: typeof AuthenticatedAppAccessControlRoute
+  AuthenticatedAppAgentRoute: typeof AuthenticatedAppAgentRoute
+  AuthenticatedAppAiEmployeesRoute: typeof AuthenticatedAppAiEmployeesRoute
   AuthenticatedAppAnalyticsRoute: typeof AuthenticatedAppAnalyticsRoute
   AuthenticatedAppAutomotiveRoute: typeof AuthenticatedAppAutomotiveRoute
   AuthenticatedAppCampaignsRoute: typeof AuthenticatedAppCampaignsRoute
@@ -1749,11 +2074,13 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppFeedbackRoute: typeof AuthenticatedAppFeedbackRoute
   AuthenticatedAppFinanceAiRoute: typeof AuthenticatedAppFinanceAiRoute
   AuthenticatedAppFranchiseSalesRoute: typeof AuthenticatedAppFranchiseSalesRoute
+  AuthenticatedAppGrowthRoute: typeof AuthenticatedAppGrowthRoute
   AuthenticatedAppGrowthLabRoute: typeof AuthenticatedAppGrowthLabRoute
   AuthenticatedAppIdentityRoute: typeof AuthenticatedAppIdentityRoute
   AuthenticatedAppInboxRoute: typeof AuthenticatedAppInboxRoute
   AuthenticatedAppIntegrationsRoute: typeof AuthenticatedAppIntegrationsRoute
   AuthenticatedAppIntelligenceRoute: typeof AuthenticatedAppIntelligenceRoute
+  AuthenticatedAppMcpReviewRoute: typeof AuthenticatedAppMcpReviewRoute
   AuthenticatedAppMigrationFactoryRoute: typeof AuthenticatedAppMigrationFactoryRoute
   AuthenticatedAppOrderIntakeRoute: typeof AuthenticatedAppOrderIntakeRoute
   AuthenticatedAppPartnersRoute: typeof AuthenticatedAppPartnersRoute
@@ -1761,6 +2088,8 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppPlatformKernelRoute: typeof AuthenticatedAppPlatformKernelRoute
   AuthenticatedAppProcurementReadinessRoute: typeof AuthenticatedAppProcurementReadinessRoute
   AuthenticatedAppRegulatoryMonitoringRoute: typeof AuthenticatedAppRegulatoryMonitoringRoute
+  AuthenticatedAppRoutingRoute: typeof AuthenticatedAppRoutingRoute
+  AuthenticatedAppSalesRoute: typeof AuthenticatedAppSalesRoute
   AuthenticatedAppSettingsRoute: typeof AuthenticatedAppSettingsRoute
   AuthenticatedAppSharedEnginesRoute: typeof AuthenticatedAppSharedEnginesRoute
   AuthenticatedAppTenantFactoryRoute: typeof AuthenticatedAppTenantFactoryRoute
@@ -1774,6 +2103,8 @@ interface AuthenticatedAppRouteChildren {
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppAccessControlRoute: AuthenticatedAppAccessControlRoute,
+  AuthenticatedAppAgentRoute: AuthenticatedAppAgentRoute,
+  AuthenticatedAppAiEmployeesRoute: AuthenticatedAppAiEmployeesRoute,
   AuthenticatedAppAnalyticsRoute: AuthenticatedAppAnalyticsRoute,
   AuthenticatedAppAutomotiveRoute: AuthenticatedAppAutomotiveRoute,
   AuthenticatedAppCampaignsRoute: AuthenticatedAppCampaignsRoute,
@@ -1798,11 +2129,13 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppFeedbackRoute: AuthenticatedAppFeedbackRoute,
   AuthenticatedAppFinanceAiRoute: AuthenticatedAppFinanceAiRoute,
   AuthenticatedAppFranchiseSalesRoute: AuthenticatedAppFranchiseSalesRoute,
+  AuthenticatedAppGrowthRoute: AuthenticatedAppGrowthRoute,
   AuthenticatedAppGrowthLabRoute: AuthenticatedAppGrowthLabRoute,
   AuthenticatedAppIdentityRoute: AuthenticatedAppIdentityRoute,
   AuthenticatedAppInboxRoute: AuthenticatedAppInboxRoute,
   AuthenticatedAppIntegrationsRoute: AuthenticatedAppIntegrationsRoute,
   AuthenticatedAppIntelligenceRoute: AuthenticatedAppIntelligenceRoute,
+  AuthenticatedAppMcpReviewRoute: AuthenticatedAppMcpReviewRoute,
   AuthenticatedAppMigrationFactoryRoute: AuthenticatedAppMigrationFactoryRoute,
   AuthenticatedAppOrderIntakeRoute: AuthenticatedAppOrderIntakeRoute,
   AuthenticatedAppPartnersRoute: AuthenticatedAppPartnersRoute,
@@ -1812,6 +2145,8 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
     AuthenticatedAppProcurementReadinessRoute,
   AuthenticatedAppRegulatoryMonitoringRoute:
     AuthenticatedAppRegulatoryMonitoringRoute,
+  AuthenticatedAppRoutingRoute: AuthenticatedAppRoutingRoute,
+  AuthenticatedAppSalesRoute: AuthenticatedAppSalesRoute,
   AuthenticatedAppSettingsRoute: AuthenticatedAppSettingsRoute,
   AuthenticatedAppSharedEnginesRoute: AuthenticatedAppSharedEnginesRoute,
   AuthenticatedAppTenantFactoryRoute: AuthenticatedAppTenantFactoryRoute,
@@ -1868,6 +2203,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   WebsiteRoute: WebsiteRoute,
   WorkflowPacksRoute: WorkflowPacksRoute,
+  TrackTokenRoute: TrackTokenRoute,
   ApiControlPlaneTenantSnapshotRoute: ApiControlPlaneTenantSnapshotRoute,
   ApiHaccoraBridgeRoute: ApiHaccoraBridgeRoute,
   ApiIntegrationsEventsRoute: ApiIntegrationsEventsRoute,
@@ -1876,11 +2212,21 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPlatformBusinessIntelligenceRoute: ApiPlatformBusinessIntelligenceRoute,
   ApiPlatformCrmRoute: ApiPlatformCrmRoute,
   ApiPlatformDeliveryRoute: ApiPlatformDeliveryRoute,
+  ApiPlatformGrowthRoute: ApiPlatformGrowthRoute,
   ApiPlatformIntelligenceRoute: ApiPlatformIntelligenceRoute,
   ApiPlatformOrderIntakeRoute: ApiPlatformOrderIntakeRoute,
+  ApiPlatformRufloProbeRoute: ApiPlatformRufloProbeRoute,
   ApiPlatformRuntimeRoute: ApiPlatformRuntimeRoute,
   ApiPublicFeedbackRoute: ApiPublicFeedbackRoute,
   ApiPublicNetworkExpansionRoute: ApiPublicNetworkExpansionRoute,
+  ApiControlPlaneNafsiConnectRoute: ApiControlPlaneNafsiConnectRoute,
+  ApiControlPlaneNafsiConnectEventsRoute:
+    ApiControlPlaneNafsiConnectEventsRoute,
+  ApiControlPlaneNafsiEventsRoute: ApiControlPlaneNafsiEventsRoute,
+  ApiControlPlaneNafsiIntelligenceRoute: ApiControlPlaneNafsiIntelligenceRoute,
+  ApiControlPlaneNafsiIntelligenceShadowRoute:
+    ApiControlPlaneNafsiIntelligenceShadowRoute,
+  ApiControlPlaneNafsiParityRoute: ApiControlPlaneNafsiParityRoute,
   ApiControlPlaneWorkersProvisioningRoute:
     ApiControlPlaneWorkersProvisioningRoute,
   ApiIntegrationsConnectEventsRoute: ApiIntegrationsConnectEventsRoute,
@@ -1889,6 +2235,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiIntegrationsRunsRunIdRoute: ApiIntegrationsRunsRunIdRouteWithChildren,
   ApiPlatformWebhooksDrainRoute: ApiPlatformWebhooksDrainRoute,
   ApiPublicTrackTokenRoute: ApiPublicTrackTokenRoute,
+  ApiPublicTwilioMaskedVoiceRoute: ApiPublicTwilioMaskedVoiceRoute,
   ApiPublicTwilioOrderIntakeRoute: ApiPublicTwilioOrderIntakeRoute,
   ApiPublicWhatsappWebhookRoute: ApiPublicWhatsappWebhookRoute,
   ApiVerticalsLessonaheadRuntimeRoute: ApiVerticalsLessonaheadRuntimeRoute,

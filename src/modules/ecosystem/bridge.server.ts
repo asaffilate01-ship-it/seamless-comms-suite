@@ -1,3 +1,4 @@
+import { business360Entitled } from '../transformation/entitlement.server';
 import { createClient } from '@supabase/supabase-js';
 import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -8,21 +9,32 @@ type Receipt = {runId:string;status:string;reviewRequired:boolean;scope:Record<s
 async function access(b: Binding) {
   const current = readBindings().find(x=>x.id===b.id);
   if (!current || JSON.stringify(current)!==JSON.stringify(b) || !available(current)) throw new BridgeError(403,'Connection access changed');
-  if (!(process.env.BUSINESS360_ENABLED_TENANTS ?? '').split(',').map(x=>x.trim()).includes(b.tenant)) throw new BridgeError(403,'Workspace entitlement is inactive');
   const url=process.env.SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) throw new BridgeError(503,'Bridge identity verification is not configured');
   const client=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+  if (!await business360Entitled(client,b.tenant)) throw new BridgeError(403,'Workspace entitlement is inactive');
   const {data,error}=await client.from('tenant_members').select('role').eq('tenant_id',b.tenant).eq('user_id',b.serviceUser).maybeSingle();
   if (error || !data || !['owner','admin','manager','member','agent'].includes(data.role)) throw new BridgeError(403,'Source principal is no longer an active workspace member');
   return {tenant:b.tenant,user:b.serviceUser,tenant_role:data.role};
 }
-async function command(b: Binding, name: string, data: Record<string,unknown>) {
+async function command<T = Receipt>(b: Binding, name: string, data: Record<string,unknown>) {
   const credentialDigest = createHash('sha256').update(process.env[b.secretEnv] ?? '').digest('hex');
   const identity=await access(b);
-  const result=await callTransformation(identity,{command:name,project_id:b.project,data:{...data,connection:b.id}}) as Receipt;
+  const result=await callTransformation(identity,{command:name,project_id:b.project,data:{...data,connection:b.id}}) as T;
   const current=await access(b);
   if(createHash('sha256').update(process.env[b.secretEnv] ?? '').digest('hex')!==credentialDigest)throw new BridgeError(403,'Connection credential changed');
   if(current.tenant_role!==identity.tenant_role)throw new BridgeError(403,'Workspace access changed');
+  return result;
+}
+const readinessSchema = z.object({
+  connection:z.string(), checkedAt:z.string().datetime({offset:true}), readyForTest:z.boolean(), liveVerified:z.literal(false),
+  checks:z.array(z.object({code:z.enum(['project_active','ai_enabled','data_sharing_approved','profile_authorised','model_bound','provider_configuration_present']),passed:z.boolean()})).length(6),
+});
+export async function checkBridgeReadiness(b: Binding) {
+  const result = readinessSchema.parse(await command<unknown>(b,'bridges.readiness',{profile:b.profile}));
+  if(result.connection!==b.id || new Set(result.checks.map(c=>c.code)).size!==6 || result.readyForTest!==result.checks.every(c=>c.passed)) {
+    throw new BridgeError(503,'Invalid readiness response');
+  }
   return result;
 }
 async function submit(b:Binding,input:BridgeInput,id:string) {

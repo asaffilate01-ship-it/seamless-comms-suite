@@ -49,6 +49,7 @@ async function providerExtract(job:any){
 }
 Deno.serve(async req=>{
   if(req.method!=="POST")return json({error:"Method not allowed"},405);
+  if(Deno.env.get("AUTOHASHI_AUCTION_LEARNING_ENABLED")!=="true")return json({error:"Auction learning worker is disabled pending acceptance"},503);
   if(!runnerAuth(req))return json({error:"Vision runner authentication failed"},401);
   let body:any={};try{body=await req.json();}catch{body={};}
   const maxJobs=Math.min(10,Math.max(1,Number(body.maxJobs??1)));

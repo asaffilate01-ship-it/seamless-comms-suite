@@ -1,0 +1,294 @@
+{
+  "schemaVersion": 1,
+  "purpose": "dishbee-import-handover",
+  "status": "registry_only_not_live",
+  "landlord": {
+    "productKey": "dishbee",
+    "sourceRepo": "asaffilate01-ship-it/dishbee-helper"
+  },
+  "rules": {
+    "independentDishbeeTenantIds": true,
+    "noAutomaticTenantCreation": true,
+    "noProductionCutover": true,
+    "noSharedPaymentCredentials": true,
+    "brandNotTenant": "Cafe1 within MealDeck St Albans is a MealDeck brand, not an independent Cafe 1 tenant.",
+    "futureProviders": [
+      "uber_direct",
+      "deliveroo_express",
+      "just_eat_go"
+    ],
+    "deliveryActivation": {
+      "authority": "dishbee-landlord-per-tenant-and-physical-location",
+      "importWithoutProviderAllowed": true,
+      "productionDispatchRequires": "independent-merchant-onboarding-live-and-explicit-enable-with-platform-partner-approval",
+      "keepSandboxSeparate": true,
+      "paidOrderBeforeBooking": true,
+      "quoteMustBeProviderPriced": true,
+      "neverAutoBookUnapprovedProvider": true,
+      "doNotReplaceMarketplaceCourier": true,
+      "noCredentialsInFactoryRegistry": true
+    },
+    "landlordSchemaReleaseGate": {
+      "authority": "dishbee-staging-verified-deployment",
+      "capabilityAuditSource": "asaffilate01-ship-it/dishbee-helper/verification/landlord/schema-capability-audit.sql",
+      "readOnlyRequired": true,
+      "migrationLedgerRequired": true,
+      "runAgainstActualDishbeeProject": true,
+      "requiredPublicTables": [
+        "tenants",
+        "tenant_product_profiles",
+        "tenant_locations",
+        "tenant_brands",
+        "import_batches",
+        "import_reconciliation",
+        "delivery_provider_configs",
+        "delivery_provider_onboarding",
+        "delivery_provider_webhook_events",
+        "delivery_booking_attempts"
+      ],
+      "requiredPublicFunctions": [
+        "landlord_blueprint_status",
+        "landlord_import_dashboard",
+        "can_publish_tenant",
+        "delivery_provider_go_live_readiness",
+        "server_begin_delivery_booking",
+        "server_bind_factory_omniqora"
+      ],
+      "noImportWithoutActualTenantUuid": true,
+      "noPaymentCutoverFromRegistry": true,
+      "noCourierActivationFromRegistry": true,
+      "authorityAfterHandover": "dishbee-landlord"
+    }
+  },
+  "handovers": [
+    {
+      "factoryTenantKey": "cafe1stalbans",
+      "factoryBlueprintKey": "dishbee.cafe1stalbans",
+      "dishbeeBlueprintKey": "cafe1-st-albans",
+      "dishbeeTenantSlug": "cafe-1-st-albans",
+      "sourceRepo": "asaffilate01-ship-it/cafe1-connect-dash",
+      "expectedLocations": [
+        "st-albans-crown-court"
+      ],
+      "importPath": "cafe1_v3_full_parity",
+      "phase": "awaiting_draft_tenant_and_staging",
+      "deliveryLocationPlans": [
+        {
+          "locationKey": "st-albans-crown-court",
+          "sourceOfTruth": "dishbee",
+          "approvalStatus": "not_commissioned",
+          "providerOptions": [
+            {
+              "provider": "uber_direct",
+              "credentialStatus": "not_connected",
+              "merchantAuthorised": false,
+              "collectionPointApproved": false,
+              "webhookCertified": false,
+              "sandboxQuoteAccepted": false,
+              "sandboxDeliveryAccepted": false,
+              "productionEnabled": false
+            },
+            {
+              "provider": "deliveroo_express",
+              "credentialStatus": "not_connected",
+              "merchantAuthorised": false,
+              "collectionPointApproved": false,
+              "webhookCertified": false,
+              "sandboxQuoteAccepted": false,
+              "sandboxDeliveryAccepted": false,
+              "productionEnabled": false
+            },
+            {
+              "provider": "just_eat_go",
+              "credentialStatus": "not_connected",
+              "merchantAuthorised": false,
+              "collectionPointApproved": false,
+              "webhookCertified": false,
+              "sandboxQuoteAccepted": false,
+              "sandboxDeliveryAccepted": false,
+              "productionEnabled": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "factoryTenantKey": "cafe1luton",
+      "factoryBlueprintKey": "dishbee.cafe1luton",
+      "dishbeeBlueprintKey": "cafe1-luton",
+      "dishbeeTenantSlug": "cafe-1-luton",
+      "sourceRepo": "asaffilate01-ship-it/cafe-1-luton",
+      "expectedLocations": [
+        "luton-crown-court",
+        "futures-house"
+      ],
+      "importPath": "cafe1_v3_full_parity",
+      "phase": "awaiting_draft_tenant_and_staging",
+      "deliveryLocationPlans": [
+        {
+          "locationKey": "luton-crown-court",
+          "sourceOfTruth": "dishbee",
+          "approvalStatus": "not_commissioned",
+          "providerOptions": [
+            {
+              "provider": "uber_direct",
+              "credentialStatus": "not_connected",
+              "merchantAuthorised": false,
+              "collectionPointApproved": false,
+              "webhookCertified": false,
+              "sandboxQuoteAccepted": false,
+              "sandboxDeliveryAccepted": false,
+              "productionEnabled": false
+            },
+            {
+              "provider": "deliveroo_express",
+              "credentialStatus": "not_connected",
+              "merchantAuthorised": false,
+              "collectionPointApproved": false,
+              "webhookCertified": false,
+              "sandboxQuoteAccepted": false,
+              "sandboxDeliveryAccepted": false,
+              "productionEnabled": false
+            },
+            {
+              "provider": "just_eat_go",
+              "credentialStatus": "not_connected",
+              "merchantAuthorised": false,
+              "collectionPointApproved": false,
+              "webhookCertified": false,
+              "sandboxQuoteAccepted": false,
+              "sandboxDeliveryAccepted": false,
+              "productionEnabled": false
+            }
+          ]
+        },
+        {
+          "locationKey": "futures-house",
+          "sourceOfTruth": "dishbee",
+          "approvalStatus": "not_commissioned",
+          "providerOptions": [
+            {
+              "provider": "uber_direct",
+              "credentialStatus": "not_connected",
+              "merchantAuthorised": false,
+              "collectionPointApproved": false,
+              "webhookCertified": false,
+              "sandboxQuoteAccepted": false,
+              "sandboxDeliveryAccepted": false,
+              "productionEnabled": false
+            },
+            {
+              "provider": "deliveroo_express",
+              "credentialStatus": "not_connected",
+              "merchantAuthorised": false,
+              "collectionPointApproved": false,
+              "webhookCertified": false,
+              "sandboxQuoteAccepted": false,
+              "sandboxDeliveryAccepted": false,
+              "productionEnabled": false
+            },
+            {
+              "provider": "just_eat_go",
+              "credentialStatus": "not_connected",
+              "merchantAuthorised": false,
+              "collectionPointApproved": false,
+              "webhookCertified": false,
+              "sandboxQuoteAccepted": false,
+              "sandboxDeliveryAccepted": false,
+              "productionEnabled": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "factoryTenantKey": "mealdeck",
+      "factoryBlueprintKey": "mealdeck-uk",
+      "dishbeeBlueprintKey": "mealdeck",
+      "dishbeeTenantSlug": "mealdeck",
+      "sourceRepo": "asaffilate01-ship-it/pixel-perfect-71",
+      "expectedLocations": [
+        "mealdeck-luton",
+        "mealdeck-st-albans"
+      ],
+      "importPath": "native_dishbee_multibrand_no_legacy_cafe_import",
+      "phase": "awaiting_draft_tenant_and_staging",
+      "deliveryLocationPlans": [
+        {
+          "locationKey": "mealdeck-luton",
+          "sourceOfTruth": "dishbee",
+          "approvalStatus": "not_commissioned",
+          "providerOptions": [
+            {
+              "provider": "uber_direct",
+              "credentialStatus": "not_connected",
+              "merchantAuthorised": false,
+              "collectionPointApproved": false,
+              "webhookCertified": false,
+              "sandboxQuoteAccepted": false,
+              "sandboxDeliveryAccepted": false,
+              "productionEnabled": false
+            },
+            {
+              "provider": "deliveroo_express",
+              "credentialStatus": "not_connected",
+              "merchantAuthorised": false,
+              "collectionPointApproved": false,
+              "webhookCertified": false,
+              "sandboxQuoteAccepted": false,
+              "sandboxDeliveryAccepted": false,
+              "productionEnabled": false
+            },
+            {
+              "provider": "just_eat_go",
+              "credentialStatus": "not_connected",
+              "merchantAuthorised": false,
+              "collectionPointApproved": false,
+              "webhookCertified": false,
+              "sandboxQuoteAccepted": false,
+              "sandboxDeliveryAccepted": false,
+              "productionEnabled": false
+            }
+          ]
+        },
+        {
+          "locationKey": "mealdeck-st-albans",
+          "sourceOfTruth": "dishbee",
+          "approvalStatus": "not_commissioned",
+          "providerOptions": [
+            {
+              "provider": "uber_direct",
+              "credentialStatus": "not_connected",
+              "merchantAuthorised": false,
+              "collectionPointApproved": false,
+              "webhookCertified": false,
+              "sandboxQuoteAccepted": false,
+              "sandboxDeliveryAccepted": false,
+              "productionEnabled": false
+            },
+            {
+              "provider": "deliveroo_express",
+              "credentialStatus": "not_connected",
+              "merchantAuthorised": false,
+              "collectionPointApproved": false,
+              "webhookCertified": false,
+              "sandboxQuoteAccepted": false,
+              "sandboxDeliveryAccepted": false,
+              "productionEnabled": false
+            },
+            {
+              "provider": "just_eat_go",
+              "credentialStatus": "not_connected",
+              "merchantAuthorised": false,
+              "collectionPointApproved": false,
+              "webhookCertified": false,
+              "sandboxQuoteAccepted": false,
+              "sandboxDeliveryAccepted": false,
+              "productionEnabled": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

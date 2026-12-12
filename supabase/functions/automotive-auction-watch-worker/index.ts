@@ -188,6 +188,7 @@ async function runRule(client:any,tenantId:string,rule:any){
 }
 Deno.serve(async req=>{
   if(req.method!=="POST")return json({error:"Method not allowed"},405);
+  if(Deno.env.get("AUTOHASHI_AUCTION_LEARNING_ENABLED")!=="true")return json({error:"Auction learning worker is disabled pending acceptance"},503);
   if(!auth(req))return json({error:"Watch worker authentication failed"},401);
   try{
     const client=db();let body:any={};try{body=await req.json();}catch{body={};}

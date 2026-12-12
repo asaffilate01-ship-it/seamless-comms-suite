@@ -1,8 +1,6 @@
 name: AutoHashi auction watches
 
 on:
-  schedule:
-    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -10,6 +8,7 @@ permissions:
 
 jobs:
   run:
+    if: ${{ vars.AUTOHASHI_AUCTION_LEARNING_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
