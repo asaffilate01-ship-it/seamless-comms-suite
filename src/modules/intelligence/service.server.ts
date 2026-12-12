@@ -200,7 +200,7 @@ export async function serveIntelligenceService(httpRequest:Request){
    if(run.error||!run.data)throw new Error("Agent run not found");
    const [steps,proposals]=await Promise.all([
     db.from("ai_agent_steps").select("step_no,step_type,tool_key,response,source_refs,status,created_at").eq("run_id",input.runId).eq("tenant_id",input.tenantId).order("step_no"),
-    db.from("ai_action_proposals").select("id,action_key,target_type,target_id,payload,rationale,status,action_request_id,reviewed_at,executed_at,execution_result,created_at").eq("run_id",input.runId).eq("tenant_id",input.tenantId).order("created_at")
+    db.from("ai_action_proposals").select("id,action_key,target_type,target_id,payload,rationale,status,action_request_id,reviewed_at,executed_at,execution_result,created_at").eq("run_id",input.runId).eq("tenant_id",input.tenantId).eq("product_key",input.productKey).order("created_at")
    ]);
    if(steps.error||proposals.error)throw new Error("Agent run details unavailable");
    if(credential)await db.from("platform_service_credentials").update({last_used_at:new Date().toISOString()}).eq("id",credential.id);
@@ -235,7 +235,7 @@ export async function serveIntelligenceService(httpRequest:Request){
     tool_key:input.toolKey??null,request:input.request,response:input.response,source_refs:input.sourceRefs,status:"complete"},{onConflict:"run_id,step_no"}).select("*").single();
    if(error)throw new Error(error.message);
    await db.from("ai_agent_runs").update({status:input.stepType==="final"?"completed":"running",current_step:input.stepNo,
-    completed_at:input.stepType==="final"?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",input.runId);
+    completed_at:input.stepType==="final"?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",input.runId).eq("tenant_id",input.tenantId).eq("product_key",input.productKey);
    return reply(step,201);
   }
   if(input.operation==="action.list"){
@@ -284,6 +284,15 @@ export async function serveIntelligenceService(httpRequest:Request){
    return reply(reviewed.data);
   }
 
+  // A proposal may be standalone, but an attached run must belong to the same tenant and product.
+  // Refuse the relationship before inserting; never trust a caller-provided run identifier.
+  if(input.runId){
+   const linked=await db.from("ai_agent_runs").select("id,tenant_id,product_key").eq("id",input.runId)
+    .eq("tenant_id",input.tenantId).eq("product_key",input.productKey).maybeSingle();
+   if(linked.error) return reply({error:"Run scope could not be verified",code:"PROPOSAL_RUN_SCOPE_UNAVAILABLE"},503);
+   if(!linked.data||linked.data.id!==input.runId||linked.data.tenant_id!==input.tenantId||linked.data.product_key!==input.productKey)
+    return reply({error:"Proposal run scope refused",code:"PROPOSAL_RUN_SCOPE_REFUSED"},403);
+  }
   const {data:proposal,error}=await db.from("ai_action_proposals").insert({tenant_id:input.tenantId,product_key:input.productKey,run_id:input.runId??null,
    action_key:input.actionKey,target_type:input.targetType,target_id:input.targetId??null,payload:input.payload,rationale:input.rationale,
    proposed_by:"ai",status:"pending"}).select("*").single();if(error)throw new Error(error.message);return reply(proposal,201);

@@ -196,3 +196,28 @@ test('generic worker completion rejects missing attempt and restricted or legacy
   assert.equal(denied.status,403);assert.equal(calls.length,0);
  }
 });
+
+
+test('proposal association rejects foreign, missing and unavailable run scope before insert',async()=>{
+ const proposal={tenantId:tenant,productKey:'dishbee',operation:'action.propose',runId:id,actionKey:'dishbee.promotion.draft',targetType:'menu',payload:{},rationale:'Review a promotion draft'};
+ for(const row of [null,{id,tenant_id:'20000000-0000-4000-8000-000000000001',product_key:'dishbee'},{id,tenant_id:tenant,product_key:'haccora'}, {id:'20000000-0000-4000-8000-000000000002',tenant_id:tenant,product_key:'dishbee'}]){
+  const header=setup({capabilities:['ai.proposals']});
+  const db=globalThis.__actionDB,original=db.from;
+  const filters=[];
+  db.from=function(table){if(table==='ai_agent_runs')return {select(){return this},eq(k,v){filters.push([k,v]);return this},maybeSingle:async()=>({data:row,error:null})};if(table==='ai_action_proposals')throw Error('unexpected insert');return original.call(this,table)};
+  const response=await invoke(proposal,header);
+  assert.equal(response.status,403);assert.deepEqual(filters,[['id',id],['tenant_id',tenant],['product_key','dishbee']]);
+ }
+ const header=setup({capabilities:['ai.proposals']});
+ const db=globalThis.__actionDB,original=db.from;
+ db.from=function(table){if(table==='ai_agent_runs')return {select(){return this},eq(){return this},maybeSingle:async()=>({data:null,error:{message:'unavailable'}})};if(table==='ai_action_proposals')throw Error('unexpected insert');return original.call(this,table)};
+ assert.equal((await invoke(proposal,header)).status,503);
+});
+test('a matching run association permits the existing pending proposal insert',async()=>{
+ const header=setup({capabilities:['ai.proposals']});
+ const db=globalThis.__actionDB,original=db.from;
+ let recorded;
+ db.from=function(table){if(table==='ai_agent_runs')return {select(){return this},eq(){return this},maybeSingle:async()=>({data:{id,tenant_id:tenant,product_key:'dishbee'},error:null})};if(table==='ai_action_proposals')return {insert(value){recorded=value;return this},select(){return this},single:async()=>({data:{id,status:'pending'},error:null})};return original.call(this,table)};
+ const response=await invoke({tenantId:tenant,productKey:'dishbee',operation:'action.propose',runId:id,actionKey:'dishbee.promotion.draft',targetType:'menu',payload:{},rationale:'Review a promotion draft'},header);
+ assert.equal(response.status,201);assert.equal(recorded.run_id,id);assert.equal(recorded.tenant_id,tenant);assert.equal(recorded.product_key,'dishbee');assert.equal(recorded.status,'pending');
+});

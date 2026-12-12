@@ -1,4 +1,5 @@
 import {z} from "zod";
+import {summariseDishbeeEvents} from "./dishbee-event-summary";
 import {
   authoriseUnbrandedServiceScope,
   parseServiceAuthorization,
@@ -40,13 +41,6 @@ async function authenticate(request:Request){
   };
 }
 
-function obj(value:unknown){
-  return value&&typeof value==="object"&&!Array.isArray(value)?value as Record<string,unknown>:{};
-}
-function number(value:unknown){
-  const n=Number(value);return Number.isFinite(n)?n:0;
-}
-
 export async function serveBusinessIntelligenceSummary(request:Request){
   try{
     const input=schema.parse(await request.json());
@@ -56,73 +50,28 @@ export async function serveBusinessIntelligenceSummary(request:Request){
       capability:"intelligence.read",
     });
 
-    const cutoff=new Date(Date.now()-input.days*86400000).toISOString();
+    const now=new Date();
+    const cutoff=new Date(now.getTime()-input.days*86400000).toISOString();
     let query=db.from("platform_events")
-      .select("event_type,payload,occurred_at,location_id")
+      .select("event_type,payload,occurred_at,location_id",{count:"exact"})
       .eq("tenant_id",input.tenantId)
       .eq("product_key",input.productKey)
       .gte("occurred_at",cutoff)
+      .lte("occurred_at",now.toISOString())
       .order("occurred_at",{ascending:false})
       .limit(5000);
     if(input.locationId)query=query.eq("location_id",input.locationId);
-    const{data:events,error}=await query;
+    const{data:events,error,count}=await query;
     if(error)throw new Error(error.message);
 
-    let created=0,cancelled=0,ready=0,totalMinor=0;
-    const sources=new Map<string,{orders:number,revenueMinor:number}>();
-    const hourly=new Array(24).fill(0) as number[];
-    for(const event of events??[]){
-      const type=String(event.event_type||"");
-      const payload=obj(event.payload);
-      if(type==="dishbee.order.created"){
-        created++;
-        const amount=number(payload["totalPence"]??payload["totalMinor"]);
-        totalMinor+=amount;
-        const source=String(payload["source"]??"direct");
-        const current=sources.get(source)??{orders:0,revenueMinor:0};
-        current.orders++;current.revenueMinor+=amount;sources.set(source,current);
-        const date=new Date(String(payload["createdAt"]??event.occurred_at));
-        if(Number.isFinite(date.getTime()))hourly[date.getHours()]++;
-      }
-      if(type.includes("cancel"))cancelled++;
-      if(type.includes(".ready")||type.includes(".fulfilled")||type.includes(".completed"))ready++;
-    }
-
-    const sourceRows=[...sources.entries()]
-      .map(([source,value])=>({source,...value}))
-      .sort((a,b)=>b.revenueMinor-a.revenueMinor);
-    const busiestHour=hourly.reduce((best,count,index)=>count>hourly[best]?index:best,0);
-    const averageOrderMinor=created?Math.round(totalMinor/created):0;
-    const cancellationRate=created?Math.round((cancelled/created)*1000)/10:0;
-    const recommendations:string[]=[];
-    if(created===0)recommendations.push("No Dishbee order events were recorded in this period.");
-    if(cancellationRate>=5)recommendations.push("Cancellation rate is elevated; review unavailable items, prep-time promises and channel capacity.");
-    if(sourceRows.length>1){
-      const top=sourceRows[0];
-      const share=totalMinor?Math.round(top.revenueMinor/totalMinor*100):0;
-      if(share>=60)recommendations.push("Revenue is concentrated in "+top.source+"; compare contribution margin and customer-acquisition dependency across channels.");
-    }
-    if(created>=10)recommendations.push("Peak order hour is around "+String(busiestHour).padStart(2,"0")+":00; compare staffing and KDS throughput around this period.");
-    if(averageOrderMinor>0)recommendations.push("Average recorded order value is £"+(averageOrderMinor/100).toFixed(2)+"; use menu pairing and bundles to test incremental basket growth.");
+    const summary=summariseDishbeeEvents(events,count);
 
     await db.from("platform_service_credentials").update({last_used_at:new Date().toISOString()}).eq("id",credential.id);
     return reply({
       brandSurface:"Dishbee Buzz",
       periodDays:input.days,
       generatedAt:new Date().toISOString(),
-      metrics:{
-        orders:created,
-        recordedRevenueMinor:totalMinor,
-        averageOrderMinor,
-        cancelledOrders:cancelled,
-        cancellationRate,
-        readyOrCompletedEvents:ready,
-        busiestHour,
-      },
-      sources:sourceRows,
-      hourlyOrders:hourly,
-      recommendations,
-      dataNote:"Summary is derived from tenant-scoped operational events. Provider settlement and accounting data remain authoritative for financial reporting.",
+      ...summary,
     });
   }catch(error){
     if(error instanceof z.ZodError)return reply({error:"Invalid business-intelligence request"},422);
