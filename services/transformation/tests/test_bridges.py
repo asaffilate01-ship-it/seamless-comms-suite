@@ -86,6 +86,10 @@ class BridgeTests(unittest.TestCase):
     def test_only_source_context_sent_and_result_is_reviewed_draft(self):
         self.submit();result=self.process()
         self.assertEqual(result['status'],'draft');self.assertTrue(result['reviewRequired'])
+        authority = {'product':'sparesgrid','contract':'sparesgrid_question','profile':'product'}
+        self.assertEqual(result['authority'], authority)
+        self.assertEqual(self.submit()['authority'], authority)
+        self.assertEqual(self.process()['authority'], authority)
         self.assertEqual(self.calls,[self.input['payload']])
         self.process();self.assertEqual(len(self.calls),1)
     def test_unknown_citations_fail_without_persisting_output(self):
