@@ -506,7 +506,7 @@ export async function serveProvisioningWorker(request: Request, preflight = fals
         if (runtimeProductKey === "dishbee" && !connection && enabling) {
           connection = await provisionDishbee(db, job);
         }
-        if (runtimeProductKey === "merqano" && !connection && enabling) {
+        if (runtimeProductKey === "merqano" && enabling) {
           try { connection = await provisionMerqanoFactory(db, job); }
           catch (error) { if (error instanceof MerqanoProvisioningBlock) throw new ProvisioningBlock(error.message); throw error; }
         }
@@ -545,6 +545,10 @@ export async function serveProvisioningWorker(request: Request, preflight = fals
           if (!connection && runtimeProductKey === "haccora" && enabling) {
             connection = await provisionHaccora(db, job);
           }
+          if (runtimeProductKey === "merqano" && enabling) {
+            try { connection = await provisionMerqanoFactory(db, job); }
+            catch(error) { if(error instanceof MerqanoProvisioningBlock) throw new ProvisioningBlock(error.message); throw error; }
+          }
 
           if (job.target_key === "haccora.dishbee-sync" && enabling) {
             await bindHaccoraDishbeeRuntime(db, job.tenant_id);
@@ -576,6 +580,12 @@ export async function serveProvisioningWorker(request: Request, preflight = fals
         // Run the binding adapter for that exact workspace, even on receipt re-checks.
         if (productKey === "dishbee" && job.action === "verify") {
           connection = await provisionDishbee(db, job);
+        }
+        if (productKey === "merqano" && job.action === "verify") {
+          if(!connection)throw new ProvisioningBlock("Exact Merqano connection is unavailable");
+          try { connection=await provisionMerqanoFactory(db,job); }
+          catch(error) { if(error instanceof MerqanoProvisioningBlock) throw new ProvisioningBlock(error.message); throw error; }
+          if(connection?.external_tenant_id!==externalTenantId)throw new ProvisioningBlock("Merqano connection target changed");
         }
       } else if (job.target_kind === "domain") {
         const response = await db
