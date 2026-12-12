@@ -10,9 +10,11 @@ const identity=compile(await readFile(new URL('../../src/modules/platform/servic
 const policy=compile(await readFile(new URL('../../src/modules/intelligence/criclume-policy.ts',import.meta.url),'utf8'));
 const cricketSource=await readFile(new URL('../../src/modules/intelligence/criclume-budget-contract.ts',import.meta.url),'utf8');
 const cricketContract=compile(cricketSource.replace('"zod"',JSON.stringify(pathToFileURL(require.resolve('zod')).href)));
+const scopedJobFinish=compile(await readFile(new URL('../../src/modules/intelligence/scoped-job-finish.ts',import.meta.url),'utf8'));
 const source=await readFile(new URL('../../src/modules/intelligence/service.server.ts',import.meta.url),'utf8');
 const entry=source.replace('"@/modules/platform/service-identity"',JSON.stringify(identity))
  .replace('"@/modules/intelligence/criclume-policy"',JSON.stringify(policy))
+ .replace('"@/modules/intelligence/scoped-job-finish"',JSON.stringify(scopedJobFinish))
  .replace('"@/modules/intelligence/criclume-budget-contract"',JSON.stringify(cricketContract))
  .replace('"zod"',JSON.stringify(pathToFileURL(require.resolve('zod')).href))
  .replace('import("@/integrations/supabase/client.server")','({supabaseAdmin:globalThis.__actionDB})');
@@ -162,4 +164,35 @@ test('model-spend credential alone cannot release cricket budget',async()=>{
   setup({product:'criclume',capabilities:['intelligence.run.budgeted']}));
  assert.equal(response.status,403);
  assert.equal(calls.length,0);
+});
+
+test('generic worker claims are explicitly product-wide, tenant-scoped and bound to the authenticated key',async()=>{
+ const request={tenantId:tenant,productKey:'haccora',operation:'job.claim',limit:2,jobTypes:['agent.run']};
+ const allowed=await invoke(request,setup({product:'haccora',capabilities:['intelligence.jobs']}));
+ assert.equal(allowed.status,200);
+ const claim=calls.find(c=>c.name==='claim_intelligence_jobs_for_scope');
+ assert.deepEqual(claim?.args,{_tenant:tenant,_product:'haccora',_limit:2,_job_types:['agent.run'],_worker_key:key});
+ for(const options of [
+  {product:'haccora',capabilities:['intelligence.jobs'],locations:[id]},
+  {product:'haccora',capabilities:['intelligence.jobs'],connector:true},
+  {product:'haccora',capabilities:['intelligence.results']},
+  {product:'dishbee',capabilities:['intelligence.jobs']},
+ ]){
+  const denied=await invoke(request,setup(options));
+  assert.equal(denied.status,403);assert.equal(calls.length,0);
+ }
+});
+test('generic worker completion rejects missing attempt and restricted or legacy credentials before settlement',async()=>{
+ const request={tenantId:tenant,productKey:'haccora',operation:'job.finish',jobId:id,success:true,result:{ok:true}};
+ const missing=await invoke(request,setup({product:'haccora',capabilities:['intelligence.results']}));
+ assert.equal(missing.status,422);assert.equal(calls.length,0);
+ for(const options of [
+  {product:'haccora',capabilities:['intelligence.results'],locations:[id]},
+  {product:'haccora',capabilities:['intelligence.results'],connector:true},
+  {product:'haccora',capabilities:['intelligence.jobs']},
+  {product:'dishbee',capabilities:['intelligence.results']},
+ ]){
+  const denied=await invoke({...request,attempts:1},setup(options));
+  assert.equal(denied.status,403);assert.equal(calls.length,0);
+ }
 });
