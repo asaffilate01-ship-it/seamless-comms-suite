@@ -39,6 +39,8 @@ jobs:
         run: node --test verification/public-smoke.test.mjs
       - name: Provisioning worker preflight and manual-drain safety
         run: bun test verification/control-plane/provisioning-preflight.test.ts
+      - name: Tenant snapshot authority and entitlement interval guards
+        run: node --experimental-strip-types --test verification/control-plane/snapshot-authority.test.ts
       - name: Provider onboarding directory and manual-health isolation
         run: bun test verification/control-plane/connector-onboarding.test.ts
       - name: Connector Intelligence redaction and inert code generation
