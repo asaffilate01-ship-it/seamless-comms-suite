@@ -1,6 +1,7 @@
 import {z} from "zod";
 import {createHash,timingSafeEqual} from "node:crypto";
 import {authoriseServiceScope,authoriseUnbrandedServiceScope,credentialExpiryRefused,parseServiceAuthorization,verifyServiceSecret,type ServiceCredentialRecord} from "@/modules/platform/service-identity";
+import {finishScopedIntelligenceJob} from "@/modules/intelligence/scoped-job-finish";
 import {CRICLUME_BUDGET_REQUIRED,legacyIntelligenceRunAllowed} from "@/modules/intelligence/criclume-policy";
 import {criclumeBudgetedStartSchema,criclumeBudgetedCancelSchema,sanitizeBudgetAdmissionResult,sanitizeBudgetCancelResult} from "@/modules/intelligence/criclume-budget-contract";
 
@@ -15,7 +16,7 @@ const requestSchema=z.discriminatedUnion("operation",[
   inputVersion:z.string().max(200).nullish(),context:z.record(z.string(),z.unknown()).default({}),sourceRefs:z.array(z.string().max(500)).max(200).default([])}),
  scope.extend({operation:z.literal("run.get"),runId:uuid}),
  scope.extend({operation:z.literal("job.claim"),limit:z.number().int().min(1).max(50).default(10),jobTypes:z.array(z.string().max(120)).max(50).optional()}),
- scope.extend({operation:z.literal("job.finish"),jobId:uuid,success:z.boolean(),result:z.record(z.string(),z.unknown()).default({}),
+ scope.extend({operation:z.literal("job.finish"),jobId:uuid,attempts:z.number().int().min(1).max(2147483647),success:z.boolean(),result:z.record(z.string(),z.unknown()).default({}),
   providerKey:z.string().max(120).nullish(),model:z.string().max(200).nullish(),error:z.string().max(2000).nullish(),waitingReview:z.boolean().default(false)}),
  scope.extend({operation:z.literal("agent.step"),runId:uuid,stepNo:z.number().int().min(1).max(64),stepType:z.enum(["model","tool","observation","proposal","final"]),
   toolKey:z.string().max(160).nullish(),request:z.record(z.string(),z.unknown()).default({}),response:z.record(z.string(),z.unknown()).default({}),
@@ -91,7 +92,9 @@ export async function serveIntelligenceService(httpRequest:Request){
    input.operation==="action.finish"?"intelligence.action.finish":"ai.proposals";
   // The Dishbee intelligence contract does not apply brand or location filters to runs,
   // steps, jobs or actions. Reject restricted service credentials rather than widening them.
-  const permittedScope=credential?(input.productKey==="dishbee"?authoriseUnbrandedServiceScope:authoriseServiceScope)(credential,{tenantId:input.tenantId,productKey:input.productKey,capability}):null;
+  const productWideWorker=input.operation==="job.claim"||input.operation==="job.finish";
+  const permittedScope=credential?(input.productKey==="dishbee"||productWideWorker?authoriseUnbrandedServiceScope:authoriseServiceScope)(credential,{tenantId:input.tenantId,productKey:input.productKey,capability}):null;
+  if(productWideWorker&&(!credential||!keyId||connectorId))throw new Error("Worker credential refused");
   if(["action.review","action.claim","action.finish"].includes(input.operation)){
    // This execution contract is product-wide. Restricted location/brand keys
    // cannot silently acquire broader authority through an omitted location.
@@ -213,16 +216,15 @@ export async function serveIntelligenceService(httpRequest:Request){
    return reply({jobs:r.data??[]});
   }
   if(input.operation==="job.finish"){
-   const r=await db.rpc("finish_intelligence_job",{_job:input.jobId,_success:input.success,_result:input.result,_provider_key:input.providerKey??null,
-    _model:input.model??null,_error:input.error??null,_waiting_review:input.waitingReview});if(r.error)throw new Error(r.error.message);
-   const job=await db.from("intelligence_jobs").select("subject_type,subject_id,status").eq("id",input.jobId).eq("tenant_id",input.tenantId).maybeSingle();
-   if(job.error)throw new Error(job.error.message);
-   if(job.data?.subject_type==="ai_agent_run"){
-    await db.from("ai_agent_runs").update({status:input.success?(input.waitingReview?"waiting_review":"completed"):"failed",
-     result:input.result,provider_key:input.providerKey??null,model:input.model??null,completed_at:input.success&&!input.waitingReview?new Date().toISOString():null,
-     updated_at:new Date().toISOString()}).eq("id",job.data.subject_id).eq("tenant_id",input.tenantId);
-   }
-   return reply({ok:true});
+   if(!credential||!keyId||connectorId)throw new Error("Worker credential refused");
+   const receipt=await finishScopedIntelligenceJob(db,keyId,input);
+   if(receipt.outcome==="refused")return reply({error:"Job claim is no longer current or accessible",code:"JOB_CLAIM_REFUSED"},409);
+   if(receipt.outcome==="unavailable")return reply({error:"Job settlement not confirmed; inspect recorded status before retry",code:"JOB_SETTLEMENT_UNCONFIRMED"},503);
+   if(receipt.outcome==="reconciliation_required")return reply({
+    error:"Job settled but run projection requires reconciliation; do not replay execution",
+    code:"JOB_RUN_RECONCILIATION_REQUIRED",jobSettled:true,status:receipt.status,
+   },503);
+   return reply({ok:true,status:receipt.status});
   }
   if(input.operation==="agent.step"){
    const run=await db.from("ai_agent_runs").select("id,status,max_steps").eq("id",input.runId).eq("tenant_id",input.tenantId).eq("product_key",input.productKey).maybeSingle();

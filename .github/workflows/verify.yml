@@ -31,6 +31,8 @@ jobs:
           node --test verification/control-plane/perplexity-research.database.test.mjs
       - name: Dishbee Buzz exact unbranded tenant and location scope
         run: bun test verification/control-plane/dishbee-buzz-scope.test.ts
+      - name: Generic intelligence worker claim fencing and settlement receipts
+        run: node --experimental-strip-types --test verification/control-plane/intelligence-job-finish.test.ts
       - name: CRM routing hosted-schema inventory and drift regression
         run: node --test verification/routing/*.test.mjs
       - name: EventPlanr country and entitlement boundaries
