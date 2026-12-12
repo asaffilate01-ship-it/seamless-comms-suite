@@ -98,3 +98,8 @@ Never use developer agents to authorise financial transfers, change regulated ou
 5. **Release evidence:** no "live" status until the product's actual deployment, required third-party credentials, payment settlement, monitoring, security gates and operational acceptance have been checked.
 
 Treat an inventory record, passed static test or merged PR as **source evidence**, not a promise that a business is live.
+
+
+### 12 December 2026 — Skillfinch repository identity correction
+
+Source row 48 and Factory product key `skillfinch` previously pointed to the German legal project `dreamweaver-canvas-74`. The canonical Skillfinch README identifies `care-quest-learn` as the website and learning platform. Both mappings now point to that repository, while source row ID, deployment URL, candidate classification, audit-pending state and inactive provisioning remain unchanged. The README is identity evidence only; production deployment, runtime and ownership checks remain separate. No customer or provider data was moved. The legacy legal project must be classified separately, not provisioned as Skillfinch.

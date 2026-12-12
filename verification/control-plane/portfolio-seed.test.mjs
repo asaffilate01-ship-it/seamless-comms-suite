@@ -50,3 +50,9 @@ assert.equal(partner?.architectureRole, 'tenant');
 assert.equal(partner?.parentLandlord, 'DISHBEE');
 assert.equal(practice?.architectureRole, 'tenant');
 assert.equal(practice?.parentLandlord, 'OMNIQORA ACCOUNTS');
+
+// Repository identity was confirmed from Skillfinch's README, not deployment.
+const skillfinch = rows.find((row) => row.sourceRow === 48);
+assert.equal(skillfinch?.name, 'SKILLFINCH');
+assert.equal(skillfinch?.repositoryUrl, 'https://github.com/asaffilate01-ship-it/care-quest-learn.git');
+assert.equal(skillfinch?.auditStatus, 'Repo audit pending');
