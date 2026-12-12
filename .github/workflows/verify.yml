@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Merqano provisioning identity and freshness guards
+        run: node --experimental-strip-types --test verification/control-plane/merqano-binding-guards.test.mjs
       - name: CLI product client and two-tenant HTTP integration
         run: node --test adapters/cli-documents/*.test.mjs
       - name: CLI document pilot isolation and portfolio contracts
