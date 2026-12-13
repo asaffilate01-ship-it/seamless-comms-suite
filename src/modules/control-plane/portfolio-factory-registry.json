@@ -556,20 +556,6 @@
       "tenantProvisioning": "not_activated"
     },
     {
-      "productKey": "kalethon-teams",
-      "displayName": "KALETHON TEAMS",
-      "sourceRows": [
-        93
-      ],
-      "repositories": [
-        "https://github.com/asaffilate01-ship-it/pixel-perfect-render-6809.git"
-      ],
-      "editions": [],
-      "lifecycle": "candidate",
-      "sourceAudit": "pending_unless_separately_verified",
-      "tenantProvisioning": "not_activated"
-    },
-    {
       "productKey": "kayan",
       "displayName": "KAYAN",
       "sourceRows": [
@@ -1569,9 +1555,15 @@
       "landlordProductKey": "merqano",
       "label": "Kalëthon retail",
       "brands": [
-        "Kalëthon"
+        "Kalëthon Lifestyle",
+        "Kalëthon Performance",
+        "Kalëthon Studio",
+        "Kalëthon Leather",
+        "Kalëthon Fight",
+        "Kalëthon Teams & Pro",
+        "Kalëthon Sports Goods"
       ],
-      "note": "Distinct from Kalethon Play and Kalethon Teams source products"
+      "note": "Seven divisions of the same kalethon.com merchant storefront, including Teams & Pro. Historical row 93 (pixel-perfect-render-6809) is legacy source only; not a separate active SaaS, tenant or provisionable product. PLAY and VENUE remain distinct booking products subject to source verification."
     },
     {
       "parentTenantKey": "cafe1luton",
@@ -1588,6 +1580,7 @@
     "Regional variants are attached to canonical SaaS products rather than spun up as new core platforms.",
     "Shared modules and merge candidates remain historic source records, not standalone production SaaS tenants.",
     "Sofevella and historic Sofellea naming is marked unresolved. Do not merge customer records by spelling.",
-    "Existing product/tenant keys are retained; no payments, filings or other provider connections are activated."
+    "Existing product/tenant keys are retained; no payments, filings or other provider connections are activated.",
+    "Owner confirmed on 12 December 2026: KALËTHON Teams & Pro belongs to the main KALËTHON site. Historic source row 93 is retained in portfolio-seed.json as legacy merged source; no standalone provisioning, data migration, deletion or payment activation."
   ]
 }
