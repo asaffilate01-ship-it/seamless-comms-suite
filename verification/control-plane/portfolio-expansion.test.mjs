@@ -12,7 +12,7 @@ test("inventory preserves source records and every named tenant without duplicat
  assert.equal(seed.length,127);
  assert.equal(registry.sourceRowCount,seed.length);
  assert.equal(new Set(seed.map(x=>x.sourceRow)).size,seed.length);
- assert.equal(registry.products.length,88);
+ assert.equal(registry.products.length,87);
  assert.equal(new Set(registry.products.map(x=>x.productKey)).size,registry.products.length);
  const tenantSources=seed.filter(x=>x.architectureRole==="tenant");
  const historicalTenants=registry.tenants.filter(x=>Number.isInteger(x.sourceRow) && x.sourceRow > 0);
@@ -116,4 +116,19 @@ test("travel landlord and existing draft travel brands survive main-branch recon
  }
  assert.equal(registry.tenants.filter(x=>Number.isInteger(x.sourceRow)).length,17);
  assert.equal(seed.filter(x=>x.architectureRole==="tenant").length,17);
+});
+
+test("owner-confirmed Teams & Pro is a main-site division, not a separate provisionable product",()=>{
+ const legacy=seed.find(x=>x.sourceRow===93);
+ assert.equal(legacy.architectureRole,"merge_candidate");
+ assert.equal(legacy.parentLandlord,"KALËTHON");
+ assert.equal(legacy.liveUrl,"https://kalethon.com/collections/team-pro");
+ assert.match(legacy.repositoryUrl,/pixel-perfect-render-6809/);
+ assert.ok(!registry.products.some(p=>p.productKey==="kalethon-teams"));
+ assert.ok(!registry.tenants.some(t=>t.tenantKey==="kalethon-teams"||t.productKey==="kalethon-teams"));
+ const group=registry.brandGroups.find(g=>g.parentTenantKey==="kalethon");
+ assert.ok(group.brands.includes("Kalëthon Teams & Pro"));
+ assert.equal(group.brands.length,7);
+ assert.equal(registry.tenants.find(t=>t.tenantKey==="kalethon").productKey,"merqano");
+ assert.equal(registry.tenants.find(t=>t.tenantKey==="kalethon").provisioning,"not_activated");
 });
