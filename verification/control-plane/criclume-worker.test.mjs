@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {validateClaim,runCricketWorkerPass} from '../../services/criclume-worker/worker.mjs';
 import {buildProviderRequest,createProviderAdapter,parseProviderReceipt} from '../../services/criclume-worker/providers.mjs';
-import {readCricketTool} from '../../services/criclume-worker/mcp.mjs';
+import {readCricketTool,validateCricketToolReceipt} from '../../services/criclume-worker/mcp.mjs';
 const tenant='11111111-1111-4111-8111-111111111111',worker='22222222-2222-4222-8222-222222222222';
 const claim={tenantId:tenant,admissionId:worker,runId:worker,productKey:'criclume',task:'match_insights',providerKey:'openai',modelKey:'fixture-model',sourceHash:'a'.repeat(32),maxInputTokens:1800,maxOutputTokens:800,humanReviewRequired:true,tools:[],snapshot:{runs:50,wickets:2,overs:'6.2',target:null,recent:['4','W','0'],matchStatus:'live',evidencePolicy:'aggregates_only;no_children_or_biometrics;human_review_required'}};
 const receipt={providerKey:'openai',modelKey:'fixture-model',sourceHash:claim.sourceHash,summary:'These score aggregates require a human coaching review.',providerReceiptId:'response_fixture_123',inputTokens:200,outputTokens:80,modelCalls:1,toolCalls:0,humanReviewRequired:true};
@@ -23,9 +23,29 @@ test('one claimed job settles, default off makes no database calls',async()=>{
  assert.equal((await runCricketWorkerPass({db,tenantId:tenant,workerRef:worker,adapter,enabled:true})).status,'waiting_review');assert.equal(calls.length,2);assert.equal(calls[1][1]._receipt.cachedInputTokens,0);
 });
 test('ambiguous outcome retains reservation and enters reconciliation',async()=>{const calls=[];const r=await runCricketWorkerPass({db:{rpc:async(n)=>{calls.push(n);return {data:n==='claim_criclume_worker_job'?claim:{}};}},tenantId:tenant,workerRef:worker,enabled:true,adapter:{reviewed:true,noTools:true,providerKey:'openai',modelKey:claim.modelKey,execute:async()=>{throw new Error('timeout');}}});assert.equal(r.reservationHeld,true);assert.deepEqual(calls,['claim_criclume_worker_job','flag_criclume_worker_reconciliation']);});
+const sourceRevision='2026-12-14T07:00:00.000Z';
+const makeMcpReceipt=(patch={})=>({receiptVersion:'criclume.mcp-evidence.v1',organisationId:worker,matchId:worker,sourceRevision,observedAt:new Date().toISOString(),evidence:claim.snapshot,...patch});
+const toolResult=(data)=>({isError:false,content:[{type:'text',text:JSON.stringify(data)}]});
 test('MCP destination and exact club scope, with initialise handshake',async()=>{
  const b={enabled:true,reviewed:true,productKey:'criclume',tenantId:tenant,organisationId:worker,allowedHost:'fixture.supabase.co',endpoint:'https://fixture.supabase.co/functions/v1/criclume-mcp',expiresAt:new Date(Date.now()+60000).toISOString(),allowedTools:['criclume_match_summary']};
- let calls=0;const fetcher=async(url,o)=>{calls++;const r=JSON.parse(o.body);if(r.method==='notifications/initialized')return new Response(null,{status:202});if(r.method==='tools/call')assert.deepEqual(r.params.arguments,{organisationId:worker,matchId:worker});return Response.json({jsonrpc:'2.0',id:r.id,result:r.method==='initialize'?{protocolVersion:'2025-06-18',capabilities:{tools:{}}}:{content:[{type:'text',text:'{}'}],isError:false}});};
- await assert.rejects(()=>readCricketTool({binding:{...b,endpoint:'https://evil.test/functions/v1/criclume-mcp'},tool:'criclume_match_summary',matchId:worker,userToken:'x'.repeat(40),fetcher}));assert.equal(calls,0);
- await readCricketTool({binding:b,tool:'criclume_match_summary',matchId:worker,userToken:'x'.repeat(40),fetcher});assert.equal(calls,3);
+ let calls=0;const fetcher=async(url,o)=>{calls++;const r=JSON.parse(o.body);if(r.method==='notifications/initialized')return new Response(null,{status:202});if(r.method==='tools/call')assert.deepEqual(r.params.arguments,{organisationId:worker,matchId:worker});return Response.json({jsonrpc:'2.0',id:r.id,result:r.method==='initialize'?{protocolVersion:'2025-06-18',capabilities:{tools:{}}}:toolResult(makeMcpReceipt())});};
+ const input={binding:b,tool:'criclume_match_summary',matchId:worker,sourceRevision,userToken:'x'.repeat(40),fetcher};
+ await assert.rejects(()=>readCricketTool({...input,binding:{...b,endpoint:'https://evil.test/functions/v1/criclume-mcp'}}));assert.equal(calls,0);
+ await assert.rejects(()=>readCricketTool({...input,sourceRevision:undefined}));assert.equal(calls,0);
+ const result=await readCricketTool(input);assert.equal(calls,3);
+ assert.equal(JSON.parse(result.content[0].text).evidence.runs,50);
+});
+test('MCP receipts reject legacy, mixed-revision, wrong-scope, private and stale evidence',()=>{
+ const expected={tool:'criclume_match_summary',organisationId:worker,matchId:worker,sourceRevision};
+ assert.equal(validateCricketToolReceipt(toolResult(makeMcpReceipt()),expected).isError,false);
+ for(const patch of [{receiptVersion:undefined},{organisationId:tenant},{matchId:tenant},{sourceRevision:'2026-12-14T07:01:00Z'},{observedAt:'2020-01-01T00:00:00.000Z'},{evidence:{...claim.snapshot,playerName:'private'}},{signedUrl:'https://private.invalid'}]){
+  assert.throws(()=>validateCricketToolReceipt(toolResult(makeMcpReceipt(patch)),expected));
+ }
+ assert.throws(()=>validateCricketToolReceipt({isError:false,content:[{type:'text',text:'{}'},{type:'text',text:'{}'}]},expected));
+ const {evidence,...common}=makeMcpReceipt();
+ const inventory={...common,sampledFiles:3,images:2,videos:1,hasMore:false,externalMediaExecutionEnabled:false};
+ const media={...expected,tool:'criclume_media_inventory'};
+ assert.equal(validateCricketToolReceipt(toolResult(inventory),media).isError,false);
+ assert.throws(()=>validateCricketToolReceipt(toolResult({...inventory,externalMediaExecutionEnabled:true}),media));
+ assert.throws(()=>validateCricketToolReceipt(toolResult({...inventory,images:4}),media));
 });
