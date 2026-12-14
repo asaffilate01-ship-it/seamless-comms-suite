@@ -98,3 +98,6 @@ Never use developer agents to authorise financial transfers, change regulated ou
 5. **Release evidence:** no "live" status until the product's actual deployment, required third-party credentials, payment settlement, monitoring, security gates and operational acceptance have been checked.
 
 Treat an inventory record, passed static test or merged PR as **source evidence**, not a promise that a business is live.
+
+## Owner-confirmed KALËTHON source correction — 12 December 2026
+Teams & Pro is a division of kalethon.com, not a separate active SaaS. Preserve historic inventory row 93 and its old source repository as legacy source only; remove its separate candidate from the canonical source product list (87 identities after this correction). The existing Merqano / kalethon tenant template remains unchanged and not activated. Its seven storefront divisions are listed under the existing tenant's brand group. This is source inventory reconciliation only: the historical SQL migration and any deployed catalogue/entitlement records have not been mutated, deleted or reassigned. A separately authorised runtime reconciliation is required before changing any deployed record. Do not create a new Teams tenant or redirect live domains without verification.

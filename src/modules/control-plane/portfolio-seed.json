@@ -2119,7 +2119,7 @@
     "name": "KALËTHON",
     "repositoryUrl": "https://github.com/asaffilate01-ship-it/fashion-preview-hub.git",
     "liveUrl": "https://kalethon.com",
-    "linksTo": "Merqano premium retail merchant tenant; source key kalethon; regional retail edition distinct from Kalethon Play/Teams products.",
+    "linksTo": "Merqano premium retail merchant tenant; source key kalethon; includes Teams & Pro, Lifestyle, Performance, Studio, Leather, Fight and Sports Goods. PLAY and VENUE booking products remain distinct subject to verification.",
     "proposedRole": "Tenant / Brand",
     "architectureRole": "tenant",
     "parentLandlord": "MERQANO",
@@ -2188,12 +2188,12 @@
     "sourceRow": 93,
     "name": "KALETHON TEAMS",
     "repositoryUrl": "https://github.com/asaffilate01-ship-it/pixel-perfect-render-6809.git",
-    "liveUrl": "https://pixel-perfect-render-6809.lovable.app",
-    "linksTo": null,
-    "proposedRole": "Candidate Landlord / Standalone Product",
-    "architectureRole": "standalone_candidate",
-    "parentLandlord": "KALETHON TEAMS",
-    "migrationStructure": "Keep as product for now; repo/domain overlap audit will decide whether to merge, tenantise or retain.",
+    "liveUrl": "https://kalethon.com/collections/team-pro",
+    "linksTo": "Main KALËTHON storefront (source row 90), merchant tenant under Merqano. Historical repository is retained only for source traceability.",
+    "proposedRole": "Consolidated merchant division / legacy source",
+    "architectureRole": "merge_candidate",
+    "parentLandlord": "KALËTHON",
+    "migrationStructure": "Already consolidated into KALËTHON Teams & Pro. Use main site /collections/team-pro, /pro/designer, /pro/quote and /account. No separate tenant or source-runtime activation; historical data migration not verified.",
     "commonServices": [
       "Omniqora Identity",
       "Tenant",
@@ -2203,7 +2203,7 @@
       "Events",
       "Analytics"
     ],
-    "auditStatus": "Repo audit pending",
+    "auditStatus": "Owner-confirmed canonical division; legacy repository retained",
     "traits": [
       "merge"
     ]
