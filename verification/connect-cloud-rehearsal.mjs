@@ -45,13 +45,15 @@ for (const version of repairs) {
   assert.doesNotMatch(body, /^\s*(begin|commit|rollback);\s*$/im);
   parts.push('-- '+version+'\n'+body.trim());
 }
-const batch = parts.join('\n\n');
+const batch = await readFile(new URL('../drizzle/migrations/0001_connect_reception_crm_bi_upgrade.sql',import.meta.url),'utf8');
+assert.ok(batch.trimEnd().endsWith(parts.join('\n\n')), 'Tracked upgrade differs from the verified source migrations');
 await db.exec('begin;\n'+batch+'\nrollback;');
 assert.equal(await scalar("select to_regclass('public.communication_events')"), null);
 assert.deepEqual(await counts(), before);
 await db.exec('begin;\n'+batch+'\ncommit;');
 assert.deepEqual(await counts(), before);
 assert.deepEqual(await activation(),initial);
+await assert.rejects(db.exec(batch), /Unexpected Omniqora baseline/);
 const { CONNECT_PRODUCT_MANIFESTS } = await import('../src/modules/connect/product-manifests.ts');
 const aliases = {unipathways:'unipathway',motoresq:'all-road-aid',epos:'dishbee'};
 for (const {product} of CONNECT_PRODUCT_MANIFESTS) {
