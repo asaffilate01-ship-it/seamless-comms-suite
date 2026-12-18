@@ -14,7 +14,7 @@ await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_
 // Hosted baseline as of 18 December. First two ledger entries use execution
 // timestamps, so resolve by the source version recorded in the migration name.
 const baseline = ["20260723193650","20260723193737","20260816120438","20260816120554","20260816120613","20260816120622","20260915180000","20261001171000","20261001194500","20261001201500","20261001210000","20261002143000","20261002160000","20261004170000","20261008100000","20261008100500","20261008183000","20261008183500","20261023073521","20261218194500"];
-const repairs = ["20260926233000","20261002100000","20261011181000","20261011190000","20261218180000","20261218181500","20261218183000","20261218184000","20261218184100","20261218184200","20261218184300","20261218184400","20261218184500"];
+const repairs = ["20260926233000","20261002100000","20261011181000","20261011190000","20261218180000","20261218181500","20261218183000","20261218184000","20261218184100","20261218184200","20261218184300","20261218184400","20261218184500","20261218200500"];
 const files = await readdir(migrations);
 async function source(version) {
   const matches = files.filter(name => name.startsWith(version + '_') && name.endsWith('.sql'));
@@ -33,6 +33,11 @@ for (const version of baseline) {
 const scalar = async (sql, params=[]) => Object.values((await db.query(sql,params)).rows[0])[0];
 const counts = () => scalar('select json_build_array((select count(*) from conversations),(select count(*) from messages),(select count(*) from tenant_members))');
 const before = await counts();
+const activation = () => scalar(`select json_build_array(
+ (select count(*) from tenant_products),(select count(*) from tenant_services),
+ (select count(*) from product_connections),(select count(*) from provider_bindings),
+ (select count(*) from product_catalogue where status <> 'internal'))`);
+const initial = await activation();
 const parts = [];
 for (const version of repairs) {
   const original = await source(version);
@@ -46,6 +51,13 @@ assert.equal(await scalar("select to_regclass('public.communication_events')"), 
 assert.deepEqual(await counts(), before);
 await db.exec('begin;\n'+batch+'\ncommit;');
 assert.deepEqual(await counts(), before);
+assert.deepEqual(await activation(),initial);
+const { CONNECT_PRODUCT_MANIFESTS } = await import('../src/modules/connect/product-manifests.ts');
+const aliases = {unipathways:'unipathway',motoresq:'all-road-aid',epos:'dishbee'};
+for (const {product} of CONNECT_PRODUCT_MANIFESTS) {
+  const key = aliases[product] ?? product;
+  assert.equal(await scalar("select exists(select 1 from product_services where product_key=$1 and service_key='omniqora.connect')",[key]),true,key);
+}
 for (const routine of ['connect_receive','connect_reserve','connect_receipt','server_append_twilio_reception_message']) {
   assert.equal(await scalar(`select bool_and(has_function_privilege('service_role',oid,'execute')
     and not has_function_privilege('authenticated',oid,'execute')
