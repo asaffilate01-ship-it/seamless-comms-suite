@@ -233,3 +233,42 @@ export const sendMessage = createServerFn({ method: "POST" })
     if (result.status === "uncertain") throw new Error("Delivery is unconfirmed. Check history before resending.");
     return { ok: true, waMessageId: result.waMessageId, channelId: channel.id };
   });
+
+const accessQuery = z.object({ tenantId: z.string().uuid() });
+const accessEdit = accessQuery.extend({ channelId: z.string().uuid(), actor: z.string().uuid(), grant: z.boolean() });
+
+export const inboxAdministration = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((value: z.infer<typeof accessQuery>) => accessQuery.parse(value))
+  .handler(async ({ context, data }) => {
+    const db = context.supabase as any;
+    const { data: self, error } = await db.from("tenant_members").select("role")
+      .eq("tenant_id", data.tenantId).eq("user_id", context.userId).maybeSingle();
+    if (error || !["admin","owner"].includes(self?.role)) throw new Error("Administrator required");
+    const [members, channels, access, sessions] = await Promise.all([
+      db.from("tenant_members").select("user_id,role").eq("tenant_id", data.tenantId).in("role",["agent","viewer"]),
+      db.from("whatsapp_channels").select("id,label,product_key,scope_id,display_phone").eq("tenant_id",data.tenantId),
+      db.from("connect_staff_access").select("user_id,channel_id").eq("tenant_id",data.tenantId),
+      db.from("reception_sessions").select("id,channel,product_key,status,started_at,updated_at")
+        .eq("tenant_id",data.tenantId).eq("provider","twilio").order("updated_at",{ascending:false}).limit(25),
+    ]);
+    if ([members,channels,access,sessions].some(r=>r.error)) throw new Error("Reception or access details unavailable");
+    return {
+      staff: z.array(z.object({ user_id:z.string(),role:z.string() })).parse(members.data),
+      channels: z.array(z.object({ id:z.string(), label:z.string().nullable(), product_key:z.string(),
+        scope_id:z.string().nullable(),display_phone:z.string().nullable() })).parse(channels.data),
+      assignments: z.array(z.object({user_id:z.string(),channel_id:z.string()})).parse(access.data),
+      sessions: z.array(z.object({id:z.string(),channel:z.string(),product_key:z.string(),status:z.string(),updated_at:z.string()})).parse(sessions.data),
+    };
+  });
+
+export const updateInboxAccess = createServerFn({method:"POST"})
+  .middleware([requireSupabaseAuth])
+  .inputValidator((value:z.infer<typeof accessEdit>) => accessEdit.parse(value))
+  .handler(async ({context,data}) => {
+    const {error} = await (context.supabase as any).rpc("connect_set_access", {
+      p_tenant:data.tenantId,p_channel:data.channelId,p_actor:data.actor,p_grant:data.grant,
+    });
+    if (error) throw new Error("Access could not be updated. Check workspace membership.");
+    return {ok:true};
+  });

@@ -1,3 +1,4 @@
+import { InboxAdmin } from "@/modules/connect/InboxAdmin";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -89,6 +90,8 @@ function Inbox() {
 function WorkspaceInbox({ tenantId, role, userId, selector }: {
   tenantId: string; role: string; userId: string; selector: React.ReactNode;
 }) {
+  const supervisor = role === "owner" || role === "admin";
+  const threadPanel = useRef<HTMLDivElement>(null);
   const claim = useServerFn(claimConversation);
   const [revision, refresh] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -117,14 +120,17 @@ function WorkspaceInbox({ tenantId, role, userId, selector }: {
         if (cancelled) return;
         const list = rows as Conversation[];
         setConversations(list);
-        setActiveId((cur) => cur ?? list[0]?.id ?? null);
+        if (activeId && !list.some(c => c.id === activeId)) {
+          setMessages([]); setDraft(""); attempt.current = null;
+        }
+        setActiveId(cur => list.some(c => c.id === cur) ? cur : list[0]?.id ?? null);
       })
       .catch(() => { if (!cancelled) setFailed(true); })
       .finally(() => !cancelled && setLoading(false));
     return () => {
       cancelled = true;
     };
-  }, [tenantId, fetchConvos, revision]);
+  }, [tenantId, fetchConvos, revision, activeId]);
 
   useEffect(() => {
     if (!activeId) return;
@@ -134,6 +140,11 @@ function WorkspaceInbox({ tenantId, role, userId, selector }: {
     }).catch(() => { if (!stale) toast.error("Message history unavailable"); });
     return () => { stale = true; };
   }, [activeId, fetchMsgs]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => refresh(n => n + 1), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   // Realtime inbound/outbound updates
   useEffect(() => {
@@ -231,6 +242,7 @@ function WorkspaceInbox({ tenantId, role, userId, selector }: {
       }
     >
       {selector}
+      {supervisor && <InboxAdmin tenantId={tenantId} />}
       {failed ? <div role="alert">Inbox unavailable. <Button variant="outline" onClick={() => { setFailed(false); refresh(n => n + 1); }}>Retry</Button></div> : busy ? (
         <div className="grid gap-4 lg:grid-cols-[340px_1fr_320px]">
           {[0, 1, 2].map((i) => (
@@ -267,6 +279,10 @@ function WorkspaceInbox({ tenantId, role, userId, selector }: {
                     key={c.id}
                     disabled={sending}
                     onClick={() => {
+                      if (window.matchMedia("(max-width: 1023px)").matches) {
+                        threadPanel.current?.focus({preventScroll:true});
+                        threadPanel.current?.scrollIntoView({block:"center"});
+                      }
                       if (c.id === activeId) return;
                       setMessages([]); setDraft(""); attempt.current = null; setActiveId(c.id);
                     }}
@@ -297,7 +313,7 @@ function WorkspaceInbox({ tenantId, role, userId, selector }: {
             </div>
           </Card>
 
-          <Card className="flex h-[65dvh] min-h-[25rem] min-w-0 flex-col overflow-hidden xl:h-full">
+          <Card ref={threadPanel} tabIndex={-1} aria-label="Selected conversation" className="flex h-[65dvh] min-h-[25rem] min-w-0 flex-col overflow-hidden xl:h-full">
             <div className="flex items-center justify-between border-b border-border px-4 py-3">
               <div>
                 <div className="text-sm font-semibold">
@@ -310,8 +326,8 @@ function WorkspaceInbox({ tenantId, role, userId, selector }: {
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-4 py-2 text-xs">
               <span className="min-w-0 break-words">{selected?.sender ?? "Original sender unavailable"} · {selected?.assignee ? selected.assignee === userId ? "Assigned to you" : "With another agent" : "Unassigned"}</span>
-              {canWrite(role) && selected?.status === "open" && (!selected.assignee || selected.assignee === userId) &&
-                <Button size="sm" variant="outline" onClick={changeOwner}>{selected.assignee ? "Release" : "Take over"}</Button>}
+              {canWrite(role) && selected?.status === "open" && (supervisor || !selected.assignee || selected.assignee === userId) &&
+                <Button size="sm" variant="outline" onClick={changeOwner}>{selected.assignee === userId ? "Release" : "Take over"}</Button>}
             </div>
             <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto bg-surface-2/40 p-4">
               {messages.length === 0 && (

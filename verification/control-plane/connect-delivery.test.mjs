@@ -182,3 +182,24 @@ test("EPOS needs explicit mapping on the matching Dishbee connection",async()=>{
  await sql(`update product_connections set metadata='{"connectProduct":"epos"}'`);
  assert.equal(await allowed(),true);
 });
+test("RLS isolates two numbers sharing one contact, including role change, send and takeover",async()=>{
+ await db.exec("grant usage on schema auth to authenticated; alter table reception_sessions enable row level security;");
+ await db.exec(await readFile(new URL("../../supabase/migrations/20261218183000_connect_staff_scope.sql",import.meta.url),"utf8"));
+ const id=await thread(b);
+ await sql("select connect_set_access($1,$2,$3,true)",t,b,u);
+ await sql("update tenant_members set role='agent' where tenant_id=$1 and user_id=$2",t,u);
+ await db.exec("set role authenticated");
+ assert.equal((await sql("select count(*)::int n from conversations")).n,1);
+ assert.equal((await sql("select count(*)::int n from messages where connect_sender=$1",a)).n,0);
+ assert.equal((await sql("select count(*)::int n from communication_events")).n,0);
+ await assert.rejects(sql("select connect_set_access($1,$2,$3,true)",t,a,u));
+ await sql("select connect_claim($1,$2,false)",id,t);
+ await db.exec("reset role");
+ await reserve(b,id);
+ await sql("delete from connect_staff_access");
+ await assert.rejects(reserve(b,id),/Sender access required/);
+ await db.exec("set role authenticated");
+ assert.equal((await sql("select count(*)::int n from messages")).n,0);
+ assert.equal((await sql("select count(*)::int n from contacts")).n,0);
+ await db.exec("reset role");
+});

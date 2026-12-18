@@ -16,3 +16,9 @@ Install the module in a server process. The source product owns customer verific
 Call consumeOne with a durable handler that commits a unique event ID before resolving. The lease expires after 90 seconds. A failed handler requests bounded exponential retry. Acknowledge only after persistence. An external action requires separate source approval and must not be triggered by a model response alone. Treat message body as untrusted input. Do not log the payload. Do not enable inbound retrieval for sensitive workflows until the source privacy review is complete.
 
 Rollback by disabling the affected binding and channel switches. Preserve receipts, reconcile uncertain provider IDs and restore one delivery owner per number. Do not roll back to an application that can substitute another sender.
+
+## Staff access rollout
+
+Apply 20261218183000 after both Connect migrations. Workspace owners and administrators have access to all senders. Agents and viewers start with no WhatsApp number grants. Before switching staff to the new inbox, the administrator must assign each staff member to their authorised number in Inbox → Manage number access. Verify the full membership ID before granting access. Revocation blocks new requests. A supervisor can take over an assigned thread after staff removal. Already displayed information cannot be recalled from a device.
+
+The WhatsApp sender boundary applies to threads, messages, linked cases and contact visibility. CRM contact identity is still workspace-wide for a person who has used several permitted numbers. Keep legally independent operators in separate workspaces. Twilio session metadata is available to workspace administrators only. It does not enable automatic voice answering or agent replies from a Twilio sender.
