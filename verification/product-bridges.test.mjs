@@ -96,7 +96,11 @@ const serverSource=await readFile(new URL('../src/modules/ecosystem/bridge.serve
 const coreUrl='data:text/javascript;base64,'+Buffer.from(compiled).toString('base64');
 const harness={binding:base,role:'member',calls:[],after:null,result:null};
 globalThis.__bridgeReadinessTest=harness;
+const authoritySource=await readFile(new URL('../src/modules/ecosystem/receipt-authority.ts',import.meta.url),'utf8');
+const authorityCompiled=ts.transpileModule(authoritySource,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
+const authorityUrl='data:text/javascript;base64,'+Buffer.from(authorityCompiled).toString('base64');
 const serverPrepared=serverSource
+ .replace("from './receipt-authority'",'from '+JSON.stringify(authorityUrl))
  .replace("from '../transformation/entitlement.server'",'from '+JSON.stringify(entitlementUrl))
  .replace("from 'zod'",'from '+JSON.stringify(import.meta.resolve('zod')))
  .replace("import { createClient } from '@supabase/supabase-js';",`const h=globalThis.__bridgeReadinessTest;
@@ -105,7 +109,7 @@ const serverPrepared=serverSource
  const callTransformation=async(identity,request)=>{h.calls.push({identity,request});if(h.after)h.after();return h.result;};`)
  .replace("from './bridge-core'",'from '+JSON.stringify(coreUrl));
 const serverCompiled=ts.transpileModule(serverPrepared,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText;
-const {checkBridgeReadiness}=await import('data:text/javascript;base64,'+Buffer.from(serverCompiled).toString('base64'));
+const {checkBridgeReadiness,serveBridge}=await import('data:text/javascript;base64,'+Buffer.from(serverCompiled).toString('base64'));
 const codes=['project_active','ai_enabled','data_sharing_approved','profile_authorised','model_bound','provider_configuration_present'];
 async function preflightFixture(run){
  const values={...env,BUSINESS360_ENTITLEMENT_MODE:'pilot',BUSINESS360_ENABLED_TENANTS:base.tenant,SUPABASE_URL:'https://fixture.invalid',SUPABASE_SERVICE_ROLE_KEY:'offline-fixture'};
@@ -228,3 +232,18 @@ test('STEMCoach education events are metadata-only and bound to an authorised co
  }
  assert.throws(()=>eventInput(b,{title:'Student Jane Doe scored 82%',input:JSON.stringify(metadata)}));
 });
+
+test('gateway receipt retrieval rechecks current binding scope and does not expose internal authority',()=>preflightFixture(async()=>{
+ const receipt={runId:'request-a',status:'draft',reviewRequired:true,scope:{tenantId:base.externalTenant,scopeId:base.externalTenant},authority:{product:base.product,profile:base.profile,contract:'sparesgrid_question'},result:{text:'fixture draft'}};
+ harness.result=receipt;
+ const retrieve=()=>serveBridge(req(),'result','request-a');
+ let response=await retrieve();assert.equal(response.status,200);
+ const body=await response.json();assert.equal(body.authority,undefined);assert.deepEqual(body.result,receipt.result);
+ for(const patch of [{allowedScopes:['different-collection']},{externalTenant:'different-tenant'},{contracts:['sparesgrid_enquiry']},{profile:'finance'}]){
+  process.env.OMNIQORA_BRIDGES_JSON=JSON.stringify([{...base,...patch}]);
+  response=await retrieve();assert.equal(response.status,403);
+  assert.deepEqual(await response.json(),{error:'Connection receipt scope refused'});
+ }
+ process.env.OMNIQORA_BRIDGES_JSON=JSON.stringify([base]);harness.result={...receipt,authority:undefined};
+ response=await retrieve();assert.equal(response.status,403);
+}));
