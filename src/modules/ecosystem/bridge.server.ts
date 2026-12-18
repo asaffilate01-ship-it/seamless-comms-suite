@@ -5,7 +5,9 @@ import { z } from 'zod';
 import { callTransformation, TransformationError } from '../transformation/transformation.server';
 import { BridgeError, type Binding, type BridgeInput, available, bearerBinding, readBindings, readBody, gatewayInput, eventInput, haccoraInput, requestId, freshness, lawScope, checkScope } from './bridge-core';
 
-type Receipt = {runId:string;status:string;reviewRequired:boolean;scope:Record<string,unknown>;result:Record<string,unknown>|null;error?:string};
+import { receiptMatchesBinding } from './receipt-authority';
+
+type Receipt = {authority:{product:string;contract:string;profile:string};runId:string;status:string;reviewRequired:boolean;scope:Record<string,unknown>;result:Record<string,unknown>|null;error?:string};
 async function access(b: Binding) {
   const current = readBindings().find(x=>x.id===b.id);
   if (!current || JSON.stringify(current)!==JSON.stringify(b) || !available(current)) throw new BridgeError(403,'Connection access changed');
@@ -24,6 +26,11 @@ async function command<T = Receipt>(b: Binding, name: string, data: Record<strin
   const current=await access(b);
   if(createHash('sha256').update(process.env[b.secretEnv] ?? '').digest('hex')!==credentialDigest)throw new BridgeError(403,'Connection credential changed');
   if(current.tenant_role!==identity.tenant_role)throw new BridgeError(403,'Workspace access changed');
+  if (['bridges.get','bridges.submit','bridges.process'].includes(name)) {
+    if (typeof data.id !== 'string' || !receiptMatchesBinding(b,result,data.id,typeof data.contract === 'string' ? data.contract : undefined)) {
+      throw new BridgeError(403,'Connection receipt scope refused');
+    }
+  }
   return result;
 }
 const readinessSchema = z.object({
@@ -40,6 +47,10 @@ export async function checkBridgeReadiness(b: Binding) {
 async function submit(b:Binding,input:BridgeInput,id:string) {
   return command(b,'bridges.submit',{id,product:b.product,contract:input.contract,profile:b.profile,scope:input.scope,payload:input.payload,daily_limit:b.dailyLimit});
 }
+function publicReceipt(receipt: Receipt) {
+  const {authority, ...publicFields} = receipt;
+  return publicFields;
+}
 function response(body: unknown,status=200) {return Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});}
 export async function serveBridge(request:Request, operation:'gateway'|'events'|'result'|'context'|'haccora', id?:string) {
   try {
@@ -50,7 +61,7 @@ export async function serveBridge(request:Request, operation:'gateway'|'events'|
       return response({runId:receipt.runId,status:receipt.status},202);
     }
     const b=bearerBinding(request);
-    if(operation==='result') return response(await command(b,'bridges.get',{id:z.string().min(1).max(120).regex(/^[A-Za-z0-9_.:-]+$/).parse(id)}));
+    if(operation==='result') return response(publicReceipt(await command(b,'bridges.get',{id:z.string().min(1).max(120).regex(/^[A-Za-z0-9_.:-]+$/).parse(id)})));
     const raw=await readBody(request); let body:unknown;
     try{body=JSON.parse(raw);}catch{throw new BridgeError(400,'Invalid JSON');}
     if(operation==='context') {
@@ -58,11 +69,13 @@ export async function serveBridge(request:Request, operation:'gateway'|'events'|
       freshness(request);
       const payload=z.object({scope:lawScope,context:z.record(z.unknown()),sources:z.array(z.record(z.unknown())).max(100)}).strict().parse(body);
       checkScope(b,payload.scope.firm_id,payload.scope.case_id);
-      const prior=await command(b,'bridges.get',{id});
+      const receiptId=z.string().min(1).max(120).regex(/^[A-Za-z0-9_.:-]+$/).parse(id);
+      const prior=await command(b,'bridges.get',{id:receiptId});
+      if(prior.authority.contract!=='lawquo_assessment')throw new BridgeError(403,'Connection receipt scope refused');
       if(JSON.stringify(prior.scope)!==JSON.stringify(payload.scope)) {
         for(const key of Object.keys(payload.scope))if(prior.scope[key]!==payload.scope[key as keyof typeof payload.scope])throw new BridgeError(409,'Case scope or revision does not match');
       }
-      return response(await command(b,'bridges.process',{id,context:payload}));
+      return response(publicReceipt(await command(b,'bridges.process',{id:receiptId,context:payload})));
     }
     if(operation==='events')freshness(request);
     const input=operation==='events'?eventInput(b,body):gatewayInput(b,body);
