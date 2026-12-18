@@ -30,7 +30,7 @@ jobs:
           bun test verification/control-plane/perplexity-research.test.ts
           node --test verification/control-plane/perplexity-research.database.test.mjs
       - name: Dishbee Buzz exact unbranded tenant and location scope
-        run: bun test verification/control-plane/dishbee-buzz-scope.test.ts verification/control-plane/dishbee-event-summary.test.ts
+        run: bun test verification/control-plane/dishbee-buzz-scope.test.ts verification/control-plane/dishbee-event-summary.test.ts verification/control-plane/dishbee-demand-baseline.test.ts
       - name: Generic intelligence worker claim fencing and settlement receipts
         run: node --experimental-strip-types --test verification/control-plane/intelligence-job-finish.test.ts
       - name: Responsive workspace navigation contracts
@@ -124,6 +124,12 @@ jobs:
         run: |
           python -m pip install 'pgserver==0.1.4' 'psycopg[binary]>=3.2,<4'
           python verification/business360/test_postgres.py
+      - name: CRM forecasts and scoped worklists
+        run: node --experimental-strip-types --test verification/control-plane/crm-sales-model.test.mjs verification/control-plane/crm-followups.test.mjs
+      - name: Power BI read-only pilot verification
+        run: |
+          node --test verification/powerbi.test.mjs
+          python verification/powerbi_database.py
       - name: Standalone build
         working-directory: apps/business360-standalone
         run: |

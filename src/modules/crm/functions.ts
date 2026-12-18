@@ -136,6 +136,11 @@ export const saveCrmOpportunity=createServerFn({method:"POST"}).middleware([requ
 .inputValidator((input:z.input<typeof opportunity>)=>opportunity.parse(input))
 .handler(async({context,data})=>{
  const{db}=await crmAccess(context,data.tenantId,true);
+ for(const [table,id] of [["crm_people",data.personId],["crm_companies",data.companyId]] as const){
+  if(!id)continue;
+  const linked=await db.from(table).select("id").eq("tenant_id",data.tenantId).eq("id",id).maybeSingle();
+  if(linked.error||!linked.data)throw new Error("CRM linked record unavailable");
+ }
  const stage=await db.from("crm_pipeline_stages").select("id,pipeline_id,probability_percent,is_closed_won,is_closed_lost")
   .eq("tenant_id",data.tenantId).eq("id",data.stageId).eq("pipeline_id",data.pipelineId).maybeSingle();
  if(stage.error||!stage.data)throw new Error("CRM pipeline stage not found");
@@ -165,6 +170,10 @@ export const saveCrmTask=createServerFn({method:"POST"}).middleware([requireSupa
 .inputValidator((input:z.input<typeof task>)=>task.parse(input))
 .handler(async({context,data})=>{
  const{db}=await crmAccess(context,data.tenantId,true);
+ if(data.relatedType==="opportunity"){
+  const linked=await db.from("crm_opportunities").select("id").eq("tenant_id",data.tenantId).eq("id",data.relatedId??"").maybeSingle();
+  if(linked.error||!linked.data)throw new Error("CRM opportunity unavailable");
+ }
  const values={tenant_id:data.tenantId,title:data.title,description:data.description??null,status:data.status,priority:data.priority,
  due_at:data.dueAt??null,assignee_user_id:data.assigneeUserId??null,related_type:data.relatedType??null,related_id:data.relatedId??null,
  source_product_key:data.sourceProductKey??null,external_ref:data.externalRef??null,metadata:data.metadata};
@@ -204,3 +213,99 @@ export const getCustomer360=createServerFn({method:"POST"}).middleware([requireS
  return{person,activities:activities.data??[],tasks:tasks.data??[],leads:leads.data??[],
   opportunities:opportunities.data??[],conversations,messages};
 });
+
+const moveOpportunity = scope.extend({
+  opportunityId: uuid, stageId: uuid,
+  expectedUpdatedAt: z.string().datetime({ offset: true }),
+}).strict();
+export const moveCrmOpportunity = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: z.infer<typeof moveOpportunity>) => moveOpportunity.parse(input))
+  .handler(async ({ context, data }) => {
+    const { db } = await crmAccess(context, data.tenantId, true);
+    const result = await db.rpc("crm_move_opportunity", {
+      _tenant: data.tenantId, _opportunity: data.opportunityId,
+      _stage: data.stageId, _expected_updated_at: data.expectedUpdatedAt,
+    });
+    if (result.error) throw new Error(result.error.message);
+    return result.data;
+  });
+
+const convertLead = scope.extend({ leadId: uuid, stageId: uuid,
+  expectedUpdatedAt: z.string().datetime({ offset: true }),
+  amount: z.number().finite().nonnegative().max(9999999999999999).nullable(),
+  currency: z.string().regex(/^[A-Z]{3}$/),
+}).strict();
+export const convertCrmLead = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((input: z.infer<typeof convertLead>) => convertLead.parse(input))
+  .handler(async ({ context, data }) => {
+    const { db } = await crmAccess(context, data.tenantId, true);
+    const result = await db.rpc("crm_convert_lead", { _tenant: data.tenantId, _lead: data.leadId,
+      _stage: data.stageId, _expected_updated_at: data.expectedUpdatedAt, _amount: data.amount, _currency: data.currency });
+    if (result.error) throw new Error(result.error.message);
+    return result.data;
+  });
+const completeFollowUp = scope.extend({ taskId: uuid, expectedUpdatedAt: z.string().datetime({ offset: true }) }).strict();
+export const completeCrmFollowUp = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((input: z.infer<typeof completeFollowUp>) => completeFollowUp.parse(input))
+  .handler(async ({ context, data }) => {
+    const { db } = await crmAccess(context, data.tenantId, true);
+    const result = await db.rpc("crm_complete_deal_followup", { _tenant: data.tenantId,
+      _task: data.taskId, _expected_updated_at: data.expectedUpdatedAt });
+    if (result.error) throw new Error(result.error.message);
+    return result.data;
+  });
+
+const inspectDeal = scope.extend({ dealId: uuid, page: z.number().int().min(0).max(10000).default(0) }).strict();
+export const getCrmDeal = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+ .inputValidator((input: z.input<typeof inspectDeal>) => inspectDeal.parse(input))
+ .handler(async ({context,data}) => {
+  const {db}=await crmAccess(context,data.tenantId);
+  const deal=await db.from("crm_opportunities").select("*").eq("tenant_id",data.tenantId).eq("id",data.dealId).maybeSingle();
+  if(deal.error||!deal.data)throw new Error("CRM opportunity unavailable");
+  const history=await db.from("crm_activities").select("id,summary,activity_type,occurred_at")
+   .eq("tenant_id",data.tenantId).eq("opportunity_id",data.dealId)
+   .order("occurred_at",{ascending:false}).order("id",{ascending:false}).range(data.page*25,data.page*25+25);
+  if(history.error)throw new Error("Deal activity could not be loaded");
+  return {deal:deal.data,activities:(history.data??[]).slice(0,25),hasMore:(history.data??[]).length>25};
+ });
+const editDeal=scope.extend({dealId:uuid,expectedUpdatedAt:z.string().datetime({offset:true}),
+ title:z.string().trim().min(1).max(240),amount:z.number().finite().nonnegative().max(9999999999999999).nullable(),
+ currency:z.string().regex(/^[A-Z]{3}$/).nullable(),expectedCloseAt:z.string().datetime({offset:true}).nullable()}).strict();
+export const editCrmDeal=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
+ .inputValidator((input:z.infer<typeof editDeal>)=>editDeal.parse(input))
+ .handler(async({context,data})=>{
+  const {db}=await crmAccess(context,data.tenantId,true);
+  const result=await db.rpc("crm_edit_deal",{_tenant:data.tenantId,_deal:data.dealId,_expected_updated_at:data.expectedUpdatedAt,
+   _title:data.title,_amount:data.amount,_currency:data.currency,_expected_close_at:data.expectedCloseAt});
+  if(result.error)throw new Error(result.error.message);return result.data;
+ });
+
+const logDealActivity=scope.extend({dealId:uuid,requestId:uuid,kind:z.enum(["note","call","meeting"]),summary:z.string().trim().min(1).max(4000)}).strict();
+export const logCrmDealActivity=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
+ .inputValidator((input:z.infer<typeof logDealActivity>)=>logDealActivity.parse(input))
+ .handler(async({context,data})=>{
+  const {db}=await crmAccess(context,data.tenantId,true);
+  const result=await db.rpc("crm_log_deal_activity",{_tenant:data.tenantId,_deal:data.dealId,_request:data.requestId,_kind:data.kind,_summary:data.summary});
+  if(result.error)throw new Error(result.error.message);return result.data;
+ });
+
+const followUpList=scope.extend({filter:z.enum(["all","overdue","upcoming","undated"]).default("all"),page:z.number().int().min(0).max(10000).default(0)}).strict();
+export const listCrmDealFollowUps=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
+ .inputValidator((input:z.input<typeof followUpList>)=>followUpList.parse(input))
+ .handler(async({context,data})=>{
+  const {db}=await crmAccess(context,data.tenantId);
+  const {readDealFollowUps}=await import("./followups.server");
+  return readDealFollowUps(db,data.tenantId,data.filter,data.page);
+ });
+
+const editFollowUp=scope.extend({taskId:uuid,expectedUpdatedAt:z.string().datetime({offset:true}),
+ title:z.string().trim().min(1).max(240),dueAt:z.string().datetime({offset:true}).nullable(),priority:z.enum(["low","normal","high","urgent"])}).strict();
+export const editCrmFollowUp=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
+ .inputValidator((input:z.infer<typeof editFollowUp>)=>editFollowUp.parse(input))
+ .handler(async({context,data})=>{
+  const {db}=await crmAccess(context,data.tenantId,true);
+  const result=await db.rpc("crm_edit_deal_followup",{_tenant:data.tenantId,_task:data.taskId,_expected_updated_at:data.expectedUpdatedAt,
+   _title:data.title,_due_at:data.dueAt,_priority:data.priority});
+  if(result.error)throw new Error(result.error.message);return result.data;
+ });

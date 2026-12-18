@@ -1,5 +1,6 @@
 import {z} from "zod";
 import {summariseDishbeeEvents} from "./dishbee-event-summary";
+import {buildDishbeeDemandBaseline} from "./dishbee-demand-baseline";
 import {
   authoriseUnbrandedServiceScope,
   parseServiceAuthorization,
@@ -72,6 +73,7 @@ export async function serveBusinessIntelligenceSummary(request:Request){
       periodDays:input.days,
       generatedAt:new Date().toISOString(),
       ...summary,
+      ...(input.productKey==="dishbee"?{demandBaseline:buildDishbeeDemandBaseline(events,count,input.days,now)}:{}),
     });
   }catch(error){
     if(error instanceof z.ZodError)return reply({error:"Invalid business-intelligence request"},422);

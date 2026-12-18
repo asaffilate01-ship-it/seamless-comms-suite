@@ -1,0 +1,5 @@
+# Dishbee Buzz demand planning evidence — P7
+
+Add an optional read-only `demandBaseline` to the existing authorised Dishbee summary. It uses 28 consecutive completed UTC dates, each with at least one distinct recorded order-created event, then the rounded mean and observed min/max for the four same-weekday observations. It presents a seven-date scenario (today plus six). This is not a prediction interval, a calibrated forecast or a staffing decision. Use canonical order creation timestamps, not the ingestion timestamp. Missing days, duplicate order IDs, malformed or future timestamps, unavailable row count or truncated query withhold the baseline. Do not infer zero demand or independent delivery completeness.
+
+No model calls, schedules, source data mutation, new database objects, provider activation or production launch. The UI must preserve UTC, the method and uncertainty; do not enable automated purchasing, staff changes or prep actions. Later acceptance requires tenant-local trading calendars, independent source completeness and historical out-of-sample error evaluation. Existing currency and approval gates are unchanged.
