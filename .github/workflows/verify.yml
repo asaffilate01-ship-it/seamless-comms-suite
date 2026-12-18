@@ -83,6 +83,11 @@ jobs:
       - name: Growth runtime, tenant isolation and product gateway
         run: bun run test:growth
       - run: bun run test:bridges
+      - name: Aegis permissions and evidence
+        run: |
+          node --experimental-strip-types --test verification/aegis/*.test.mjs
+          node verification/aegis/operations.database.mjs
+      - run: bun run test:treasury
       - name: Kindelo, FormationGenie and MoneyBridge catalogue limits
         run: node --experimental-strip-types --test verification/control-plane/kindelo-factory.test.mjs verification/control-plane/formationgenie-factory.test.mjs verification/control-plane/moneybridge-regulatory-audit.test.mjs
       - name: Agent receipt recovery, Service Desk and portfolio evidence
