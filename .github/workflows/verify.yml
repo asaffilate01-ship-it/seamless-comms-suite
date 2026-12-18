@@ -31,14 +31,22 @@ jobs:
           node --test verification/control-plane/perplexity-research.database.test.mjs
       - name: Dishbee Buzz exact unbranded tenant and location scope
         run: bun test verification/control-plane/dishbee-buzz-scope.test.ts verification/control-plane/dishbee-event-summary.test.ts
+      - name: Generic intelligence worker claim fencing and settlement receipts
+        run: node --experimental-strip-types --test verification/control-plane/intelligence-job-finish.test.ts
+      - name: Responsive workspace navigation contracts
+        run: node --experimental-strip-types --test verification/ui/workspace-navigation.test.ts
       - name: CRM routing hosted-schema inventory and drift regression
         run: node --test verification/routing/*.test.mjs
       - name: EventPlanr country and entitlement boundaries
         run: node --test verification/eventplanr/*.test.mjs
       - name: Public release smoke contract tests
         run: node --test verification/public-smoke.test.mjs
+      - name: PWA manifest and private-data-safe offline navigation
+        run: node --test verification/ui/pwa-contract.test.mjs
       - name: Provisioning worker preflight and manual-drain safety
         run: bun test verification/control-plane/provisioning-preflight.test.ts
+      - name: Tenant snapshot authority and entitlement interval guards
+        run: node --experimental-strip-types --test verification/control-plane/snapshot-authority.test.ts
       - name: Provider onboarding directory and manual-health isolation
         run: bun test verification/control-plane/connector-onboarding.test.ts
       - name: Connector Intelligence redaction and inert code generation

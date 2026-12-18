@@ -75,3 +75,17 @@ test("remote GitHub checks never present a 404 as confirmed deletion", async () 
   assert.equal(result.find((r) => r.repository === "owner/restricted")?.status, "access_or_rate_limit_unknown");
   assert.ok(seen.every((call) => call.hasToken));
 });
+
+
+test("Skillfinch factory mapping matches canonical seed and stays inactive", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const seed = JSON.parse(await readFile(new URL("../../src/modules/control-plane/portfolio-seed.json", import.meta.url), "utf8"));
+  const registry = JSON.parse(await readFile(new URL("../../src/modules/control-plane/portfolio-factory-registry.json", import.meta.url), "utf8"));
+  const row = seed.find((entry) => entry.sourceRow === 48);
+  const product = registry.products.find((entry) => entry.productKey === "skillfinch");
+  assert.equal(row.name, "SKILLFINCH");
+  assert.equal(row.repositoryUrl, "https://github.com/asaffilate01-ship-it/care-quest-learn.git");
+  assert.deepEqual(product.repositories, [row.repositoryUrl]);
+  assert.equal(product.tenantProvisioning, "not_activated");
+  assert.equal(product.sourceAudit, "pending_unless_separately_verified");
+});

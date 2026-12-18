@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import { snapshotCredentialCurrent, snapshotEntitlementEnabled, confirmSnapshotConnection } from "./snapshot-authority";
 
 const requestSchema = z
   .object({
@@ -64,10 +65,7 @@ export async function serveTenantSnapshot(request: Request) {
     }
     if (!["configured", "connected", "degraded"].includes(connection.status))
       return json({ error: "Connection is inactive" }, 403);
-    if (
-      connection.credential_expires_at &&
-      Date.parse(connection.credential_expires_at) <= Date.now()
-    )
+    if (!snapshotCredentialCurrent(connection.credential_expires_at))
       return json({ error: "Control-plane credential expired" }, 401);
     if (body.productKey && body.productKey !== connection.product_key)
       return json({ error: "Product binding mismatch" }, 403);
@@ -137,14 +135,13 @@ export async function serveTenantSnapshot(request: Request) {
       return json({ error: "Operating hierarchy is unavailable" }, 503);
     if (migrationResult.error) return json({ error: "Migration readiness is unavailable" }, 503);
 
-    await client
-      .from("product_connections")
-      .update({
-        status: "connected",
-        last_verified_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", connection.id);
+    // Recheck the exact current connection in the write; never resurrect a
+    // credential revoked or rebound while the tenant data was being read.
+    if (!(await confirmSnapshotConnection(client, connection, digest)))
+      return json({ error: "Connection changed during snapshot verification" }, 409);
+    const snapshotTime = Date.now();
+    if (!snapshotCredentialCurrent(connection.credential_expires_at, snapshotTime))
+      return json({ error: "Control-plane credential expired" }, 401);
 
     const services = servicesResult.data ?? [];
     const entitlementMap = Object.fromEntries(
@@ -152,9 +149,7 @@ export async function serveTenantSnapshot(request: Request) {
         service.service_key,
         {
           status: service.status,
-          enabled:
-            ["active", "trial"].includes(service.status) &&
-            (!service.valid_until || Date.parse(service.valid_until) > Date.now()),
+          enabled: snapshotEntitlementEnabled(service, snapshotTime),
           validFrom: service.valid_from,
           validUntil: service.valid_until,
           config: service.config ?? {},
@@ -171,7 +166,7 @@ export async function serveTenantSnapshot(request: Request) {
 
     return json({
       schemaVersion: 4,
-      generatedAt: new Date().toISOString(),
+      generatedAt: new Date(snapshotTime).toISOString(),
       internalTenantId: connection.tenant_id,
       externalTenantId: connection.external_tenant_id,
       productKey: connection.product_key,
