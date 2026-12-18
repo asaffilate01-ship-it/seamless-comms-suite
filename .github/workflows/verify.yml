@@ -83,6 +83,8 @@ jobs:
       - name: Growth runtime, tenant isolation and product gateway
         run: bun run test:growth
       - run: bun run test:bridges
+      - name: Kindelo, FormationGenie and MoneyBridge catalogue limits
+        run: node --experimental-strip-types --test verification/control-plane/kindelo-factory.test.mjs verification/control-plane/formationgenie-factory.test.mjs verification/control-plane/moneybridge-regulatory-audit.test.mjs
       - name: Agent receipt recovery, Service Desk and portfolio evidence
         run: node --experimental-strip-types --test verification/agent-operations/*.test.mjs verification/service-desk/model.test.mjs verification/control-plane/portfolio-wiring-audit.test.mjs
       - run: bun run test:mobile
