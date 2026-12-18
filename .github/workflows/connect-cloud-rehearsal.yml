@@ -2,6 +2,7 @@ name: Connect hosted upgrade rehearsal
 on:
   pull_request:
     paths:
+      - "drizzle/migrations/**"
       - "supabase/migrations/**"
       - "src/modules/connect/product-manifests.ts"
       - "src/modules/ecosystem/bridge-core.ts"
