@@ -102,160 +102,44 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
 
             for (const msg of v.messages ?? []) {
               if (!inboundEnabled) continue;
-              // Sequential webhook retry replay guard. A database uniqueness/atomic
-              // insert is still required for concurrency-safe exactly-once ingest.
-              const { data: existing, error: replayLookupError } = await connectDb
-                .from("messages")
-                .select("id")
-                .eq("tenant_id", tenantId)
-                .eq("direction", "inbound")
-                .eq("wa_message_id", msg.id)
-                .limit(1)
-                .maybeSingle();
-              if (replayLookupError) return new Response("Replay lookup unavailable", { status: 503 });
-              if (existing) continue;
-              const waId = msg.from;
-              const contactName = isNafsi
-                ? null
-                : (v.contacts?.find((c) => c.wa_id === waId)?.profile?.name ?? null);
-              const command =
-                msg.type === "text" ? (msg.text?.body ?? "").trim().toUpperCase() : "";
-              const normalizedCommand = ["START", "STOP", "HELP"].includes(command)
-                ? (command as "START" | "STOP" | "HELP")
-                : null;
-
-              // upsert contact
-              const { data: contact } = await connectDb
-                .from("contacts")
-                .upsert(
-                  { tenant_id: tenantId, wa_id: waId, display_name: contactName },
-                  { onConflict: "tenant_id,wa_id" },
-                )
-                .select("id")
-                .single();
-              if (!contact) continue;
-
-              // find or create open conversation
-              let convId: string | null = null;
-              const { data: openConv } = await connectDb
-                .from("conversations")
-                .select("id")
-                .eq("tenant_id", tenantId)
-                .eq("contact_id", contact.id)
-                .eq("channel_id", channel.id)
-                .eq("status", "open")
-                .maybeSingle();
-              if (openConv) {
-                convId = openConv.id;
-              } else {
-                const { data: created } = await connectDb
-                  .from("conversations")
-                  .insert({
-                    tenant_id: tenantId,
-                    contact_id: contact.id,
-                    channel_id: channel.id,
-                    status: "open",
-                  })
-                  .select("id")
-                  .single();
-                convId = created?.id ?? null;
-              }
-              if (!convId) continue;
-
-              const nowIso = new Date().toISOString();
-              const body = isNafsi
-                ? normalizedCommand
-                  ? `[normalized-command:${normalizedCommand}]`
-                  : "[redacted-unsupported-message]"
-                : msg.type === "text"
-                  ? (msg.text?.body ?? "")
-                  : msg.type === "image"
-                    ? (msg.image?.caption ?? "[image]")
-                    : msg.type === "document"
-                      ? (msg.document?.filename ?? "[document]")
-                      : `[${msg.type}]`;
-
-              await connectDb.from("messages").insert({
-                tenant_id: tenantId,
-                conversation_id: convId,
-                direction: "inbound",
-                msg_type: msg.type,
-                body,
-                wa_message_id: msg.id,
-                status: "received",
+              const sent = Number(msg.timestamp);
+              if (!Number.isSafeInteger(sent) || sent <= 0 || sent > 9999999999)
+                return new Response("Invalid provider time", { status: 400 });
+              const { error } = await connectDb.rpc("connect_receive", {
+                p_channel: channel.id, p_tenant: tenantId, p_provider: msg.id, p_sender: msg.from,
+                p_name: isNafsi ? null : v.contacts?.find((c) => c.wa_id === msg.from)?.profile?.name ?? null,
+                p_kind: msg.type, p_time: new Date(sent * 1000).toISOString(),
+                p_body: msg.type === "text" ? msg.text?.body ?? ""
+                  : msg.type === "image" ? msg.image?.caption ?? "[image]"
+                  : msg.type === "document" ? msg.document?.filename ?? "[document]" : `[${msg.type}]`,
               });
-              await connectDb
-                .from("conversations")
-                .update({ last_message_at: nowIso, last_inbound_at: nowIso })
-                .eq("id", convId);
-
-              if (isNafsi && normalizedCommand && normalizedCommand !== "HELP") {
-                await connectDb
-                  .from("contacts")
-                  .update({
-                    consent_marketing: normalizedCommand === "START",
-                    updated_at: nowIso,
-                  })
-                  .eq("id", contact.id);
-              }
-
-              // AI-enabled channels also emit an isolated Connect event. The source
-              // SaaS remains authoritative; this queue is only a communications/tool trigger.
-              if (
-                channel.ai_enabled &&
-                channel.external_tenant_id &&
-                (!isNafsi || normalizedCommand)
-              ) {
-                await connectDb.from("communication_events").upsert(
-                  {
-                    tenant_id: tenantId,
-                    product_key: channel.product_key || "omniqora",
-                    external_tenant_id: channel.external_tenant_id,
-                    scope_id: channel.scope_id || channel.external_tenant_id,
-                    source_event_id: msg.id,
-                    event_type: isNafsi ? "command.received" : "whatsapp.inbound",
-                    direction: "connect_to_source",
-                    recipient: isNafsi
-                      ? { contactRef: `wa-contact:${contact.id}` }
-                      : { phone: waId, name: contactName },
-                    message: isNafsi
-                      ? { kind: "command", command: normalizedCommand }
-                      : { kind: "inbound", type: msg.type, body },
-                    metadata: isNafsi
-                      ? { channelId: channel.id, waMessageId: msg.id }
-                      : { conversationId: convId, channelId: channel.id, waMessageId: msg.id },
-                    status: "queued",
-                  },
-                  { onConflict: "tenant_id,product_key,source_event_id", ignoreDuplicates: true },
-                );
-              }
+              if (error) return new Response("Inbound storage unavailable", { status: 503 });
             }
 
             for (const st of v.statuses ?? []) {
-              // Service-role writes must scope to the resolved tenant and outbound
-              // direction; a provider message ID alone is not an authorization boundary.
-              const { error: statusError } = await connectDb
-                .from("messages")
-                .update({ status: st.status })
-                .eq("tenant_id", tenantId)
-                .eq("direction", "outbound")
-                .eq("wa_message_id", st.id);
+              if (!["sent", "delivered", "read", "failed"].includes(st.status)) continue;
+              const { data: effective, error: statusError } = await connectDb.rpc("connect_receipt", {
+                p_tenant: tenantId, p_channel: channel.id, p_provider: st.id, p_status: st.status,
+              });
               if (statusError) return new Response("Status update unavailable", { status: 503 });
-              if (isNafsi && channel.external_tenant_id) {
-                const { data: source } = await connectDb
+              if (isNafsi && channel.external_tenant_id && effective === st.status) {
+                const { data: source, error: lookupError } = await connectDb
                   .from("communication_events")
                   .select("id,metadata")
                   .eq("tenant_id", tenantId)
                   .eq("product_key", "nafsi")
+                  .eq("external_tenant_id", channel.external_tenant_id)
+                  .eq("scope_id", channel.scope_id || channel.external_tenant_id)
                   .eq("direction", "source_to_connect")
                   .contains("metadata", { waMessageId: st.id })
                   .maybeSingle();
+                if (lookupError) return new Response("Receipt lookup unavailable", { status: 503 });
                 const contactRef = source?.metadata?.contactRef;
                 if (source?.id && typeof contactRef === "string") {
                   const status = ["sent", "delivered", "read", "failed"].includes(st.status)
                     ? st.status
                     : "failed";
-                  await connectDb.from("communication_events").upsert(
+                  const { error: emitError } = await connectDb.from("communication_events").upsert(
                     {
                       tenant_id: tenantId,
                       product_key: "nafsi",
@@ -271,6 +155,7 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
                     },
                     { onConflict: "tenant_id,product_key,source_event_id", ignoreDuplicates: true },
                   );
+                  if (emitError) return new Response("Receipt queue unavailable", { status: 503 });
                 }
               }
             }

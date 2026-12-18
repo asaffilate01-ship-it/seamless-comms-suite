@@ -178,10 +178,11 @@ const webhook = await readFile(
   new URL("../../src/routes/api/public/whatsapp/webhook.ts", import.meta.url),
   "utf8",
 );
-assert(webhook.includes("[redacted-unsupported-message]"));
-assert(webhook.includes('normalizedCommand !== "HELP"'));
-assert(webhook.includes('event_type: isNafsi ? "command.received"'));
-
+assert(webhook.includes('rpc("connect_receive"'));
+const receive = await readFile(new URL("../../supabase/migrations/20261218180000_connect_delivery_integrity.sql", import.meta.url), "utf8");
+assert(receive.includes("[redacted-unsupported-message]"));
+assert(receive.includes("if private_mode and cmd in ('START','STOP')"));
+assert(receive.includes("case when private_mode then 'command.received'"));
 await db.close();
 console.log(
   "Nafsi Factory catalogue, governed Intelligence routes, signed events and Connect manifest verified",

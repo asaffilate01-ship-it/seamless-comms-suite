@@ -2,6 +2,7 @@
 import { z } from "zod";
 import type { Json } from "@/integrations/supabase/types";
 import { BridgeError, bearerBinding, checkScope, permit, freshness, readBody, requestId } from "@/modules/ecosystem/bridge-core";
+import { dispatchWhatsApp } from "./dispatch.server";
 import { connectManifest } from "./product-manifests";
 
 const id = z.string().min(1).max(100).regex(/^[A-Za-z0-9_.:-]+$/);
@@ -23,6 +24,7 @@ const message = z.discriminatedUnion("kind", [
 const eventSchema = z.object({
   tenantId: id,
   scopeId: id,
+  scopeKind: z.enum(["platform","tenant","location","department"]).optional(),
   eventType: id,
   recipient: z.object({ phone, name: z.string().max(120).optional() }).strict().optional(),
   message: message.optional(),
@@ -36,29 +38,30 @@ function response(body: unknown, status = 200) {
   });
 }
 
-const graphBase = () => `https://graph.facebook.com/${process.env["WHATSAPP_GRAPH_VERSION"] ?? "v21.0"}`;
-
 async function selectChannel(
   db: Awaited<ReturnType<typeof admin>>,
   tenantId: string,
   product: string,
   externalTenant: string,
   scopeId: string,
+  scopeKind?: string,
 ) {
   const base = () => db
     .from("whatsapp_channels")
-    .select("id, tenant_id, phone_number_id, access_token, product_key, external_tenant_id, scope_id, is_primary, outbound_enabled, status")
+    .select("id, tenant_id, phone_number_id, access_token, product_key, external_tenant_id, scope_id, scope_kind, is_primary, outbound_enabled, status")
     .eq("tenant_id", tenantId)
     .eq("product_key", product)
     .eq("external_tenant_id", externalTenant)
     .eq("outbound_enabled", true)
     .eq("status", "configured");
 
-  const { data: exact } = await base().eq("scope_id", scopeId).limit(1);
-  if (exact?.[0]) return exact[0];
-
-  const { data: primary } = await base().eq("is_primary", true).limit(1);
-  return primary?.[0] ?? null;
+  const query = base();
+  const { data, error } = await (scopeKind ? query.eq("scope_kind", scopeKind) : query);
+  if (error) throw new BridgeError(503, "Sender lookup unavailable");
+  const exact = (data ?? []).filter(ch => (ch.scope_id ?? ch.external_tenant_id) === scopeId);
+  if (new Set(exact.map(ch => ch.scope_kind)).size !== 1) return null;
+  const matches = exact.length === 1 ? exact : exact.filter(ch => ch.is_primary);
+  return matches.length === 1 ? matches[0] : null;
 }
 
 async function admin() {
@@ -116,20 +119,25 @@ export async function serveConnectEvent(request: Request) {
     checkScope(binding, input.tenantId, input.scopeId);
 
     const manifest = connectManifest(binding.product);
-    if (manifest && !manifest.events.includes(input.eventType)) {
+    if (!manifest?.events.includes(input.eventType)) {
       throw new BridgeError(422, "Event is not enabled by this product's Connect manifest");
     }
 
+    if (!!input.recipient !== !!input.message) throw new BridgeError(422, "Recipient and message must be paired");
     const sourceEventId = requestId(request, true)!;
     const db = await admin();
 
-    const { data: prior } = await db
+    const { data: prior, error: priorError } = await db
       .from("communication_events")
-      .select("id, status, last_error")
+      .select("id, status, last_error, external_tenant_id, scope_id, direction, event_type")
       .eq("tenant_id", binding.tenant)
       .eq("product_key", binding.product)
       .eq("source_event_id", sourceEventId)
       .maybeSingle();
+    if (priorError) throw new BridgeError(503, "Event lookup unavailable");
+    if (prior && (prior.external_tenant_id !== binding.externalTenant || prior.scope_id !== input.scopeId ||
+      prior.direction !== "source_to_connect" || prior.event_type !== input.eventType))
+      throw new BridgeError(409, "Event key already in use");
     if (prior) return response({ id: prior.id, status: prior.status, idempotent: true }, 200);
 
     const { data: inserted, error: insertError } = await db
@@ -156,7 +164,7 @@ export async function serveConnectEvent(request: Request) {
       return response({ id: eventRowId, status: "queued" }, 202);
     }
 
-    const channel = await selectChannel(db, binding.tenant, binding.product, binding.externalTenant, input.scopeId);
+    const channel = await selectChannel(db, binding.tenant, binding.product, binding.externalTenant, input.scopeId, input.scopeKind);
     if (!channel) {
       await db.from("communication_events").update({ status: "blocked", last_error: "No configured WhatsApp channel for scope", updated_at: new Date().toISOString() }).eq("id", eventRowId);
       return response({ id: eventRowId, status: "blocked", reason: "No WhatsApp number is configured for this SaaS tenant/scope" }, 409);
@@ -165,62 +173,22 @@ export async function serveConnectEvent(request: Request) {
     const waId = input.recipient.phone.replace(/^\+/, "");
     const conv = await ensureConversation(db, binding.tenant, channel.id, waId, input.recipient.name);
 
-    if (input.message.kind === "text") {
-      const lastInbound = conv.last_inbound_at ? Date.parse(conv.last_inbound_at) : 0;
-      if (!lastInbound || Date.now() - lastInbound > 24 * 60 * 60 * 1000) {
-        await db.from("communication_events").update({ status: "blocked", last_error: "Template required outside active customer-service window", updated_at: new Date().toISOString() }).eq("id", eventRowId);
-        return response({ id: eventRowId, status: "blocked", reason: "Use an approved WhatsApp template for proactive messaging" }, 409);
-      }
-    }
-
-    const body = input.message.kind === "template"
-      ? {
-          messaging_product: "whatsapp",
-          to: waId,
-          type: "template",
-          template: {
-            name: input.message.templateName,
-            language: { code: input.message.language },
-            components: input.message.components,
-          },
-        }
-      : {
-          messaging_product: "whatsapp",
-          to: waId,
-          type: "text",
-          text: { body: input.message.text, preview_url: false },
-        };
-
-    const meta = await fetch(`${graphBase()}/${channel.phone_number_id}/messages`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${channel.access_token}`, "content-type": "application/json" },
-      body: JSON.stringify(body),
+    const msg = input.message;
+    const result = await dispatchWhatsApp({
+      tenant: binding.tenant, channel, to: waId, thread: conv.id, event: inserted.id, attempt: inserted.id,
+      text: msg.kind === "text" ? msg.text : msg.fallbackText ?? `[template: ${msg.templateName}]`,
+      template: msg.kind === "template" ? {
+        name: msg.templateName, language: { code: msg.language }, components: msg.components,
+      } : undefined,
     });
-    const metaBody = await meta.json() as { messages?: Array<{ id: string }>; error?: { message?: string } };
-    if (!meta.ok) {
-      const safeError = `Meta send failed (${meta.status})`;
-      await db.from("communication_events").update({ status: "failed", attempts: 1, last_error: safeError, updated_at: new Date().toISOString() }).eq("id", eventRowId);
-      return response({ id: eventRowId, status: "failed" }, 502);
+    if (result.status === "blocked" || result.status === "failed") {
+      const { error } = await db.from("communication_events").update({
+        status: result.status, last_error: result.status === "blocked" ? "Dispatch policy denied" : "Provider refused",
+        updated_at: new Date().toISOString(),
+      }).eq("id", inserted.id).in("status", ["queued","processing"]);
+      if (error) throw new BridgeError(503, "Dispatch state unavailable");
     }
-
-    const waMessageId = metaBody.messages?.[0]?.id ?? null;
-    const displayBody = input.message.kind === "template"
-      ? input.message.fallbackText ?? `[template: ${input.message.templateName}]`
-      : input.message.text;
-
-    await db.from("messages").insert({
-      tenant_id: binding.tenant,
-      conversation_id: conv.id,
-      direction: "outbound",
-      msg_type: input.message.kind === "template" ? "template" : "text",
-      body: displayBody,
-      wa_message_id: waMessageId,
-      status: "sent",
-    });
-    await db.from("conversations").update({ last_message_at: new Date().toISOString() }).eq("id", conv.id);
-    await db.from("communication_events").update({ status: "delivered", attempts: 1, updated_at: new Date().toISOString() }).eq("id", eventRowId);
-
-    return response({ id: eventRowId, status: "delivered", waMessageId }, 202);
+    return response({ id: inserted.id, ...result }, result.status === "blocked" ? 409 : result.status === "failed" ? 502 : 202);
   } catch (error) {
     if (error instanceof BridgeError) return response({ error: error.message }, error.status);
     if (error instanceof z.ZodError) return response({ error: "Invalid Connect event contract" }, 422);
