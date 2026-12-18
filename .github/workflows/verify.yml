@@ -87,6 +87,11 @@ jobs:
         run: |
           node --experimental-strip-types --test verification/aegis/*.test.mjs
           node verification/aegis/operations.database.mjs
+      - name: Review web source permissions, leases and retention offline
+        run: |
+          node --test verification/control-plane/web-intelligence*.test.mjs
+          python3 -m unittest discover -s services/web-intelligence/tests -v
+      - run: bun run test:verticals
       - run: bun run test:treasury
       - name: Kindelo, FormationGenie and MoneyBridge catalogue limits
         run: node --experimental-strip-types --test verification/control-plane/kindelo-factory.test.mjs verification/control-plane/formationgenie-factory.test.mjs verification/control-plane/moneybridge-regulatory-audit.test.mjs
