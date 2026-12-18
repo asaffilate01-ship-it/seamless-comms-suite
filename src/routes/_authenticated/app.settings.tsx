@@ -1,3 +1,4 @@
+import {Authenticator} from "@/modules/control-plane/Authenticator";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -75,6 +76,7 @@ function Settings() {
 
   return (
     <AppShell title="Settings" subtitle="Your real workspace configuration, access policies and integrations">
+      <Authenticator/>
       <div className="mx-auto max-w-6xl space-y-6">
         <Card>
           <CardContent className="p-5 sm:p-6">
