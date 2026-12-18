@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+import { PGlite } from '@electric-sql/pglite';
+
+// Disposable embedded PostgreSQL only. Never reads deployment credentials.
+const db = new PGlite();
+const migrations = new URL('../supabase/migrations/', import.meta.url);
+await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;
+ CREATE SCHEMA auth; GRANT USAGE ON SCHEMA auth TO authenticated;
+ CREATE TABLE auth.users(id uuid PRIMARY KEY,email text,raw_user_meta_data jsonb);
+ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
+ SELECT NULLIF(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+ CREATE PUBLICATION supabase_realtime;`);
+// Hosted baseline as of 18 December. First two ledger entries use execution
+// timestamps, so resolve by the source version recorded in the migration name.
+const baseline = ["20260723193650","20260723193737","20260816120438","20260816120554","20260816120613","20260816120622","20260915180000","20261001171000","20261001194500","20261001201500","20261001210000","20261002143000","20261002160000","20261004170000","20261008100000","20261008100500","20261008183000","20261008183500","20261023073521","20261218194500"];
+const repairs = ["20260926233000","20261002100000","20261011181000","20261011190000","20261218180000","20261218181500","20261218183000","20261218184000","20261218184100","20261218184200","20261218184300","20261218184400","20261218184500","20261218200500"];
+const files = await readdir(migrations);
+async function source(version) {
+  const matches = files.filter(name => name.startsWith(version + '_') && name.endsWith('.sql'));
+  assert.equal(matches.length, 1, version);
+  return readFile(new URL(matches[0], migrations), 'utf8');
+}
+for (const version of baseline) {
+  if (version === '20260816120554') {
+    // Existing historical demo rows reference these auth IDs. Fixtures only.
+    for (const id of ['18bafcd5-3e4c-4044-bb63-10325a0b7209','e66c0525-1787-4250-be26-79f849624521','890c71b1-cf6e-4b68-a56e-dd6050372481','97319fe5-82fd-44cd-b27d-6ae314ee368b']) {
+      await db.query('INSERT INTO auth.users(id,email) VALUES($1,$2)',[id,'fixture@example.invalid']);
+    }
+  }
+  await db.exec(await source(version));
+}
+const scalar = async (sql, params=[]) => Object.values((await db.query(sql,params)).rows[0])[0];
+const counts = () => scalar('select json_build_array((select count(*) from conversations),(select count(*) from messages),(select count(*) from tenant_members))');
+const before = await counts();
+const activation = () => scalar(`select json_build_array(
+ (select count(*) from tenant_products),(select count(*) from tenant_services),
+ (select count(*) from product_connections),(select count(*) from provider_bindings),
+ (select count(*) from product_catalogue where status <> 'internal'))`);
+const initial = await activation();
+const parts = [];
+for (const version of repairs) {
+  const original = await source(version);
+  const body = original.replace(/^begin;\s*$/im, '').replace(/^commit;\s*$/im, '');
+  assert.doesNotMatch(body, /^\s*(begin|commit|rollback);\s*$/im);
+  parts.push('-- '+version+'\n'+body.trim());
+}
+const batch = parts.join('\n\n');
+await db.exec('begin;\n'+batch+'\nrollback;');
+assert.equal(await scalar("select to_regclass('public.communication_events')"), null);
+assert.deepEqual(await counts(), before);
+await db.exec('begin;\n'+batch+'\ncommit;');
+assert.deepEqual(await counts(), before);
+assert.deepEqual(await activation(),initial);
+const { CONNECT_PRODUCT_MANIFESTS } = await import('../src/modules/connect/product-manifests.ts');
+const aliases = {unipathways:'unipathway',motoresq:'all-road-aid',epos:'dishbee'};
+for (const {product} of CONNECT_PRODUCT_MANIFESTS) {
+  const key = aliases[product] ?? product;
+  assert.equal(await scalar("select exists(select 1 from product_services where product_key=$1 and service_key='omniqora.connect')",[key]),true,key);
+}
+for (const routine of ['connect_receive','connect_reserve','connect_receipt','server_append_twilio_reception_message']) {
+  assert.equal(await scalar(`select bool_and(has_function_privilege('service_role',oid,'execute')
+    and not has_function_privilege('authenticated',oid,'execute')
+    and not has_function_privilege('anon',oid,'execute')) from pg_proc
+    where pronamespace='public'::regnamespace and proname=$1`,[routine]),true,routine);
+}
+const agent = crypto.randomUUID();
+await db.query("insert into auth.users(id,email) values ($1,'staff@example.invalid')",[agent]);
+const bindings = [];
+for (const [i,product] of ['dishbee','eventplanr','unipathway'].entries()) {
+  const tenant = i === 1 ? bindings[0].tenant : await scalar("insert into tenants(name,slug,organisation_id) values ($1,$1,(select id from organisations limit 1)) returning id",[product]);
+  const channel = await scalar(`insert into whatsapp_channels(tenant_id,phone_number_id,access_token,verify_token,product_key,status)
+    values($1,$2,'fixture','fixture',$3,'configured') returning id`,[tenant,String(80000+i),product]);
+  for(let attempt=0; attempt<2; attempt++) {
+    await db.query("select connect_receive($1,$2,$3,'4499999999','Test','text','Hello',now())",[channel,tenant,'wamid.fixture'+i]);
+  }
+  bindings.push({tenant,channel});
+}
+assert.equal((await counts())[1], before[1]+3);
+const {tenant,channel} = bindings[0];
+const thread = await scalar("select id from conversations where channel_id=$1",[channel]);
+const reserve = (sender=channel) => scalar(
+  "select connect_reserve($1,$2,$3,'4499999999',$4,null,$5,'reply',null,null)",
+  [tenant,sender,thread,agent,crypto.randomUUID()]
+);
+await db.query("insert into tenant_members(tenant_id,user_id,role) values ($1,$2,'agent')",[tenant,agent]);
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",[agent]);
+async function visible(n) {
+  await db.exec('set role authenticated');
+  assert.equal(await scalar("select count(*)::int from messages"),n);
+  assert.equal(await scalar("select count(*)::int from conversations"),n);
+  if(n) assert.equal(await scalar("select channel_id from conversations"),channel);
+  await db.exec('reset role');
+}
+await visible(0);
+await db.query("insert into connect_staff_access(tenant_id,channel_id,user_id) values($1,$2,$3)",[tenant,channel,agent]);
+await visible(1);
+await db.exec('set role service_role');
+await assert.rejects(reserve(bindings[1].channel), /no rows/);
+const message = await reserve();
+assert.equal(await scalar("select connect_receipt($1,$2,'wamid.out','delivered',$3)",[tenant,channel,message]),'delivered');
+await db.exec('reset role');
+await db.query("delete from connect_staff_access where user_id=$1",[agent]);
+await visible(0);
+await db.exec('set role service_role');
+await assert.rejects(reserve(), /Sender access required/);
+await db.close();
+console.log('Hosted baseline rehearsal passed, including rollback, preservation, RPC permissions, duplicate inbound and sender isolation.');

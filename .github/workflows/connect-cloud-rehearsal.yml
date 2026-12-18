@@ -1,0 +1,26 @@
+name: Connect hosted upgrade rehearsal
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+      - "src/modules/connect/product-manifests.ts"
+      - "src/modules/ecosystem/bridge-core.ts"
+      - "verification/control-plane/connect-manifest-coverage.test.ts"
+      - "verification/connect-cloud-rehearsal.mjs"
+      - ".github/workflows/connect-cloud-rehearsal.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rehearse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun test verification/control-plane/connect-manifest-coverage.test.ts
+      - run: node --experimental-strip-types verification/connect-cloud-rehearsal.mjs
