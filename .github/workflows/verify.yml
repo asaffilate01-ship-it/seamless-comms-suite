@@ -52,7 +52,7 @@ jobs:
       - name: Meta WhatsApp signature, bounded batch and tenant receipt isolation
         run: bun test verification/control-plane/meta-whatsapp-webhook.test.ts
       - name: Connect sender, receipt, consent and takeover transactions
-        run: node --test verification/control-plane/connect-delivery.test.mjs
+        run: node --test verification/control-plane/connect-delivery.test.mjs adapters/connect/client.test.mjs
       - name: Sales cadence, isolation and suppression regressions
         run: |
           node verification/control-plane/sales-runtime.test.mjs

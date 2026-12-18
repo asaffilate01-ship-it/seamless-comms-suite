@@ -115,3 +115,70 @@ test("source delivery waits for receipt and requires template evidence",async()=
  await receipt(b,"order","delivered");
  assert.equal(await status(),"delivered");
 });
+test("scoped consumers cannot acknowledge another consumer's lease or read opted-out contacts",async()=>{
+ await db.exec(`alter table communication_events add column available_at timestamptz default now(), add column claimed_at timestamptz;
+ create table tenant_services(tenant_id uuid,service_key text,status text,valid_from timestamptz,valid_until timestamptz,config jsonb);
+ create table tenant_products(tenant_id uuid,product_key text,status text);
+ create table product_connections(tenant_id uuid,product_key text,external_tenant_id text,capabilities text[],status text,last_verified_at timestamptz,metadata jsonb default '{}');
+ insert into tenant_services values('${t}','omniqora.connect','active',now(),null,'{"dailySendLimit":1}');
+ insert into tenant_products values('${t}','dishbee','active');
+ insert into product_connections values('${t}','dishbee','operator',array['connect.inbox','communication_event'],'connected',now());
+ create table reception_sessions(product_key text,location_id uuid,channel text,status text,started_at timestamptz,tenant_id uuid,provider text);`);
+ await db.exec(await readFile(new URL("../../supabase/migrations/20261218181500_connect_source_leases.sql",import.meta.url),"utf8"));
+ const consume=async(scope="B",actor="client",action="claim",item={},external="operator")=>
+   (await sql("select connect_consume($1,'dishbee',$2,$3,$4,$5,$6,$7) item",t,external,scope,actor,action,item.id??null,item.lease??null)).item;
+ assert.equal(await consume("A"),null);
+ await assert.rejects(consume("B","client","claim",{},"other"));
+ const item=await consume();
+ assert.equal(item.body,"Hello");
+ assert.equal(item.recipient,undefined);
+ await assert.rejects(consume("B","other","ack",item));
+ await assert.rejects(consume("A","client","ack",item));
+ await sql("update connect_claims set expires_at=now()-interval '1 second' where event_id=$1",item.id);
+ const again=await consume();
+ assert.equal(again.id,item.id);
+ assert.notEqual(again.lease,item.lease);
+ await assert.rejects(consume("B","client","ack",item));
+ assert.equal((await consume("B","client","ack",again)).status,"delivered");
+ await assert.rejects(consume("B","client","ack",again));
+ const next=await consume();
+ assert.equal((await consume("B","client","retry",next)).status,"queued");
+ assert.equal(await consume(),null);
+});
+test("activity is admin-only and contains no customer payload",async()=>{
+ await assert.rejects(sql("select * from connect_usage($1)",t));
+ await sql("update tenant_members set role='admin' where tenant_id=$1 and user_id=$2",t,u);
+ const item=await sql("select * from connect_usage($1)",t);
+ assert.deepEqual(Object.keys(item),["product","scope","source","activity","state","units","oldest"]);
+});
+test("Factory denies suspension, expired or unbounded trial, future grant and disconnected workspace",async()=>{
+ const ok=async()=>(await sql("select connect_authorised($1,'dishbee','operator','communication_event') allowed",t)).allowed;
+ assert.equal(await ok(),true);
+ for(const clause of ["status='suspended'","status='trial'","valid_until=now()-interval '1 day'","status='active',valid_until=null,valid_from=now()+interval '1 day'"]){
+   await sql("update tenant_services set "+clause);
+   assert.equal(await ok(),false);
+ }
+ await sql("update tenant_services set valid_from=now()");
+ await sql("update product_connections set status='disabled'");
+ assert.equal(await ok(),false);
+ await sql("update product_connections set status='connected'");
+ assert.equal(await ok(),true);
+});
+test("product sends reserve a daily allowance atomically",async()=>{
+ const id=await thread(b);
+ const attempt=async key=>{
+   const evt=(await sql(`insert into communication_events(tenant_id,product_key,external_tenant_id,scope_id,source_event_id,event_type,direction)
+    values($1,'dishbee','operator','B',$2,'order.ready','source_to_connect') returning id`,t,key)).id;
+   return sql("select connect_reserve($1,$2,$3,'4499999999',null,$4,$4,'reply',null,null)",t,b,id,evt);
+ };
+ await attempt("daily-1");
+ await assert.rejects(attempt("daily-2"),/Daily allowance exhausted/);
+ assert.equal((await sql("select attempts from connect_daily_usage")).attempts,1);
+});
+
+test("EPOS needs explicit mapping on the matching Dishbee connection",async()=>{
+ const allowed=async()=>(await sql("select connect_authorised($1,'epos','operator','communication_event') ok",t)).ok;
+ assert.equal(await allowed(),false);
+ await sql(`update product_connections set metadata='{"connectProduct":"epos"}'`);
+ assert.equal(await allowed(),true);
+});

@@ -42,3 +42,15 @@ export const getBridgeStatus = createServerFn({method:'POST'})
       externalTenant:b.externalTenant,project:b.project,contracts:b.contracts,
       status:!b.enabled?'disabled':Date.parse(b.expiresAt)<=Date.now()?'expired':!available(b)?'credential-required':!entitled?'entitlement-required':'configured—not live-verified'}));
   });
+
+export const getConnectUsage = createServerFn({method:'POST'})
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({tenantId:z.string().uuid()}).strict())
+  .handler(async({context,data})=>{
+    const {data: rows,error} = await (context.supabase as any).rpc('connect_usage',{p_tenant:data.tenantId});
+    if(error) throw new Error('Messaging activity unavailable. Check administrator access and migrations.');
+    return z.array(z.object({
+      product:z.string(),scope:z.string().nullable(),source:z.string(),activity:z.string(),
+      state:z.string().nullable(),units:z.coerce.number().int().nonnegative(),oldest:z.string()
+    })).parse(rows);
+  });

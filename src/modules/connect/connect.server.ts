@@ -115,6 +115,27 @@ export async function serveConnectEvent(request: Request) {
     const raw = await readBody(request, 131072);
     let parsed: unknown;
     try { parsed = JSON.parse(raw); } catch { throw new BridgeError(400, "Invalid JSON"); }
+    if (request.headers.get("x-connect-operation") === "inbox") {
+      if (!binding.connectInbox || binding.product === "nafsi" || !connectManifest(binding.product))
+        throw new BridgeError(403, "Inbound consumption is not enabled");
+      const lease = z.object({ eventId: z.string().uuid(), lease: z.string().uuid() });
+      const operation = z.discriminatedUnion("action", [
+        z.object({ action: z.literal("claim"), tenantId: id, scopeId: id }).strict(),
+        lease.extend({ action: z.literal("ack"), tenantId: id, scopeId: id }).strict(),
+        lease.extend({ action: z.literal("retry"), tenantId: id, scopeId: id }).strict(),
+      ]).parse(parsed);
+      checkScope(binding, operation.tenantId, operation.scopeId);
+      const db = await admin();
+      const { data, error } = await db.rpc("connect_consume", {
+        p_tenant: binding.tenant, p_product: binding.product, p_external: binding.externalTenant,
+        p_scope: operation.scopeId, p_consumer: binding.id, p_action: operation.action,
+        p_event: operation.action === "claim" ? null : operation.eventId,
+        p_token: operation.action === "claim" ? null : operation.lease,
+      });
+      if (error?.code === "P0001") throw new BridgeError(409, "Lease is no longer valid");
+      if (error) throw new BridgeError(503, "Inbox unavailable");
+      return response({ result: data });
+    }
     const input = eventSchema.parse(parsed);
     checkScope(binding, input.tenantId, input.scopeId);
 
@@ -127,6 +148,12 @@ export async function serveConnectEvent(request: Request) {
     const sourceEventId = requestId(request, true)!;
     const db = await admin();
 
+    const entitlement = await db.rpc("connect_authorised", {
+      p_tenant: binding.tenant, p_product: binding.product, p_external: binding.externalTenant,
+      p_capability: "communication_event",
+    });
+    if (entitlement.error) throw new BridgeError(503, "Factory authorisation unavailable");
+    if (entitlement.data !== true) throw new BridgeError(403, "Inactive Connect entitlement");
     const { data: prior, error: priorError } = await db
       .from("communication_events")
       .select("id, status, last_error, external_tenant_id, scope_id, direction, event_type")
