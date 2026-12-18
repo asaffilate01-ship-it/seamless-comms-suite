@@ -1,0 +1,5 @@
+# Omniqora PWA foundation — P9
+
+The existing brand assets and workspace start URL are used in the web app manifest. Production secure contexts attempt service worker registration without making normal login dependent on its success. The worker only handles same-origin GET document navigations under /app; it forwards the original request and returns a generic no-store 503 page on network failure. It creates no Cache Storage entries, never queues mutations, and does not intercept API/auth/public tracking requests. This is not a promise of offline access to private tenant records.
+
+Before release: verify deployed manifest, icons, content types and service-worker scope; install in current Android Chrome and iOS Safari; check logged-out and signed-in launch, tenant switching, offline/reconnect, logout, update and uninstall; check 360/390/768/1440px navigation and safe areas alongside PR #227. Native binaries, push notifications, biometrics, offline edits and app-store distribution are not included. No provider, billing, database or permissions changes.

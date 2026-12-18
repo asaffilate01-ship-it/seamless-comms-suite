@@ -2,8 +2,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-const graphBase = () => `https://graph.facebook.com/${process.env["WHATSAPP_GRAPH_VERSION"] ?? "v21.0"}`;
-
 const channelSelect =
   "id, label, product_key, external_tenant_id, scope_kind, scope_id, is_primary, ai_enabled, human_handoff_enabled, inbound_enabled, outbound_enabled, display_phone, phone_number_id, waba_id, verify_token, status, updated_at";
 
@@ -49,7 +47,7 @@ const upsertSchema = z.object({
   externalTenantId: z.string().trim().min(1).max(100).optional().nullable(),
   scopeKind: z.enum(["platform", "tenant", "location", "department"]).default("tenant"),
   scopeId: z.string().trim().min(1).max(100).optional().nullable(),
-  phoneNumberId: z.string().min(3),
+  phoneNumberId: z.string().regex(/^\d{3,30}$/),
   wabaId: z.string().optional().nullable(),
   displayPhone: z.string().optional().nullable(),
   accessToken: z.string().min(20),
@@ -68,15 +66,6 @@ export const upsertChannel = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { supabase, userId } = context;
     const db = supabase as any;
-
-    if (data.isPrimary) {
-      const { error: clearErr } = await db
-        .from("whatsapp_channels")
-        .update({ is_primary: false })
-        .eq("tenant_id", data.tenantId)
-        .eq("product_key", data.productKey);
-      if (clearErr) throw new Error(clearErr.message);
-    }
 
     const { error } = await db.from("whatsapp_channels").upsert(
       {
@@ -131,12 +120,36 @@ export const listConversations = createServerFn({ method: "POST" })
     const db = supabase as any;
     const { data: rows, error } = await db
       .from("conversations")
-      .select("id, status, channel_id, last_message_at, contact:contacts(id, display_name, wa_id)")
+      .select("id, status, channel_id, assignee, last_message_at, contact:contacts(id, display_name, wa_id)")
       .eq("tenant_id", data.tenantId)
       .order("last_message_at", { ascending: false })
       .limit(100);
     if (error) throw new Error(error.message);
-    return rows ?? [];
+    if (!rows?.length) return [];
+    // Only enrich conversation IDs already visible to this session. No channel credentials.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: labels, error: lookup } = await (supabaseAdmin as any)
+      .from("whatsapp_channels")
+      .select("id,label,display_phone,product_key,scope_id,outbound_enabled,status")
+      .eq("tenant_id", data.tenantId);
+    if (lookup) throw new Error("Sender details unavailable");
+    return rows.map((row: any) => {
+      const ch = labels?.find((item: any) => item.id === row.channel_id);
+      return { ...row, sender: ch ? [ch.label, ch.product_key, ch.scope_id, ch.display_phone].filter(Boolean).join(" · ") : null,
+        reachable: !!ch?.outbound_enabled && ch.status === "configured" };
+    });
+  });
+
+export const claimConversation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((value: { tenantId: string; conversationId: string; release: boolean }) =>
+    z.object({ tenantId: z.string().uuid(), conversationId: z.string().uuid(), release: z.boolean() }).parse(value))
+  .handler(async ({ context, data }) => {
+    const { error } = await (context.supabase as any).rpc("connect_claim", {
+      p_thread: data.conversationId, p_tenant: data.tenantId, p_release: data.release,
+    });
+    if (error) throw new Error("Unable to change assignment. Refresh and check access.");
+    return { assignee: data.release ? null : context.userId };
   });
 
 export const listMessages = createServerFn({ method: "POST" })
@@ -151,16 +164,17 @@ export const listMessages = createServerFn({ method: "POST" })
       .from("messages")
       .select("id, direction, msg_type, body, media_url, status, created_at")
       .eq("conversation_id", data.conversationId)
-      .order("created_at", { ascending: true })
+      .order("created_at", { ascending: false })
       .limit(500);
     if (error) throw new Error(error.message);
-    return rows ?? [];
+    return (rows ?? []).reverse();
   });
 
 const sendSchema = z.object({
   tenantId: z.string().uuid(),
   conversationId: z.string().uuid(),
-  text: z.string().min(1).max(4096),
+  attempt: z.string().uuid(),
+  text: z.string().trim().min(1).max(4096),
 });
 
 export const sendMessage = createServerFn({ method: "POST" })
@@ -208,54 +222,53 @@ export const sendMessage = createServerFn({ method: "POST" })
       channel = exact;
     }
 
-    if (!channel) {
-      const { data: fallback, error } = await admin
-        .from("whatsapp_channels")
-        .select("id, phone_number_id, access_token, outbound_enabled")
-        .eq("tenant_id", data.tenantId)
-        .eq("is_primary", true)
-        .limit(1)
-        .maybeSingle();
-      if (error) throw new Error("WhatsApp channel unavailable");
-      channel = fallback;
-    }
-
-    if (!channel) throw new Error("WhatsApp channel not configured");
-    if (!channel.outbound_enabled) throw new Error("Outbound messaging is disabled for this number");
-
-    const waId = (conv.contact as unknown as { wa_id: string }).wa_id;
-    const res = await fetch(`${graphBase()}/${channel.phone_number_id}/messages`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${channel.access_token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        messaging_product: "whatsapp",
-        to: waId,
-        type: "text",
-        text: { body: data.text, preview_url: false },
-      }),
+    if (!channel?.outbound_enabled) throw new Error("Original sender unavailable. No message sent.");
+    const { dispatchWhatsApp } = await import("@/modules/connect/dispatch.server");
+    const result = await dispatchWhatsApp({
+      tenant: data.tenantId, thread: conv.id, actor: userId, channel, to: conv.contact?.wa_id,
+      text: data.text, attempt: data.attempt,
     });
-    const payload = (await res.json()) as { messages?: Array<{ id: string }>; error?: { message: string } };
-    if (!res.ok) throw new Error(payload.error?.message ?? `Meta returned ${res.status}`);
-    const waMessageId = payload.messages?.[0]?.id ?? null;
+    if (result.status === "blocked") throw new Error("Reply blocked. Check assignment, opt-out and the 24-hour reply window.");
+    if (result.status === "failed") throw new Error("Provider rejected the message.");
+    if (result.status === "uncertain") throw new Error("Delivery is unconfirmed. Check history before resending.");
+    return { ok: true, waMessageId: result.waMessageId, channelId: channel.id };
+  });
 
-    const nowIso = new Date().toISOString();
-    await admin.from("messages").insert({
-      tenant_id: data.tenantId,
-      conversation_id: data.conversationId,
-      direction: "outbound",
-      msg_type: "text",
-      body: data.text,
-      wa_message_id: waMessageId,
-      status: "sent",
-      sent_by: userId,
+const accessQuery = z.object({ tenantId: z.string().uuid() });
+const accessEdit = accessQuery.extend({ channelId: z.string().uuid(), actor: z.string().uuid(), grant: z.boolean() });
+
+export const inboxAdministration = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((value: z.infer<typeof accessQuery>) => accessQuery.parse(value))
+  .handler(async ({ context, data }) => {
+    const db = context.supabase as any;
+    const { data: self, error } = await db.from("tenant_members").select("role")
+      .eq("tenant_id", data.tenantId).eq("user_id", context.userId).maybeSingle();
+    if (error || !["admin","owner"].includes(self?.role)) throw new Error("Administrator required");
+    const [members, channels, access, sessions] = await Promise.all([
+      db.from("tenant_members").select("user_id,role").eq("tenant_id", data.tenantId).in("role",["agent","viewer"]),
+      db.from("whatsapp_channels").select("id,label,product_key,scope_id,display_phone").eq("tenant_id",data.tenantId),
+      db.from("connect_staff_access").select("user_id,channel_id").eq("tenant_id",data.tenantId),
+      db.from("reception_sessions").select("id,channel,product_key,status,started_at,updated_at")
+        .eq("tenant_id",data.tenantId).eq("provider","twilio").order("updated_at",{ascending:false}).limit(25),
+    ]);
+    if ([members,channels,access,sessions].some(r=>r.error)) throw new Error("Reception or access details unavailable");
+    return {
+      staff: z.array(z.object({ user_id:z.string(),role:z.string() })).parse(members.data),
+      channels: z.array(z.object({ id:z.string(), label:z.string().nullable(), product_key:z.string(),
+        scope_id:z.string().nullable(),display_phone:z.string().nullable() })).parse(channels.data),
+      assignments: z.array(z.object({user_id:z.string(),channel_id:z.string()})).parse(access.data),
+      sessions: z.array(z.object({id:z.string(),channel:z.string(),product_key:z.string(),status:z.string(),updated_at:z.string()})).parse(sessions.data),
+    };
+  });
+
+export const updateInboxAccess = createServerFn({method:"POST"})
+  .middleware([requireSupabaseAuth])
+  .inputValidator((value:z.infer<typeof accessEdit>) => accessEdit.parse(value))
+  .handler(async ({context,data}) => {
+    const {error} = await (context.supabase as any).rpc("connect_set_access", {
+      p_tenant:data.tenantId,p_channel:data.channelId,p_actor:data.actor,p_grant:data.grant,
     });
-    await admin
-      .from("conversations")
-      .update({ last_message_at: nowIso })
-      .eq("id", data.conversationId);
-
-    return { ok: true, waMessageId, channelId: channel.id };
+    if (error) throw new Error("Access could not be updated. Check workspace membership.");
+    return {ok:true};
   });

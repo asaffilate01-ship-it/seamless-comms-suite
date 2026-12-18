@@ -35,6 +35,9 @@ export const Route = createFileRoute("/_authenticated/app/whatsapp")({
 type Channel = Awaited<ReturnType<typeof listChannels>>[number];
 
 type Conversation = {
+  assignee: string | null;
+  sender: string | null;
+  reachable: boolean;
   id: string;
   status: string;
   channel_id: string | null;
@@ -60,6 +63,7 @@ function WhatsAppPage() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const attempt = useRef<string | null>(null);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -113,7 +117,11 @@ function WhatsAppPage() {
 
   useEffect(() => {
     if (!activeId) return;
-    fetchMsgs({ data: { conversationId: activeId } }).then((m) => setMessages(m as Message[]));
+    let stale = false;
+    fetchMsgs({ data: { conversationId: activeId } }).then((m) => {
+      if (!stale) setMessages(m as Message[]);
+    }).catch(() => { if (!stale) toast.error("Message history unavailable"); });
+    return () => { stale = true; };
   }, [activeId, fetchMsgs]);
 
   useEffect(() => {
@@ -122,10 +130,12 @@ function WhatsAppPage() {
       .channel(`tenant-${tenantId}`)
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "messages", filter: `tenant_id=eq.${tenantId}` },
+        { event: "*", schema: "public", table: "messages", filter: `tenant_id=eq.${tenantId}` },
         (payload) => {
           const m = payload.new as Message & { conversation_id: string };
-          if (m.conversation_id === activeId) setMessages((prev) => [...prev, m]);
+          if (payload.eventType === "DELETE") return;
+          if (m.conversation_id === activeId) setMessages((prev) =>
+            prev.some(item => item.id === m.id) ? prev.map(item => item.id === m.id ? m : item) : [...prev, m]);
         },
       )
       .on(
@@ -143,11 +153,16 @@ function WhatsAppPage() {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
   }, [messages]);
 
+  const current = conversations.find(c => c.id === activeId);
   const send = async () => {
+    if (!current?.reachable) return;
     if (!draft.trim() || !activeId || !tenantId) return;
+    if (sending) return;
+    attempt.current ??= crypto.randomUUID();
     setSending(true);
     try {
-      await sendFn({ data: { tenantId, conversationId: activeId, text: draft.trim() } });
+      await sendFn({ data: { tenantId, conversationId: activeId, text: draft.trim(), attempt: attempt.current } });
+      attempt.current = null;
       setDraft("");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Send failed");
@@ -247,7 +262,11 @@ function WhatsAppPage() {
                 return (
                   <button
                     key={c.id}
-                    onClick={() => setActiveId(c.id)}
+                    disabled={sending}
+                    onClick={() => {
+                      if (c.id === activeId) return;
+                      setMessages([]); setDraft(""); attempt.current = null; setActiveId(c.id);
+                    }}
                     className={`flex w-full flex-col items-start gap-0.5 border-b border-border px-4 py-3 text-left text-sm hover:bg-surface-2 ${activeId === c.id ? "bg-surface-2" : ""}`}
                   >
                     <div className="font-medium">{c.contact?.display_name ?? c.contact?.wa_id ?? "Unknown"}</div>
@@ -261,6 +280,7 @@ function WhatsAppPage() {
           </Card>
 
           <Card className="flex max-h-[70vh] flex-col overflow-hidden">
+            <div className="border-b p-3 text-sm">{current?.sender ?? "Original sender unavailable"}</div>
             <div ref={scrollRef} className="flex-1 space-y-2 overflow-y-auto bg-surface-2 p-4">
               {messages.length === 0 && (
                 <div className="pt-16 text-center text-sm text-muted-foreground">
@@ -282,8 +302,9 @@ function WhatsAppPage() {
             {activeId && (
               <div className="flex items-end gap-2 border-t border-border p-3">
                 <Textarea
+                  disabled={sending || !current?.reachable}
                   value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
+                  onChange={(e) => { attempt.current = null; setDraft(e.target.value); }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
@@ -293,7 +314,7 @@ function WhatsAppPage() {
                   placeholder="Type a reply…"
                   className="min-h-[44px] flex-1 resize-none"
                 />
-                <Button onClick={send} disabled={sending || !draft.trim()}>
+                <Button onClick={send} disabled={!current?.reachable || sending || !draft.trim()}>
                   <Send className="mr-1 h-4 w-4" /> Send
                 </Button>
               </div>
@@ -431,7 +452,7 @@ function ChannelSetup({
           <div><Label>App secret</Label><Input value={appSecret} onChange={(e) => setAppSecret(e.target.value)} type="password" required minLength={20} /></div>
 
           <div className="grid gap-2 rounded-lg border border-border p-3 text-sm sm:grid-cols-3">
-            <label className="flex items-center gap-2"><input type="checkbox" checked={isPrimary} onChange={(e) => setIsPrimary(e.target.checked)} />Primary for SaaS</label>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={isPrimary} onChange={(e) => setIsPrimary(e.target.checked)} />Primary for this scope</label>
             <label className="flex items-center gap-2"><input type="checkbox" checked={aiEnabled} onChange={(e) => setAiEnabled(e.target.checked)} />AI enabled</label>
             <label className="flex items-center gap-2"><input type="checkbox" checked={humanHandoffEnabled} onChange={(e) => setHumanHandoffEnabled(e.target.checked)} />Human handoff</label>
           </div>

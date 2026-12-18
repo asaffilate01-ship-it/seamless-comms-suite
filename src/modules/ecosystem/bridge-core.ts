@@ -13,6 +13,7 @@ export const bindingSchema = z.object({
   secretEnv: z.string().regex(/^OQ_BRIDGE_[A-Z0-9_]+$/),
   protocol: z.enum(['bearer','haccora']), enabled: z.boolean(), expiresAt: z.string().datetime(),
   contracts: z.array(contract).min(1), profile: z.enum(['discovery','finance','technical','compliance','product','transaction']),
+  connectInbox: z.boolean().optional(),
   dailyLimit: z.number().int().min(1).max(1000),
 }).strict();
 export type Binding = z.infer<typeof bindingSchema>;
@@ -25,7 +26,9 @@ export function readBindings(env: NodeJS.ProcessEnv = process.env): Binding[] {
     for (const b of values) {
       const secret = env[b.secretEnv];
       if (ids.has(b.id) || (secret && secrets.has(secret))) throw new Error('Duplicate connection');
-      if (!catalogue.some(p => p.product === b.product)) throw new Error('Unknown product');
+      const factoryConnectOnly = ['kindelo','dulcis'].includes(b.product) &&
+        b.protocol === 'bearer' && b.contracts.every(contract => contract === 'communication_event');
+      if (!factoryConnectOnly && !catalogue.some(p => p.product === b.product)) throw new Error('Unknown product');
       if (b.protocol === 'haccora' && b.product !== 'haccora') throw new Error('Invalid protocol');
       ids.add(b.id); if (secret) secrets.add(secret);
     }

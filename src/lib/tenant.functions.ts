@@ -38,3 +38,16 @@ export const getOrCreateMyTenant = createServerFn({ method: "POST" })
     if (roleError || !membership) throw new Error("Unable to verify the new workspace membership");
     return { tenantId: tenant.id, role: membership.role, tenant };
   });
+
+export const listInboxWorkspaces = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context: { supabase, userId } }) => {
+    const { data, error } = await supabase.from("tenant_members")
+      .select("tenant_id, role, tenants(name,slug)").eq("user_id", userId).order("tenant_id");
+    if (error) throw new Error("Unable to load authorised inboxes");
+    return (data ?? []).map(row => ({
+      id: row.tenant_id, role: row.role, userId,
+      name: (row.tenants as { name: string } | null)?.name || row.tenant_id,
+      slug: (row.tenants as { slug: string } | null)?.slug || row.tenant_id,
+    }));
+  });

@@ -86,6 +86,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "theme-color", content: "#4f46e5" },
       { title: "OmniQora — Your business, working as one" },
       {
         name: "description",
@@ -106,6 +107,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/brand/omniqora-original-mark.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
@@ -136,6 +139,13 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useEffect(() => {
+    if (!import.meta.env.PROD || !window.isSecureContext || !("serviceWorker" in navigator)) return;
+    // Installation is optional; normal online operation must not depend on it.
+    void navigator.serviceWorker.register("/omniqora-sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {
+      // A browser or deployment may disable service workers. Keep the web app usable.
+    });
+  }, []);
   return (
     <QueryClientProvider client={queryClient}>
       <PromoLangProvider>
@@ -167,4 +177,3 @@ function LanguageFader({ children }: { children: ReactNode }) {
     </div>
   );
 }
-

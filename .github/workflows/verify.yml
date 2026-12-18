@@ -30,15 +30,23 @@ jobs:
           bun test verification/control-plane/perplexity-research.test.ts
           node --test verification/control-plane/perplexity-research.database.test.mjs
       - name: Dishbee Buzz exact unbranded tenant and location scope
-        run: bun test verification/control-plane/dishbee-buzz-scope.test.ts verification/control-plane/dishbee-event-summary.test.ts
+        run: bun test verification/control-plane/dishbee-buzz-scope.test.ts verification/control-plane/dishbee-event-summary.test.ts verification/control-plane/dishbee-demand-baseline.test.ts
+      - name: Generic intelligence worker claim fencing and settlement receipts
+        run: node --experimental-strip-types --test verification/control-plane/intelligence-job-finish.test.ts
+      - name: Responsive workspace navigation contracts
+        run: node --experimental-strip-types --test verification/ui/workspace-navigation.test.ts
       - name: CRM routing hosted-schema inventory and drift regression
         run: node --test verification/routing/*.test.mjs
       - name: EventPlanr country and entitlement boundaries
         run: node --test verification/eventplanr/*.test.mjs
       - name: Public release smoke contract tests
         run: node --test verification/public-smoke.test.mjs
+      - name: PWA manifest and private-data-safe offline navigation
+        run: node --test verification/ui/pwa-contract.test.mjs
       - name: Provisioning worker preflight and manual-drain safety
         run: bun test verification/control-plane/provisioning-preflight.test.ts
+      - name: Tenant snapshot authority and entitlement interval guards
+        run: node --experimental-strip-types --test verification/control-plane/snapshot-authority.test.ts
       - name: Provider onboarding directory and manual-health isolation
         run: bun test verification/control-plane/connector-onboarding.test.ts
       - name: Connector Intelligence redaction and inert code generation
@@ -51,6 +59,8 @@ jobs:
         run: bun test verification/control-plane/twilio-order-intake.test.ts
       - name: Meta WhatsApp signature, bounded batch and tenant receipt isolation
         run: bun test verification/control-plane/meta-whatsapp-webhook.test.ts
+      - name: Connect sender, receipt, consent and takeover transactions
+        run: node --test verification/control-plane/connect-delivery.test.mjs adapters/connect/client.test.mjs
       - name: Sales cadence, isolation and suppression regressions
         run: |
           node verification/control-plane/sales-runtime.test.mjs
@@ -114,6 +124,12 @@ jobs:
         run: |
           python -m pip install 'pgserver==0.1.4' 'psycopg[binary]>=3.2,<4'
           python verification/business360/test_postgres.py
+      - name: CRM forecasts and scoped worklists
+        run: node --experimental-strip-types --test verification/control-plane/crm-sales-model.test.mjs verification/control-plane/crm-followups.test.mjs
+      - name: Power BI read-only pilot verification
+        run: |
+          node --test verification/powerbi.test.mjs
+          python verification/powerbi_database.py
       - name: Standalone build
         working-directory: apps/business360-standalone
         run: |

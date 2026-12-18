@@ -101,3 +101,8 @@ Treat an inventory record, passed static test or merged PR as **source evidence*
 
 ## Owner-confirmed KALËTHON source correction — 12 December 2026
 Teams & Pro is a division of kalethon.com, not a separate active SaaS. Preserve historic inventory row 93 and its old source repository as legacy source only; remove its separate candidate from the canonical source product list (87 identities after this correction). The existing Merqano / kalethon tenant template remains unchanged and not activated. Its seven storefront divisions are listed under the existing tenant's brand group. This is source inventory reconciliation only: the historical SQL migration and any deployed catalogue/entitlement records have not been mutated, deleted or reassigned. A separately authorised runtime reconciliation is required before changing any deployed record. Do not create a new Teams tenant or redirect live domains without verification.
+
+
+### 12 December 2026 — Skillfinch repository identity correction
+
+Source row 48 and Factory product key `skillfinch` previously pointed to the German legal project `dreamweaver-canvas-74`. The canonical Skillfinch README identifies `care-quest-learn` as the website and learning platform. Both mappings now point to that repository, while source row ID, deployment URL, candidate classification, audit-pending state and inactive provisioning remain unchanged. The README is identity evidence only; production deployment, runtime and ownership checks remain separate. No customer or provider data was moved. The legacy legal project must be classified separately, not provisioned as Skillfinch.

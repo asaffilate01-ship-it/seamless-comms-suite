@@ -1,6 +1,7 @@
 import {z} from "zod";
 import {createHash,timingSafeEqual} from "node:crypto";
 import {authoriseServiceScope,authoriseUnbrandedServiceScope,credentialExpiryRefused,parseServiceAuthorization,verifyServiceSecret,type ServiceCredentialRecord} from "@/modules/platform/service-identity";
+import {finishScopedIntelligenceJob} from "@/modules/intelligence/scoped-job-finish";
 import {CRICLUME_BUDGET_REQUIRED,legacyIntelligenceRunAllowed} from "@/modules/intelligence/criclume-policy";
 import {criclumeBudgetedStartSchema,criclumeBudgetedCancelSchema,sanitizeBudgetAdmissionResult,sanitizeBudgetCancelResult} from "@/modules/intelligence/criclume-budget-contract";
 
@@ -15,7 +16,7 @@ const requestSchema=z.discriminatedUnion("operation",[
   inputVersion:z.string().max(200).nullish(),context:z.record(z.string(),z.unknown()).default({}),sourceRefs:z.array(z.string().max(500)).max(200).default([])}),
  scope.extend({operation:z.literal("run.get"),runId:uuid}),
  scope.extend({operation:z.literal("job.claim"),limit:z.number().int().min(1).max(50).default(10),jobTypes:z.array(z.string().max(120)).max(50).optional()}),
- scope.extend({operation:z.literal("job.finish"),jobId:uuid,success:z.boolean(),result:z.record(z.string(),z.unknown()).default({}),
+ scope.extend({operation:z.literal("job.finish"),jobId:uuid,attempts:z.number().int().min(1).max(2147483647),success:z.boolean(),result:z.record(z.string(),z.unknown()).default({}),
   providerKey:z.string().max(120).nullish(),model:z.string().max(200).nullish(),error:z.string().max(2000).nullish(),waitingReview:z.boolean().default(false)}),
  scope.extend({operation:z.literal("agent.step"),runId:uuid,stepNo:z.number().int().min(1).max(64),stepType:z.enum(["model","tool","observation","proposal","final"]),
   toolKey:z.string().max(160).nullish(),request:z.record(z.string(),z.unknown()).default({}),response:z.record(z.string(),z.unknown()).default({}),
@@ -91,7 +92,9 @@ export async function serveIntelligenceService(httpRequest:Request){
    input.operation==="action.finish"?"intelligence.action.finish":"ai.proposals";
   // The Dishbee intelligence contract does not apply brand or location filters to runs,
   // steps, jobs or actions. Reject restricted service credentials rather than widening them.
-  const permittedScope=credential?(input.productKey==="dishbee"?authoriseUnbrandedServiceScope:authoriseServiceScope)(credential,{tenantId:input.tenantId,productKey:input.productKey,capability}):null;
+  const productWideWorker=input.operation==="job.claim"||input.operation==="job.finish";
+  const permittedScope=credential?(input.productKey==="dishbee"||productWideWorker?authoriseUnbrandedServiceScope:authoriseServiceScope)(credential,{tenantId:input.tenantId,productKey:input.productKey,capability}):null;
+  if(productWideWorker&&(!credential||!keyId||connectorId))throw new Error("Worker credential refused");
   if(["action.review","action.claim","action.finish"].includes(input.operation)){
    // This execution contract is product-wide. Restricted location/brand keys
    // cannot silently acquire broader authority through an omitted location.
@@ -197,7 +200,7 @@ export async function serveIntelligenceService(httpRequest:Request){
    if(run.error||!run.data)throw new Error("Agent run not found");
    const [steps,proposals]=await Promise.all([
     db.from("ai_agent_steps").select("step_no,step_type,tool_key,response,source_refs,status,created_at").eq("run_id",input.runId).eq("tenant_id",input.tenantId).order("step_no"),
-    db.from("ai_action_proposals").select("id,action_key,target_type,target_id,payload,rationale,status,action_request_id,reviewed_at,executed_at,execution_result,created_at").eq("run_id",input.runId).eq("tenant_id",input.tenantId).order("created_at")
+    db.from("ai_action_proposals").select("id,action_key,target_type,target_id,payload,rationale,status,action_request_id,reviewed_at,executed_at,execution_result,created_at").eq("run_id",input.runId).eq("tenant_id",input.tenantId).eq("product_key",input.productKey).order("created_at")
    ]);
    if(steps.error||proposals.error)throw new Error("Agent run details unavailable");
    if(credential)await db.from("platform_service_credentials").update({last_used_at:new Date().toISOString()}).eq("id",credential.id);
@@ -213,16 +216,15 @@ export async function serveIntelligenceService(httpRequest:Request){
    return reply({jobs:r.data??[]});
   }
   if(input.operation==="job.finish"){
-   const r=await db.rpc("finish_intelligence_job",{_job:input.jobId,_success:input.success,_result:input.result,_provider_key:input.providerKey??null,
-    _model:input.model??null,_error:input.error??null,_waiting_review:input.waitingReview});if(r.error)throw new Error(r.error.message);
-   const job=await db.from("intelligence_jobs").select("subject_type,subject_id,status").eq("id",input.jobId).eq("tenant_id",input.tenantId).maybeSingle();
-   if(job.error)throw new Error(job.error.message);
-   if(job.data?.subject_type==="ai_agent_run"){
-    await db.from("ai_agent_runs").update({status:input.success?(input.waitingReview?"waiting_review":"completed"):"failed",
-     result:input.result,provider_key:input.providerKey??null,model:input.model??null,completed_at:input.success&&!input.waitingReview?new Date().toISOString():null,
-     updated_at:new Date().toISOString()}).eq("id",job.data.subject_id).eq("tenant_id",input.tenantId);
-   }
-   return reply({ok:true});
+   if(!credential||!keyId||connectorId)throw new Error("Worker credential refused");
+   const receipt=await finishScopedIntelligenceJob(db,keyId,input);
+   if(receipt.outcome==="refused")return reply({error:"Job claim is no longer current or accessible",code:"JOB_CLAIM_REFUSED"},409);
+   if(receipt.outcome==="unavailable")return reply({error:"Job settlement not confirmed; inspect recorded status before retry",code:"JOB_SETTLEMENT_UNCONFIRMED"},503);
+   if(receipt.outcome==="reconciliation_required")return reply({
+    error:"Job settled but run projection requires reconciliation; do not replay execution",
+    code:"JOB_RUN_RECONCILIATION_REQUIRED",jobSettled:true,status:receipt.status,
+   },503);
+   return reply({ok:true,status:receipt.status});
   }
   if(input.operation==="agent.step"){
    const run=await db.from("ai_agent_runs").select("id,status,max_steps").eq("id",input.runId).eq("tenant_id",input.tenantId).eq("product_key",input.productKey).maybeSingle();
@@ -233,7 +235,7 @@ export async function serveIntelligenceService(httpRequest:Request){
     tool_key:input.toolKey??null,request:input.request,response:input.response,source_refs:input.sourceRefs,status:"complete"},{onConflict:"run_id,step_no"}).select("*").single();
    if(error)throw new Error(error.message);
    await db.from("ai_agent_runs").update({status:input.stepType==="final"?"completed":"running",current_step:input.stepNo,
-    completed_at:input.stepType==="final"?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",input.runId);
+    completed_at:input.stepType==="final"?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",input.runId).eq("tenant_id",input.tenantId).eq("product_key",input.productKey);
    return reply(step,201);
   }
   if(input.operation==="action.list"){
@@ -282,6 +284,15 @@ export async function serveIntelligenceService(httpRequest:Request){
    return reply(reviewed.data);
   }
 
+  // A proposal may be standalone, but an attached run must belong to the same tenant and product.
+  // Refuse the relationship before inserting; never trust a caller-provided run identifier.
+  if(input.runId){
+   const linked=await db.from("ai_agent_runs").select("id,tenant_id,product_key").eq("id",input.runId)
+    .eq("tenant_id",input.tenantId).eq("product_key",input.productKey).maybeSingle();
+   if(linked.error) return reply({error:"Run scope could not be verified",code:"PROPOSAL_RUN_SCOPE_UNAVAILABLE"},503);
+   if(!linked.data||linked.data.id!==input.runId||linked.data.tenant_id!==input.tenantId||linked.data.product_key!==input.productKey)
+    return reply({error:"Proposal run scope refused",code:"PROPOSAL_RUN_SCOPE_REFUSED"},403);
+  }
   const {data:proposal,error}=await db.from("ai_action_proposals").insert({tenant_id:input.tenantId,product_key:input.productKey,run_id:input.runId??null,
    action_key:input.actionKey,target_type:input.targetType,target_id:input.targetId??null,payload:input.payload,rationale:input.rationale,
    proposed_by:"ai",status:"pending"}).select("*").single();if(error)throw new Error(error.message);return reply(proposal,201);

@@ -1,3 +1,4 @@
+import { InboxAdmin } from "@/modules/connect/InboxAdmin";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -10,7 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { useTenant, canWrite } from "@/hooks/useTenant";
-import { listConversations, listMessages, sendMessage } from "@/lib/whatsapp.functions";
+import { listInboxWorkspaces } from "@/lib/tenant.functions";
+import { claimConversation, listConversations, listMessages, sendMessage } from "@/lib/whatsapp.functions";
 import { createCase } from "@/lib/app.functions";
 import { toast } from "sonner";
 import { useTx, useI18nSafe } from "@/lib/i18n";
@@ -29,6 +31,9 @@ export const Route = createFileRoute("/_authenticated/app/inbox")({
 });
 
 type Conversation = {
+  assignee: string | null;
+  sender: string | null;
+  reachable: boolean;
   id: string;
   status: string;
   last_message_at: string;
@@ -52,11 +57,49 @@ function time(iso: string) {
 }
 
 function Inbox() {
-  const { tenantId, role, loading: tenantLoading } = useTenant();
+  const initial = useTenant();
+  const list = useServerFn(listInboxWorkspaces);
+  const [workspaces, setWorkspaces] = useState<Awaited<ReturnType<typeof listInboxWorkspaces>>>([]);
+  const [chosen, choose] = useState("");
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!initial.tenantId) return;
+    let stale = false;
+    list().then(rows => {
+      if (stale) return;
+      setWorkspaces(rows);
+      if (rows.length === 1) choose(rows[0].id);
+      if (!rows.length) setFailed(true);
+    }).catch(() => { if (!stale) setFailed(true); });
+    return () => { stale = true; };
+  }, [initial.tenantId, list]);
+  const active = workspaces.find(w => w.id === chosen);
+  if (failed || initial.error) return <AppShell title="Inbox"><p role="alert">Workspace access unavailable. Sign in again or check your membership.</p></AppShell>;
+  const selector = <label className="mb-4 flex min-w-0 flex-wrap items-center gap-2 text-sm font-medium">
+    Inbox workspace
+    <select className="min-h-11 max-w-full rounded-lg border bg-background px-3" value={chosen}
+      onChange={e => choose(e.target.value)}>
+      <option value="" disabled>Select a workspace</option>
+      {workspaces.map(w => <option key={w.id} value={w.id}>{w.name} · {w.slug} · {w.role}</option>)}
+    </select>
+  </label>;
+  if (!active) return <AppShell title="Inbox">{workspaces.length ? selector : <p role="status">Loading workspaces…</p>}</AppShell>;
+  return <WorkspaceInbox key={active.id} tenantId={active.id} role={active.role} userId={active.userId} selector={selector} />;
+}
+
+function WorkspaceInbox({ tenantId, role, userId, selector }: {
+  tenantId: string; role: string; userId: string; selector: React.ReactNode;
+}) {
+  const supervisor = role === "owner" || role === "admin";
+  const threadPanel = useRef<HTMLDivElement>(null);
+  const claim = useServerFn(claimConversation);
+  const [revision, refresh] = useState(0);
+  const [failed, setFailed] = useState(false);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [query, setQuery] = useState("");
+  const attempt = useRef<string | null>(null);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -77,19 +120,31 @@ function Inbox() {
         if (cancelled) return;
         const list = rows as Conversation[];
         setConversations(list);
-        setActiveId((cur) => cur ?? list[0]?.id ?? null);
+        if (activeId && !list.some(c => c.id === activeId)) {
+          setMessages([]); setDraft(""); attempt.current = null;
+        }
+        setActiveId(cur => list.some(c => c.id === cur) ? cur : list[0]?.id ?? null);
       })
-      .catch((e: unknown) => toast.error(e instanceof Error ? e.message : tx("Laden fehlgeschlagen", "Failed to load")))
+      .catch(() => { if (!cancelled) setFailed(true); })
       .finally(() => !cancelled && setLoading(false));
     return () => {
       cancelled = true;
     };
-  }, [tenantId, fetchConvos]);
+  }, [tenantId, fetchConvos, revision, activeId]);
 
   useEffect(() => {
     if (!activeId) return;
-    fetchMsgs({ data: { conversationId: activeId } }).then((m) => setMessages(m as Message[]));
+    let stale = false;
+    fetchMsgs({ data: { conversationId: activeId } }).then((m) => {
+      if (!stale) setMessages(m as Message[]);
+    }).catch(() => { if (!stale) toast.error("Message history unavailable"); });
+    return () => { stale = true; };
   }, [activeId, fetchMsgs]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => refresh(n => n + 1), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   // Realtime inbound/outbound updates
   useEffect(() => {
@@ -98,17 +153,17 @@ function Inbox() {
       .channel(`inbox-${tenantId}`)
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "messages", filter: `tenant_id=eq.${tenantId}` },
+        { event: "*", schema: "public", table: "messages", filter: `tenant_id=eq.${tenantId}` },
         (payload) => {
           const m = payload.new as Message & { conversation_id: string };
-          if (m.conversation_id === activeId) setMessages((prev) => [...prev, m]);
-          setConversations((prev) =>
-            [...prev]
-              .map((c) => (c.id === m.conversation_id ? { ...c, last_message_at: m.created_at } : c))
-              .sort((a, b) => +new Date(b.last_message_at) - +new Date(a.last_message_at)),
-          );
+          if (payload.eventType === "DELETE") return;
+          if (m.conversation_id === activeId) setMessages((prev) =>
+            prev.some(item => item.id === m.id) ? prev.map(item => item.id === m.id ? m : item) : [...prev, m]);
+          if (payload.eventType === "INSERT") refresh(n => n + 1);
         },
       )
+      .on("postgres_changes", { event: "*", schema: "public", table: "conversations", filter: `tenant_id=eq.${tenantId}` },
+        () => refresh(n => n + 1))
       .subscribe();
     return () => {
       void supabase.removeChannel(ch);
@@ -123,18 +178,29 @@ function Inbox() {
     const q = query.trim().toLowerCase();
     if (!q) return conversations;
     return conversations.filter((c) =>
-      `${c.contact?.display_name ?? ""} ${c.contact?.wa_id ?? ""}`.toLowerCase().includes(q),
+      `${c.contact?.display_name ?? ""} ${c.contact?.wa_id ?? ""} ${c.sender ?? ""}`.toLowerCase().includes(q),
     );
   }, [conversations, query]);
 
   const selected = conversations.find((c) => c.id === activeId) ?? null;
-  const writable = canWrite(role);
+  const writable = canWrite(role) && selected?.reachable && selected.status === "open" &&
+    (!selected.assignee || selected.assignee === userId);
+  async function changeOwner() {
+    if (!selected) return;
+    try {
+      await claim({ data: { tenantId, conversationId: selected.id, release: selected.assignee === userId } });
+      refresh(n => n + 1);
+    } catch { toast.error("Assignment changed or access unavailable"); refresh(n => n + 1); }
+  }
 
   async function handleSend() {
-    if (!tenantId || !activeId || !draft.trim()) return;
+    if (!writable || !tenantId || !activeId || !draft.trim()) return;
+    if (sending) return;
+    attempt.current ??= crypto.randomUUID();
     setSending(true);
     try {
-      await sendFn({ data: { tenantId, conversationId: activeId, text: draft.trim() } });
+      await sendFn({ data: { tenantId, conversationId: activeId, text: draft.trim(), attempt: attempt.current } });
+      attempt.current = null;
       setDraft("");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : tx("Senden fehlgeschlagen", "Sending failed"));
@@ -160,7 +226,7 @@ function Inbox() {
     }
   }
 
-  const busy = tenantLoading || loading;
+  const busy = loading;
 
   return (
     <AppShell
@@ -175,7 +241,9 @@ function Inbox() {
         ) : null
       }
     >
-      {busy ? (
+      {selector}
+      {supervisor && <InboxAdmin tenantId={tenantId} />}
+      {failed ? <div role="alert">Inbox unavailable. <Button variant="outline" onClick={() => { setFailed(false); refresh(n => n + 1); }}>Retry</Button></div> : busy ? (
         <div className="grid gap-4 lg:grid-cols-[340px_1fr_320px]">
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-[60vh] w-full rounded-xl" />
@@ -192,8 +260,8 @@ function Inbox() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid h-[calc(100vh-16rem)] gap-4 lg:grid-cols-[340px_1fr_320px]">
-          <Card className="flex flex-col overflow-hidden">
+        <div className="grid gap-4 xl:h-[calc(100dvh-19rem)] xl:min-h-[32rem] lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)_16rem]">
+          <Card className="flex max-h-[34dvh] flex-col overflow-hidden lg:max-h-[70dvh]">
             <div className="border-b border-border p-3">
               <Input
                 value={query}
@@ -209,7 +277,15 @@ function Inbox() {
                 return (
                   <button
                     key={c.id}
-                    onClick={() => setActiveId(c.id)}
+                    disabled={sending}
+                    onClick={() => {
+                      if (window.matchMedia("(max-width: 1023px)").matches) {
+                        threadPanel.current?.focus({preventScroll:true});
+                        threadPanel.current?.scrollIntoView({block:"center"});
+                      }
+                      if (c.id === activeId) return;
+                      setMessages([]); setDraft(""); attempt.current = null; setActiveId(c.id);
+                    }}
                     className={cn(
                       "flex w-full gap-3 border-b border-border px-3 py-3 text-left transition-colors",
                       active ? "bg-primary-soft/50" : "hover:bg-surface-2",
@@ -228,7 +304,7 @@ function Inbox() {
                         </span>
                       </div>
                       <div className="mt-0.5 truncate font-mono text-xs text-muted-foreground">
-                        +{c.contact?.wa_id}
+                        +{c.contact?.wa_id} · {c.sender ?? "Sender unavailable"}
                       </div>
                     </div>
                   </button>
@@ -237,7 +313,7 @@ function Inbox() {
             </div>
           </Card>
 
-          <Card className="flex flex-col overflow-hidden">
+          <Card ref={threadPanel} tabIndex={-1} aria-label="Selected conversation" className="flex h-[65dvh] min-h-[25rem] min-w-0 flex-col overflow-hidden xl:h-full">
             <div className="flex items-center justify-between border-b border-border px-4 py-3">
               <div>
                 <div className="text-sm font-semibold">
@@ -248,9 +324,14 @@ function Inbox() {
               {selected && <StatusBadge status={selected.status} />}
             </div>
 
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-4 py-2 text-xs">
+              <span className="min-w-0 break-words">{selected?.sender ?? "Original sender unavailable"} · {selected?.assignee ? selected.assignee === userId ? "Assigned to you" : "With another agent" : "Unassigned"}</span>
+              {canWrite(role) && selected?.status === "open" && (supervisor || !selected.assignee || selected.assignee === userId) &&
+                <Button size="sm" variant="outline" onClick={changeOwner}>{selected.assignee === userId ? "Release" : "Take over"}</Button>}
+            </div>
             <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto bg-surface-2/40 p-4">
               {messages.length === 0 && (
-                <p className="py-10 text-center text-sm text-muted-foreground">Keine Nachrichten.</p>
+                <p className="py-10 text-center text-sm text-muted-foreground">{tx("Keine Nachrichten.", "No messages yet.")}</p>
               )}
               {messages.map((m) => (
                 <div key={m.id} className={cn("flex", m.direction === "inbound" ? "justify-start" : "justify-end")}>
@@ -281,11 +362,11 @@ function Inbox() {
               <div className="rounded-lg border border-border">
                 <textarea
                   value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
+                  onChange={(e) => { attempt.current = null; setDraft(e.target.value); }}
                   onKeyDown={(e) => {
                     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") void handleSend();
                   }}
-                  disabled={!writable}
+                  disabled={!writable || sending}
                   placeholder={writable ? tx("Antwort schreiben… (Cmd+↵ senden)", "Write a reply… (Cmd+↵ to send)") : tx("Nur Leserechte", "Read-only access")}
                   className="w-full resize-none rounded-t-lg bg-transparent px-3 py-2 text-sm outline-none disabled:opacity-60"
                   rows={2}

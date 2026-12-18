@@ -64,15 +64,15 @@ test("route verifies all channel bindings before any message write and scopes re
   const write = route.indexOf('for (const entry of body.entry ?? [])');
   assert.ok(verify > 0 && write > verify, "preflight must precede every message mutation");
   assert.match(route, /verifyMetaWhatsAppSignature\(raw, signatureHeader, channel\.app_secret\)/);
-  assert.match(route, /\.eq\("tenant_id", tenantId\)\s*\.eq\("direction", "outbound"\)/);
-  assert.match(route, /\.eq\("wa_message_id", msg\.id\)/);
-  assert.match(route, /if \(existing\) continue/);
-  // Same contact may reach several tenant-bound WhatsApp numbers; those must
-  // remain distinct conversations and cannot route through the wrong sender.
-  assert.match(route, /\.eq\("contact_id", contact\.id\)\s*\.eq\("channel_id", channel\.id\)/);
+  assert.match(route, /rpc\("connect_receive",/);
+  assert.match(route, /rpc\("connect_receipt",/);
+  assert.match(route, /p_tenant: tenantId, p_channel: channel.id, p_provider: st.id/);
+  assert.match(route, /p_channel: channel.id, p_tenant: tenantId, p_provider: msg.id/);
+  assert.match(route, /Inbound storage unavailable/);
 });
 
 test("a deleted channel does not silently reroute an existing conversation through the primary number", async () => {
   const source = await readFile(new URL("../../src/lib/whatsapp.functions.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(source.slice(source.indexOf("export const sendMessage")), /is_primary/);
   assert.match(source, /if \(!exact\) throw new Error\("Conversation's original WhatsApp number is no longer available"\)/);
 });

@@ -6,6 +6,20 @@ export type ConnectProductManifest = {
 };
 
 export const CONNECT_PRODUCT_MANIFESTS: ConnectProductManifest[] = [
+  { product: "dulcis", name: "Dulcis", tools: [], events: ["cake.enquiry", "quote.ready", "order.confirmed", "collection.ready"] },
+  { product: "kindelo", name: "Kindelo", tools: [], events: ["portal.notice_ready", "appointment.reminder"] },
+  // Event declarations only. Each deployment requires a separately authorised binding.
+  { product: "eventplanr", name: "EventPlanr", tools: [], events: [
+    "booking.requested", "booking.confirmed", "booking.cancelled", "booking.hold_expiring",
+    "supplier.replied", "payment.confirmed", "payment.refunded",
+  ] },
+  { product: "unipathways", name: "UniPathway", tools: [], events: [
+    "admission.received", "trial.confirmed", "trial.reminder", "class.rescheduled", "tutor.application_received",
+  ] },
+  { product: "skillfinch", name: "SkillFinch", tools: [], events: ["enrolment.confirmed", "course.reminder", "support.updated"] },
+  { product: "motoresq", name: "MotoResQ", tools: [], events: ["recovery.accepted", "driver.assigned", "driver.arrived", "recovery.completed"] },
+  { product: "xpertjobs", name: "XpertJobs", tools: [], events: ["application.received", "interview.scheduled", "application.updated"] },
+  { product: "epos", name: "Café 1 EPOS", tools: [], events: ["order.confirmed", "order.ready", "catering.enquiry"] },
   {
     product: "lessonahead",
     name: "LessonAhead",
