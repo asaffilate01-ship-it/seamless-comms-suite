@@ -1,3 +1,4 @@
+import {WorkspaceSetup} from "@/modules/control-plane/WorkspaceSetup";
 import {ConnectUsage} from "@/modules/connect/ConnectUsage";
 import {connectManifest} from "@/modules/connect/product-manifests";
 import {createFileRoute} from '@tanstack/react-router';
@@ -47,6 +48,7 @@ function Integrations(){
   (p.name+' '+p.product+' '+p.profile).toLowerCase().includes(term));
  const clearFilters=()=>{setSearch('');setSourceStatus('all');};
  return <AppShell title="Product connections" subtitle="Manage source-specific access, configuration and readiness across your SaaS portfolio.">
+  {tenantId && canInspect && <WorkspaceSetup key={tenantId} tenantId={tenantId}/>}
   {tenantId && canInspect && connections.isSuccess && <ConnectUsage tenantId={tenantId}/>}
   <section className="mb-8 overflow-hidden rounded-2xl border bg-card shadow-sm" aria-labelledby="workspace-connections-heading">
    <div className="flex flex-wrap items-start justify-between gap-3 border-b p-4 sm:p-6">
