@@ -591,11 +591,11 @@
         63
       ],
       "repositories": [
-        "https://github.com/asaffilate01-ship-it/kinderstars-childcare-saas.git",
+        "https://github.com/asaffilate01-ship-it/kindelo-uk.git",
         "https://github.com/asaffilate01-ship-it/kinderstars.git"
       ],
       "editions": [
-        "KINDELO UK (KINDERSTARS LEGACY)",
+        "KINDELO UK",
         "KINDELO GERMANY (KINDERSTARS LEGACY)"
       ],
       "lifecycle": "candidate",
