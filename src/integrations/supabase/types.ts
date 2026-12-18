@@ -282,6 +282,151 @@ export type Database = {
           },
         ]
       }
+      bi_powerbi_connections: {
+        Row: {
+          config_revision: string
+          expires_at: string | null
+          generation: string
+          tenant_id: string
+          token_encrypted: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          config_revision: string
+          expires_at?: string | null
+          generation: string
+          tenant_id: string
+          token_encrypted?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          config_revision?: string
+          expires_at?: string | null
+          generation?: string
+          tenant_id?: string
+          token_encrypted?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bi_powerbi_connections_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bi_powerbi_oauth_states: {
+        Row: {
+          config_revision: string
+          created_at: string
+          expires_at: string
+          generation: string
+          run_id: string
+          state_hash: string
+          tenant_id: string
+          user_id: string
+          verifier_encrypted: string
+        }
+        ComputedFields: never
+        Insert: {
+          config_revision: string
+          created_at?: string
+          expires_at: string
+          generation: string
+          run_id: string
+          state_hash: string
+          tenant_id: string
+          user_id: string
+          verifier_encrypted: string
+        }
+        Update: {
+          config_revision?: string
+          created_at?: string
+          expires_at?: string
+          generation?: string
+          run_id?: string
+          state_hash?: string
+          tenant_id?: string
+          user_id?: string
+          verifier_encrypted?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bi_powerbi_oauth_run_fk"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "bi_powerbi_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bi_powerbi_oauth_states_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bi_powerbi_runs: {
+        Row: {
+          action: string
+          completed_at: string | null
+          created_at: string
+          error_code: string | null
+          id: string
+          model_key: string | null
+          provider_request_id: string | null
+          query_hash: string | null
+          request_hash: string | null
+          status: string
+          tenant_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          completed_at?: string | null
+          created_at?: string
+          error_code?: string | null
+          id?: string
+          model_key?: string | null
+          provider_request_id?: string | null
+          query_hash?: string | null
+          request_hash?: string | null
+          status?: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          completed_at?: string | null
+          created_at?: string
+          error_code?: string | null
+          id?: string
+          model_key?: string | null
+          provider_request_id?: string | null
+          query_hash?: string | null
+          request_hash?: string | null
+          status?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bi_powerbi_runs_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       blueprint_products: {
         Row: {
           blueprint_key: string
@@ -404,6 +549,313 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      communication_events: {
+        Row: {
+          attempts: number
+          created_at: string
+          direction: string
+          event_type: string
+          external_tenant_id: string
+          id: string
+          last_error: string | null
+          message: Json | null
+          metadata: NonNullable<Json>
+          product_key: string
+          recipient: Json | null
+          scope_id: string
+          source_event_id: string
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          direction: string
+          event_type: string
+          external_tenant_id: string
+          id?: string
+          last_error?: string | null
+          message?: Json | null
+          metadata?: NonNullable<Json>
+          product_key: string
+          recipient?: Json | null
+          scope_id: string
+          source_event_id: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          direction?: string
+          event_type?: string
+          external_tenant_id?: string
+          id?: string
+          last_error?: string | null
+          message?: Json | null
+          metadata?: NonNullable<Json>
+          product_key?: string
+          recipient?: Json | null
+          scope_id?: string
+          source_event_id?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "communication_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      connect_claims: {
+        Row: {
+          consumer: string
+          event_id: string
+          expires_at: string
+          token: string
+        }
+        ComputedFields: never
+        Insert: {
+          consumer: string
+          event_id: string
+          expires_at: string
+          token?: string
+        }
+        Update: {
+          consumer?: string
+          event_id?: string
+          expires_at?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "connect_claims_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: true
+            referencedRelation: "communication_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      connect_daily_usage: {
+        Row: {
+          attempts: number
+          external_tenant_id: string
+          product_key: string
+          tenant_id: string
+          usage_day: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts: number
+          external_tenant_id: string
+          product_key: string
+          tenant_id: string
+          usage_day: string
+        }
+        Update: {
+          attempts?: number
+          external_tenant_id?: string
+          product_key?: string
+          tenant_id?: string
+          usage_day?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "connect_daily_usage_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      connect_permissions: {
+        Row: {
+          channel_id: string
+          command_at: string | null
+          contact_id: string
+          last_inbound: string
+          stopped: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          channel_id: string
+          command_at?: string | null
+          contact_id: string
+          last_inbound: string
+          stopped?: boolean
+        }
+        Update: {
+          channel_id?: string
+          command_at?: string | null
+          contact_id?: string
+          last_inbound?: string
+          stopped?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "connect_permissions_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_channel_status"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "connect_permissions_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "connect_permissions_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      connect_receipts: {
+        Row: {
+          channel_id: string
+          delivery: string
+          provider_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel_id: string
+          delivery: string
+          provider_id: string
+          updated_at?: string
+        }
+        Update: {
+          channel_id?: string
+          delivery?: string
+          provider_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "connect_receipts_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_channel_status"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "connect_receipts_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_channels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      connect_staff_access: {
+        Row: {
+          channel_id: string
+          tenant_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel_id: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          channel_id?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "connect_staff_access_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_channel_status"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "connect_staff_access_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "connect_staff_access_tenant_id_user_id_fkey"
+            columns: ["tenant_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_members"
+            referencedColumns: ["tenant_id", "user_id"]
+          },
+        ]
+      }
+      connect_template_grants: {
+        Row: {
+          channel_id: string
+          contact_id: string
+          evidence_ref: string
+          expires_at: string
+          language: string
+          purpose: string
+          template_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel_id: string
+          contact_id: string
+          evidence_ref: string
+          expires_at: string
+          language: string
+          purpose: string
+          template_name: string
+        }
+        Update: {
+          channel_id?: string
+          contact_id?: string
+          evidence_ref?: string
+          expires_at?: string
+          language?: string
+          purpose?: string
+          template_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "connect_template_grants_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_channel_status"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "connect_template_grants_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "whatsapp_channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "connect_template_grants_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
             referencedColumns: ["id"]
           },
         ]
@@ -2711,9 +3163,126 @@ export type Database = {
           },
         ]
       }
+      masked_voice_call_receipts: {
+        Row: {
+          first_seen_at: string
+          id: string
+          provider_account_sid: string
+          provider_call_sid: string
+          session_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          first_seen_at?: string
+          id?: string
+          provider_account_sid: string
+          provider_call_sid: string
+          session_id: string
+          tenant_id: string
+        }
+        Update: {
+          first_seen_at?: string
+          id?: string
+          provider_account_sid?: string
+          provider_call_sid?: string
+          session_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "masked_voice_call_receipts_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "masked_voice_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "masked_voice_call_receipts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      masked_voice_sessions: {
+        Row: {
+          channel_id: string
+          consent_attested_at: string
+          created_at: string
+          created_by: string | null
+          expires_at: string
+          id: string
+          mask_number: string
+          participant_a: string
+          participant_b: string
+          product_key: string
+          provider_account_sid: string
+          status: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel_id: string
+          consent_attested_at?: string
+          created_at?: string
+          created_by?: string | null
+          expires_at: string
+          id?: string
+          mask_number: string
+          participant_a: string
+          participant_b: string
+          product_key: string
+          provider_account_sid: string
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          channel_id?: string
+          consent_attested_at?: string
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          id?: string
+          mask_number?: string
+          participant_a?: string
+          participant_b?: string
+          product_key?: string
+          provider_account_sid?: string
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "masked_voice_sessions_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "order_intake_channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "masked_voice_sessions_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "masked_voice_sessions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           body: string | null
+          connect_attempt: string | null
+          connect_event_id: string | null
+          connect_sender: string | null
           conversation_id: string
           created_at: string
           direction: string
@@ -2728,6 +3297,9 @@ export type Database = {
         ComputedFields: never
         Insert: {
           body?: string | null
+          connect_attempt?: string | null
+          connect_event_id?: string | null
+          connect_sender?: string | null
           conversation_id: string
           created_at?: string
           direction: string
@@ -2741,6 +3313,9 @@ export type Database = {
         }
         Update: {
           body?: string | null
+          connect_attempt?: string | null
+          connect_event_id?: string | null
+          connect_sender?: string | null
           conversation_id?: string
           created_at?: string
           direction?: string
@@ -2753,6 +3328,13 @@ export type Database = {
           wa_message_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "messages_connect_event_id_fkey"
+            columns: ["connect_event_id"]
+            isOneToOne: false
+            referencedRelation: "communication_events"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "messages_conversation_id_fkey"
             columns: ["conversation_id"]
@@ -2888,6 +3470,374 @@ export type Database = {
           },
           {
             foreignKeyName: "notification_preferences_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_intake_channels: {
+        Row: {
+          address: string
+          ai_reception_enabled: boolean
+          brand_id: string | null
+          channel: string
+          created_at: string
+          enabled: boolean
+          greeting: string | null
+          human_handoff_enabled: boolean
+          id: string
+          location_id: string | null
+          metadata: NonNullable<Json>
+          product_key: string
+          provider: string
+          routing: NonNullable<Json>
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          ai_reception_enabled?: boolean
+          brand_id?: string | null
+          channel: string
+          created_at?: string
+          enabled?: boolean
+          greeting?: string | null
+          human_handoff_enabled?: boolean
+          id?: string
+          location_id?: string | null
+          metadata?: NonNullable<Json>
+          product_key: string
+          provider?: string
+          routing?: NonNullable<Json>
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string
+          ai_reception_enabled?: boolean
+          brand_id?: string | null
+          channel?: string
+          created_at?: string
+          enabled?: boolean
+          greeting?: string | null
+          human_handoff_enabled?: boolean
+          id?: string
+          location_id?: string | null
+          metadata?: NonNullable<Json>
+          product_key?: string
+          provider?: string
+          routing?: NonNullable<Json>
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_intake_channels_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_brands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_intake_channels_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_intake_channels_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "order_intake_channels_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_intake_events: {
+        Row: {
+          created_at: string
+          detail: NonNullable<Json>
+          event_type: string
+          id: number
+          session_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          detail?: NonNullable<Json>
+          event_type: string
+          id?: never
+          session_id: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          detail?: NonNullable<Json>
+          event_type?: string
+          id?: never
+          session_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_intake_events_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "order_intake_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_intake_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_intake_sessions: {
+        Row: {
+          brand_id: string | null
+          channel: string
+          channel_id: string | null
+          claimed_at: string | null
+          claimed_by_key_id: string | null
+          contact_id: string | null
+          conversation_id: string | null
+          created_at: string
+          created_by: string | null
+          currency: string
+          customer_name: string | null
+          customer_phone: string | null
+          expires_at: string
+          id: string
+          idempotency_key: string
+          location_id: string | null
+          metadata: NonNullable<Json>
+          order_draft: NonNullable<Json>
+          product_key: string
+          provider: string
+          provider_session_id: string | null
+          reception_session_id: string | null
+          status: string
+          submitted_at: string | null
+          target_order_id: string | null
+          tenant_id: string
+          total_minor: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          brand_id?: string | null
+          channel: string
+          channel_id?: string | null
+          claimed_at?: string | null
+          claimed_by_key_id?: string | null
+          contact_id?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          customer_name?: string | null
+          customer_phone?: string | null
+          expires_at?: string
+          id?: string
+          idempotency_key: string
+          location_id?: string | null
+          metadata?: NonNullable<Json>
+          order_draft?: NonNullable<Json>
+          product_key: string
+          provider?: string
+          provider_session_id?: string | null
+          reception_session_id?: string | null
+          status?: string
+          submitted_at?: string | null
+          target_order_id?: string | null
+          tenant_id: string
+          total_minor?: number | null
+          updated_at?: string
+        }
+        Update: {
+          brand_id?: string | null
+          channel?: string
+          channel_id?: string | null
+          claimed_at?: string | null
+          claimed_by_key_id?: string | null
+          contact_id?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          customer_name?: string | null
+          customer_phone?: string | null
+          expires_at?: string
+          id?: string
+          idempotency_key?: string
+          location_id?: string | null
+          metadata?: NonNullable<Json>
+          order_draft?: NonNullable<Json>
+          product_key?: string
+          provider?: string
+          provider_session_id?: string | null
+          reception_session_id?: string | null
+          status?: string
+          submitted_at?: string | null
+          target_order_id?: string | null
+          tenant_id?: string
+          total_minor?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_intake_sessions_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_brands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_intake_sessions_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "order_intake_channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_intake_sessions_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_intake_sessions_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_intake_sessions_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_intake_sessions_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "order_intake_sessions_reception_session_id_fkey"
+            columns: ["reception_session_id"]
+            isOneToOne: false
+            referencedRelation: "reception_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_intake_sessions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_payment_requests: {
+        Row: {
+          amount_minor: number
+          created_at: string
+          currency: string
+          expires_at: string | null
+          id: string
+          idempotency_key: string
+          metadata: NonNullable<Json>
+          paid_at: string | null
+          payment_url: string | null
+          product_key: string
+          provider_key: string | null
+          provider_reference: string | null
+          session_id: string
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_minor: number
+          created_at?: string
+          currency?: string
+          expires_at?: string | null
+          id?: string
+          idempotency_key: string
+          metadata?: NonNullable<Json>
+          paid_at?: string | null
+          payment_url?: string | null
+          product_key: string
+          provider_key?: string | null
+          provider_reference?: string | null
+          session_id: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          amount_minor?: number
+          created_at?: string
+          currency?: string
+          expires_at?: string | null
+          id?: string
+          idempotency_key?: string
+          metadata?: NonNullable<Json>
+          paid_at?: string | null
+          payment_url?: string | null
+          product_key?: string
+          provider_key?: string | null
+          provider_reference?: string | null
+          session_id?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_payment_requests_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "order_payment_requests_provider_key_fkey"
+            columns: ["provider_key"]
+            isOneToOne: false
+            referencedRelation: "provider_catalogue"
+            referencedColumns: ["provider_key"]
+          },
+          {
+            foreignKeyName: "order_payment_requests_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "order_intake_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_payment_requests_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -3684,6 +4634,129 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "provisioning_jobs_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reception_sessions: {
+        Row: {
+          brand_id: string | null
+          channel: string
+          channel_id: string | null
+          completed_at: string | null
+          contact_id: string | null
+          conversation_id: string | null
+          customer_phone: string | null
+          id: string
+          intent: string | null
+          location_id: string | null
+          metadata: NonNullable<Json>
+          mode: string
+          product_key: string
+          provider: string
+          provider_session_id: string | null
+          started_at: string
+          status: string
+          summary: string | null
+          tenant_id: string
+          transcript: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          brand_id?: string | null
+          channel: string
+          channel_id?: string | null
+          completed_at?: string | null
+          contact_id?: string | null
+          conversation_id?: string | null
+          customer_phone?: string | null
+          id?: string
+          intent?: string | null
+          location_id?: string | null
+          metadata?: NonNullable<Json>
+          mode?: string
+          product_key: string
+          provider: string
+          provider_session_id?: string | null
+          started_at?: string
+          status?: string
+          summary?: string | null
+          tenant_id: string
+          transcript?: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          brand_id?: string | null
+          channel?: string
+          channel_id?: string | null
+          completed_at?: string | null
+          contact_id?: string | null
+          conversation_id?: string | null
+          customer_phone?: string | null
+          id?: string
+          intent?: string | null
+          location_id?: string | null
+          metadata?: NonNullable<Json>
+          mode?: string
+          product_key?: string
+          provider?: string
+          provider_session_id?: string | null
+          started_at?: string
+          status?: string
+          summary?: string | null
+          tenant_id?: string
+          transcript?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reception_sessions_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_brands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reception_sessions_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "order_intake_channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reception_sessions_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reception_sessions_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reception_sessions_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reception_sessions_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "reception_sessions_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -4667,6 +5740,49 @@ export type Database = {
           },
         ]
       }
+      twilio_reception_message_receipts: {
+        Row: {
+          id: string
+          provider_account_sid: string
+          provider_message_sid: string
+          received_at: string
+          session_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          provider_account_sid: string
+          provider_message_sid: string
+          received_at?: string
+          session_id: string
+          tenant_id: string
+        }
+        Update: {
+          id?: string
+          provider_account_sid?: string
+          provider_message_sid?: string
+          received_at?: string
+          session_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "twilio_reception_message_receipts_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "reception_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "twilio_reception_message_receipts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       usage_events: {
         Row: {
           created_at: string
@@ -4735,11 +5851,21 @@ export type Database = {
       whatsapp_channels: {
         Row: {
           access_token: string
+          ai_enabled: boolean
           app_secret: string | null
           created_at: string
           display_phone: string | null
+          external_tenant_id: string | null
+          human_handoff_enabled: boolean
           id: string
+          inbound_enabled: boolean
+          is_primary: boolean
+          label: string | null
+          outbound_enabled: boolean
           phone_number_id: string
+          product_key: string
+          scope_id: string | null
+          scope_kind: string
           status: string
           tenant_id: string
           updated_at: string
@@ -4749,11 +5875,21 @@ export type Database = {
         ComputedFields: never
         Insert: {
           access_token: string
+          ai_enabled?: boolean
           app_secret?: string | null
           created_at?: string
           display_phone?: string | null
+          external_tenant_id?: string | null
+          human_handoff_enabled?: boolean
           id?: string
+          inbound_enabled?: boolean
+          is_primary?: boolean
+          label?: string | null
+          outbound_enabled?: boolean
           phone_number_id: string
+          product_key?: string
+          scope_id?: string | null
+          scope_kind?: string
           status?: string
           tenant_id: string
           updated_at?: string
@@ -4762,11 +5898,21 @@ export type Database = {
         }
         Update: {
           access_token?: string
+          ai_enabled?: boolean
           app_secret?: string | null
           created_at?: string
           display_phone?: string | null
+          external_tenant_id?: string | null
+          human_handoff_enabled?: boolean
           id?: string
+          inbound_enabled?: boolean
+          is_primary?: boolean
+          label?: string | null
+          outbound_enabled?: boolean
           phone_number_id?: string
+          product_key?: string
+          scope_id?: string | null
+          scope_kind?: string
           status?: string
           tenant_id?: string
           updated_at?: string
@@ -4787,23 +5933,53 @@ export type Database = {
     Views: {
       whatsapp_channel_status: {
         Row: {
+          ai_enabled: boolean | null
           display_phone: string | null
+          external_tenant_id: string | null
+          human_handoff_enabled: boolean | null
           id: string | null
+          inbound_enabled: boolean | null
+          is_primary: boolean | null
+          label: string | null
+          outbound_enabled: boolean | null
+          product_key: string | null
+          scope_id: string | null
+          scope_kind: string | null
           status: string | null
           tenant_id: string | null
           updated_at: string | null
         }
         ComputedFields: never
         Insert: {
+          ai_enabled?: boolean | null
           display_phone?: string | null
+          external_tenant_id?: string | null
+          human_handoff_enabled?: boolean | null
           id?: string | null
+          inbound_enabled?: boolean | null
+          is_primary?: boolean | null
+          label?: string | null
+          outbound_enabled?: boolean | null
+          product_key?: string | null
+          scope_id?: string | null
+          scope_kind?: string | null
           status?: string | null
           tenant_id?: string | null
           updated_at?: string | null
         }
         Update: {
+          ai_enabled?: boolean | null
           display_phone?: string | null
+          external_tenant_id?: string | null
+          human_handoff_enabled?: boolean | null
           id?: string | null
+          inbound_enabled?: boolean | null
+          is_primary?: boolean | null
+          label?: string | null
+          outbound_enabled?: boolean | null
+          product_key?: string | null
+          scope_id?: string | null
+          scope_kind?: string | null
           status?: string | null
           tenant_id?: string | null
           updated_at?: string | null
@@ -4828,7 +6004,110 @@ export type Database = {
         Args: { _event: string }
         Returns: number
       }
+      bi_powerbi_reserve_run: {
+        Args: {
+          _action: string
+          _model?: string
+          _request_hash?: string
+          _tenant: string
+          _user: string
+        }
+        Returns: string
+      }
       can_write: { Args: { _tenant: string; _user: string }; Returns: boolean }
+      connect_authorised: {
+        Args: {
+          p_capability: string
+          p_external: string
+          p_product: string
+          p_tenant: string
+        }
+        Returns: boolean
+      }
+      connect_can_read: {
+        Args: { p_actor: string; p_channel: string; p_tenant: string }
+        Returns: boolean
+      }
+      connect_claim: {
+        Args: { p_release: boolean; p_tenant: string; p_thread: string }
+        Returns: undefined
+      }
+      connect_consume: {
+        Args: {
+          p_action: string
+          p_consumer: string
+          p_event: string
+          p_external: string
+          p_product: string
+          p_scope: string
+          p_tenant: string
+          p_token: string
+        }
+        Returns: Json
+      }
+      connect_contact_visible: {
+        Args: { p_contact: string; p_tenant: string }
+        Returns: boolean
+      }
+      connect_receipt: {
+        Args: {
+          p_channel: string
+          p_message?: string
+          p_provider: string
+          p_status: string
+          p_tenant: string
+        }
+        Returns: string
+      }
+      connect_receive: {
+        Args: {
+          p_body: string
+          p_channel: string
+          p_kind: string
+          p_name: string
+          p_provider: string
+          p_sender: string
+          p_tenant: string
+          p_time: string
+        }
+        Returns: undefined
+      }
+      connect_reserve: {
+        Args: {
+          p_actor: string
+          p_attempt: string
+          p_body: string
+          p_channel: string
+          p_event: string
+          p_language: string
+          p_template: string
+          p_tenant: string
+          p_thread: string
+          p_to: string
+        }
+        Returns: string
+      }
+      connect_set_access: {
+        Args: {
+          p_actor: string
+          p_channel: string
+          p_grant: boolean
+          p_tenant: string
+        }
+        Returns: undefined
+      }
+      connect_usage: {
+        Args: { p_tenant: string }
+        Returns: {
+          activity: string
+          oldest: string
+          product: string
+          scope: string
+          source: string
+          state: string
+          units: number
+        }[]
+      }
       create_my_tenant: {
         Args: { _name: string; _slug: string }
         Returns: Json
@@ -4837,9 +6116,210 @@ export type Database = {
         Args: { _environment: string; _name: string; _tenant: string }
         Returns: string
       }
+      crm_complete_deal_followup: {
+        Args: { _expected_updated_at: string; _task: string; _tenant: string }
+        Returns: {
+          assignee_user_id: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          due_at: string | null
+          external_ref: string | null
+          id: string
+          metadata: NonNullable<Json>
+          priority: string
+          related_id: string | null
+          related_type: string | null
+          source_product_key: string | null
+          status: string
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "crm_tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      crm_convert_lead: {
+        Args: {
+          _amount?: number
+          _currency?: string
+          _expected_updated_at: string
+          _lead: string
+          _stage: string
+          _tenant: string
+        }
+        Returns: {
+          amount: number | null
+          company_id: string | null
+          created_at: string
+          currency: string | null
+          expected_close_at: string | null
+          external_ref: string | null
+          id: string
+          metadata: NonNullable<Json>
+          owner_user_id: string | null
+          person_id: string | null
+          pipeline_id: string
+          probability_percent: number | null
+          source_product_key: string | null
+          stage_id: string
+          status: string
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "crm_opportunities"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      crm_edit_deal: {
+        Args: {
+          _amount: number
+          _currency: string
+          _deal: string
+          _expected_close_at: string
+          _expected_updated_at: string
+          _tenant: string
+          _title: string
+        }
+        Returns: {
+          amount: number | null
+          company_id: string | null
+          created_at: string
+          currency: string | null
+          expected_close_at: string | null
+          external_ref: string | null
+          id: string
+          metadata: NonNullable<Json>
+          owner_user_id: string | null
+          person_id: string | null
+          pipeline_id: string
+          probability_percent: number | null
+          source_product_key: string | null
+          stage_id: string
+          status: string
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "crm_opportunities"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      crm_edit_deal_followup: {
+        Args: {
+          _due_at: string
+          _expected_updated_at: string
+          _priority: string
+          _task: string
+          _tenant: string
+          _title: string
+        }
+        Returns: {
+          assignee_user_id: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          due_at: string | null
+          external_ref: string | null
+          id: string
+          metadata: NonNullable<Json>
+          priority: string
+          related_id: string | null
+          related_type: string | null
+          source_product_key: string | null
+          status: string
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "crm_tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       crm_ensure_default_pipeline: {
         Args: { _tenant: string }
         Returns: string
+      }
+      crm_log_deal_activity: {
+        Args: {
+          _deal: string
+          _kind: string
+          _request: string
+          _summary: string
+          _tenant: string
+        }
+        Returns: {
+          activity_type: string
+          actor_user_id: string | null
+          case_id: string | null
+          company_id: string | null
+          conversation_id: string | null
+          created_at: string
+          external_ref: string | null
+          id: string
+          lead_id: string | null
+          metadata: NonNullable<Json>
+          occurred_at: string
+          opportunity_id: string | null
+          person_id: string | null
+          source_product_key: string | null
+          summary: string
+          tenant_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "crm_activities"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      crm_move_opportunity: {
+        Args: {
+          _expected_updated_at: string
+          _opportunity: string
+          _stage: string
+          _tenant: string
+        }
+        Returns: {
+          amount: number | null
+          company_id: string | null
+          created_at: string
+          currency: string | null
+          expected_close_at: string | null
+          external_ref: string | null
+          id: string
+          metadata: NonNullable<Json>
+          owner_user_id: string | null
+          person_id: string | null
+          pipeline_id: string
+          probability_percent: number | null
+          source_product_key: string | null
+          stage_id: string
+          status: string
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "crm_opportunities"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       get_control_plane_catalogue: {
         Args: Record<PropertyKey, never>
@@ -5176,6 +6656,33 @@ export type Database = {
         }
         Returns: string
       }
+      order_create_manual_session: {
+        Args: {
+          _brand: string
+          _channel: string
+          _customer_name: string
+          _customer_phone: string
+          _expires_minutes?: number
+          _idempotency: string
+          _location: string
+          _order: Json
+          _product: string
+          _tenant: string
+        }
+        Returns: string
+      }
+      order_mark_payment_requested: {
+        Args: {
+          _expires_at: string
+          _idempotency: string
+          _metadata?: Json
+          _payment_url: string
+          _provider_key: string
+          _provider_reference: string
+          _session: string
+        }
+        Returns: string
+      }
       platform_apply_blueprint: {
         Args: { _blueprint: string; _tenant: string }
         Returns: undefined
@@ -5183,6 +6690,19 @@ export type Database = {
       platform_bootstrap_dishbee_pilot: {
         Args: Record<PropertyKey, never>
         Returns: Json
+      }
+      platform_create_masked_voice_session: {
+        Args: {
+          _channel: string
+          _consent_attested?: boolean
+          _participant_a: string
+          _participant_b: string
+          _product: string
+          _provider_account_sid: string
+          _tenant: string
+          _ttl_minutes?: number
+        }
+        Returns: string
       }
       platform_create_tenant: {
         Args: {
@@ -5208,6 +6728,10 @@ export type Database = {
         Returns: string
       }
       platform_list_tenants: { Args: Record<PropertyKey, never>; Returns: Json }
+      platform_revoke_masked_voice_session: {
+        Args: { _session: string; _tenant: string }
+        Returns: boolean
+      }
       platform_set_branding: {
         Args: { _branding: Json; _tenant: string }
         Returns: undefined
@@ -5328,9 +6852,72 @@ export type Database = {
           title: string
         }[]
       }
+      server_ack_order_handoff: {
+        Args: {
+          _detail?: Json
+          _key_id: string
+          _ok: boolean
+          _session: string
+          _target_order_id: string
+        }
+        Returns: boolean
+      }
+      server_append_twilio_reception_message: {
+        Args: {
+          _account_sid: string
+          _body: string
+          _message_sid: string
+          _session: string
+        }
+        Returns: boolean
+      }
       server_block_provisioning_job: {
         Args: { _detail?: Json; _job: string; _reason: string }
         Returns: boolean
+      }
+      server_claim_order_handoff: {
+        Args: {
+          _key_id: string
+          _limit?: number
+          _product: string
+          _tenant: string
+        }
+        Returns: {
+          brand_id: string | null
+          channel: string
+          channel_id: string | null
+          claimed_at: string | null
+          claimed_by_key_id: string | null
+          contact_id: string | null
+          conversation_id: string | null
+          created_at: string
+          created_by: string | null
+          currency: string
+          customer_name: string | null
+          customer_phone: string | null
+          expires_at: string
+          id: string
+          idempotency_key: string
+          location_id: string | null
+          metadata: NonNullable<Json>
+          order_draft: NonNullable<Json>
+          product_key: string
+          provider: string
+          provider_session_id: string | null
+          reception_session_id: string | null
+          status: string
+          submitted_at: string | null
+          target_order_id: string | null
+          tenant_id: string
+          total_minor: number | null
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "order_intake_sessions"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       server_claim_provisioning_jobs: {
         Args: { _limit?: number }
@@ -5356,6 +6943,15 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      server_order_payment_status: {
+        Args: {
+          _metadata?: Json
+          _provider_key: string
+          _provider_reference: string
+          _status: string
+        }
+        Returns: string
       }
     }
     Enums: {
