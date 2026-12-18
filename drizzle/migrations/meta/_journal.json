@@ -36,6 +36,13 @@
       "when": 1797634200000,
       "tag": "0004_pilot_catalogue",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797634800000,
+      "tag": "0005_enterprise_review",
+      "breakpoints": true
     }
   ]
 }

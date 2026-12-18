@@ -159,5 +159,36 @@ await db.query("update tenant_services set status='trial',valid_from=now() where
 assert.equal(await entitled(),false);
 await db.query("update tenant_services set valid_until=now()+interval '1 day' where tenant_id=$1",[tenant]);
 assert.equal(await entitled(),true);
+const enterprise = await readFile(new URL("../drizzle/migrations/0005_enterprise_review.sql",import.meta.url),"utf8");
+const enterpriseSources = files.filter(name=>/^[0-9]{14}_(aegis|web_intelligence|finvessa)_.*\.sql$/.test(name)).sort();
+assert.equal(enterpriseSources.length,12);
+const sourceBodies = await Promise.all(enterpriseSources.map(async name => {
+ const body = (await readFile(new URL(name,migrations),'utf8')).replace(/^(BEGIN|COMMIT);$/gm,'').trim();
+ return '-- '+name+'\n'+body;
+}));
+assert.ok(enterprise.trimEnd().endsWith(sourceBodies.join('\n\n')), 'Enterprise upgrade differs from reviewed sources');
+const beforeEnterprise=await activation();
+await db.exec("begin;"+enterprise+"\nrollback;");
+for (const name of ["treasury_review_cases","web_intel_sources","aegis_operations"]) {
+ assert.equal(await scalar("select to_regclass($1)",["public."+name]),null);
+}
+await db.exec("begin;"+enterprise+"\ncommit;");
+assert.deepEqual(await activation(),beforeEnterprise);
+assert.equal(await scalar("select count(*)::int from pg_tables where schemaname='public' and tablename ~ '^(treasury_|web_intel_|aegis_)' and not rowsecurity"),0);
+assert.equal(await scalar("select status from product_catalogue where product_key='aegis-command'"),"internal");
+assert.equal(await scalar("select has_function_privilege('authenticated','public.claim_web_intel_job()','execute')"),false);
+assert.equal(await scalar("select has_function_privilege('service_role','public.claim_web_intel_job()','execute')"),true);
+assert.equal(await scalar("select count(*)::int from pg_tables where schemaname='public' and tablename ~ '^(treasury_|web_intel_|aegis_)'"),28);
+await db.exec('set role authenticated');
+await db.query("select set_config('request.jwt.claim.sub',$1,false)",[agent]);
+assert.equal(await scalar("select aegis_member_access($1,false)",[tenant]),false);
+await assert.rejects(scalar("select claim_web_intel_job()"),/permission denied/);
+const submit = id => scalar("select submit_treasury_review($1,current_date,'synthetic_demo','blocked','blocked',repeat('a',64),repeat('b',64),0,0,0,0,0)",[id]);
+await assert.rejects(submit(tenant),/Active Finvessa tenant product required/);
+await assert.rejects(submit(crypto.randomUUID()),/Tenant treasury submit permission required/);
+await db.exec("reset role");
+assert.equal(await scalar("select count(*)::int from treasury_review_cases"),0);
+assert.equal(await scalar("select count(*)::int from web_intel_jobs"),0);
+await assert.rejects(db.exec(enterprise),/Check enterprise baseline/);
 await db.close();
 console.log('Hosted baseline rehearsal passed, including rollback, preservation, RPC permissions, duplicate inbound and sender isolation.');
