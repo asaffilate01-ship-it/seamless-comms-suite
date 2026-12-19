@@ -36,3 +36,9 @@ test('intake rejects whitespace-only and oversized summaries', () => {
   assert.throws(() => normaliseTitle('x'.repeat(161)));
   assert.equal(normaliseTitle('  Repair\n appointment  '), 'Repair appointment');
 });
+
+test('72 hour queue combines search with the same time boundary as prompts',()=>{
+ const old={...row,updated_at:'2026-10-19T12:00:00Z'};
+ assert.deepEqual(selectQueue([old,row,{...old,status:'closed'},{...old,updated_at:'invalid'}],'stale','repair',now),[old]);
+ assert.deepEqual(selectQueue([old],'stale','',now-1),[]);
+});

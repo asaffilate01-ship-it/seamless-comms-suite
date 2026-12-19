@@ -16,14 +16,14 @@ export const serviceWorkspaces = createServerFn({ method: 'POST' })
 
 export const serviceQueue = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { tenantId: string }) => z.object({ tenantId: z.string().uuid() }).parse(input))
+  .inputValidator((input: { tenantId: string; page?: number }) => z.object({ tenantId: z.string().uuid(), page: z.number().int().min(0).max(100000).default(0) }).parse(input))
   .handler(async ({ context, data }) => {
     const { data: member, error: memberError } = await context.supabase.from('tenant_members')
       .select('role').eq('tenant_id', data.tenantId).eq('user_id', context.userId).maybeSingle();
     if (memberError || !member) throw new Error('Workspace access is unavailable.');
     const { data: rows, error, count } = await context.supabase.from('cases')
       .select('id, title, status, priority, assignee, created_at, updated_at', { count: 'exact' })
-      .eq('tenant_id', data.tenantId).order('updated_at', { ascending: false }).order('id').limit(200);
+      .eq('tenant_id', data.tenantId).order('updated_at', { ascending: false }).order('id').range(data.page * 200, data.page * 200 + 199);
     if (error) throw new Error('Unable to load requests. Please retry.');
     return { rows: rows ?? [], total: count ?? 0, role: member.role };
   });

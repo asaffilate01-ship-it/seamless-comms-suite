@@ -143,3 +143,22 @@ test("SQL and HTTP route restrict masked sessions and receipts to service role",
  assert.match(route,/POST: async \(\{ request \}\)/);
  assert.doesNotMatch(route,/GET:.*serveMaskedVoice/);
 });
+
+test("invalid session clocks, relay loops and invalid parties never dial",()=>{
+ const {row}=makeDb();
+ const incoming={from:a,to:number,accountSid:sid,at:now};
+ for(const patch of [{expires_at:"invalid"},{participant_b:a},{participant_b:number},{participant_b:"invalid"}]){
+   assert.equal(resolveMaskedVoiceDestination({...row,...patch},incoming),null);
+ }
+ assert.equal(resolveMaskedVoiceDestination(row,{...incoming,at:NaN}),null);
+});
+
+import {reviewReason} from "../../src/modules/connect/activity";
+test("communications review catches uncertain receipts and stalled processing at the boundary",()=>{
+ const reason=(state:string,age:number)=>reviewReason({state,oldest:new Date(now-age).toISOString()},now);
+ assert.equal(reason("accepted",900001),null);
+ assert.equal(reason("processing",899999),null);
+ assert.match(reason("processing",900000)!,/15 minutes/);
+ assert.match(reason("uncertain",0)!,/unconfirmed/);
+ assert.match(reason("processing",-1)!,/timestamp/);
+});

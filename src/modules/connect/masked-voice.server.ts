@@ -28,6 +28,10 @@ export function resolveMaskedVoiceDestination(
 ): string | null {
   if (!session || session.status !== "active" ||
       !e164.test(incoming.from) || !e164.test(incoming.to) ||
+      !Number.isFinite(incoming.at) || !Number.isFinite(Date.parse(session.expires_at)) ||
+      !e164.test(session.participant_a) || !e164.test(session.participant_b) ||
+      session.participant_a === session.participant_b ||
+      [session.participant_a, session.participant_b].includes(session.mask_number) ||
       session.mask_number !== incoming.to ||
       session.provider_account_sid !== incoming.accountSid ||
       Date.parse(session.expires_at) <= incoming.at) return null;
