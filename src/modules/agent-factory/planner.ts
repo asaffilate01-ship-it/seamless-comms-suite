@@ -47,18 +47,18 @@ export interface RouteRequest {
 }
 const severity: Record<AgentRisk,number>={standard:1,sensitive:2,regulated:3};
 const validNonNegativeInteger=(n:number)=>Number.isSafeInteger(n)&&n>=0;
-const ceilMillion=(tokens:number,price:number)=>Math.ceil((tokens*price)/1_000_000);
+const ceilMillion=(tokens:number,price:number)=>Number((BigInt(tokens)*BigInt(price)+999999n)/1000000n);
 
 /** Return nothing rather than silently estimating with imaginary or unverified rates. */
 export function routeByVerifiedCost(input:RouteRequest):ModelChoice|null{
  const w=input.workload,now=input.now??new Date();
- if(!validNonNegativeInteger(input.runBudgetMinor)||!validNonNegativeInteger(w.inputTokens)||
+ if(!Number.isFinite(input.maxAgeDays??30)||!input.region?.trim()||!validNonNegativeInteger(input.runBudgetMinor)||!validNonNegativeInteger(w.inputTokens)||
     !validNonNegativeInteger(w.cachedInputTokens)||w.cachedInputTokens>w.inputTokens||
     !validNonNegativeInteger(w.outputTokens)||!validNonNegativeInteger(w.expectedToolCostMinor))return null;
  const rates=input.tariffs.filter(t=>{
   const age=now.getTime()-Date.parse(t.verifiedAt);
-  return t.approved&&t.evaluationPassed&&t.currency===input.currency&&
-   !!t.priceVersion&&Number.isFinite(age)&&age>=0&&age<=(input.maxAgeDays??30)*86400000&&
+  return t.approved===true&&t.evaluationPassed===true&&!!t.providerKey?.trim()&&!!t.modelKey?.trim()&&t.currency===input.currency&&
+   !!t.priceVersion?.trim()&&Number.isFinite(age)&&age>=0&&age<=(input.maxAgeDays??30)*86400000&&
    severity[t.minimumRiskGrade]>=severity[input.risk]&&
    (t.supportedRegions.length===0||t.supportedRegions.includes(input.region))&&
    (input.requiredModelCapabilities??[]).every(k=>t.supportedCapabilities.includes(k))&&
@@ -73,7 +73,7 @@ export function routeByVerifiedCost(input:RouteRequest):ModelChoice|null{
     ceilMillion(w.outputTokens,t.outputPerMillionMinor)+w.expectedToolCostMinor;
   return{providerKey:t.providerKey,modelKey:t.modelKey,estimatedCostMinor:cost,currency:t.currency,
    priceVersion:t.priceVersion,verifiedAt:t.verifiedAt};
- }).filter(v=>v.estimatedCostMinor<=input.runBudgetMinor)
+ }).filter(v=>Number.isSafeInteger(v.estimatedCostMinor)&&v.estimatedCostMinor<=input.runBudgetMinor)
   .sort((a,b)=>a.estimatedCostMinor-b.estimatedCostMinor||a.providerKey.localeCompare(b.providerKey))[0]??null;
 }
 

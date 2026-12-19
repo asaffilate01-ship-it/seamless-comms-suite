@@ -11,6 +11,17 @@ def tokens(value):
     return [w for w in re.findall(r"\w+", value.casefold()) if w not in STOP]
 
 
+def unit_vector(vector):
+    if not isinstance(vector, (list, tuple)) or not vector or any(
+        type(v) not in (int, float) or not -1e150 <= v <= 1e150 for v in vector
+    ):
+        raise APIError(409, "Invalid embedding values")
+    norm = math.hypot(*vector)
+    if not norm or not math.isfinite(norm):
+        raise APIError(409, "Invalid embedding magnitude")
+    return [v / norm for v in vector]
+
+
 def rank_chunks(question, rows, provider=None):
     query = set(tokens(question))
     if not rows or not query:
@@ -34,14 +45,19 @@ def rank_chunks(question, rows, provider=None):
         return lexical, "lexical_bm25"
     if any(r["embedding_id"] != provider.embedding_id or not r["embedding"] for r in rows):
         raise APIError(409, "Re-ingest this collection with the configured embedding model before querying")
-    qvector = provider.embed([question])[0]
-    qnorm = math.sqrt(sum(n*n for n in qvector))
+    vectors = provider.embed([question])
+    if not isinstance(vectors, (list, tuple)) or len(vectors) != 1:
+        raise APIError(409, "Missing query embedding")
+    qvector = unit_vector(vectors[0])
     semantic = []
     for row in rows:
-        vector = json.loads(row["embedding"])
+        try:
+            vector = unit_vector(json.loads(row["embedding"]))
+        except (ValueError, TypeError) as exc:
+            raise APIError(409, "Invalid stored embedding") from exc
         if len(vector) != len(qvector):
             raise APIError(409, "Embedding dimensions differ; re-index with a fixed model version")
-        similarity = sum(a*b for a, b in zip(qvector, vector)) / (qnorm * math.sqrt(sum(n*n for n in vector)))
+        similarity = sum(a*b for a, b in zip(qvector, vector))
         if similarity >= .25:
             semantic.append((row["id"], similarity))
     semantic.sort(key=lambda x: (-x[1], x[0]))
@@ -98,7 +114,18 @@ def retrieve(question, rows, edges, mode, seeds, hops, top_k, provider=None, pat
     paths = (paths_override if paths_override is not None else graph_paths(question, edges, seeds, hops)) if mode != "rag" else []
     selected, selected_paths = [], []
     # Keep the supporting source of every traversed edge inside the context budget.
+    allowed = {edge["id"]: edge for edge in edges}
     for path in paths:
+        # Use the authorised snapshot for all quoted content, including native paths.
+        nodes = path["nodes"]
+        trail = [allowed.get(edge["id"]) for edge in path["edges"]]
+        if not trail or len(trail) > hops or len(nodes) != len(trail) + 1 or any(
+            not edge or edge["chunk_id"] not in by_id or
+            {nodes[i], nodes[i+1]} != {edge["source"], edge["target"]}
+            for i, edge in enumerate(trail)
+        ):
+            raise APIError(409, "Graph path does not match the evidence snapshot")
+        path = {"nodes": nodes, "edges": trail}
         needed = list(dict.fromkeys(e["chunk_id"] for e in path["edges"]))
         addition = [cid for cid in needed if cid not in selected]
         if len(selected) + len(addition) <= top_k:

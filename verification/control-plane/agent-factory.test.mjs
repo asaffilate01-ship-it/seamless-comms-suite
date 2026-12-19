@@ -149,3 +149,15 @@ test("CricLume budget admission remains service-only, region-priced and worker q
  assert.doesNotMatch(sql,/set_config\(.+request.jwt.claim.sub/);
  assert.doesNotMatch(sql,/EXECUTE format\(.+user_supplied/);
 });
+
+test("cost routing requires explicit approval, finite freshness and exact rounding",()=>{
+ for(const patch of [{approved:"false"},{evaluationPassed:1},{modelKey:" "},{providerKey:" "},{priceVersion:" "}]){
+   assert.equal(planner.routeByVerifiedCost({...request,tariffs:[{...rates[0],...patch}]}),null);
+ }
+ assert.equal(planner.routeByVerifiedCost({...request,maxAgeDays:Infinity}),null);
+ const exact={...request,tariffs:[{...rates[0],inputPerMillionMinor:1000001}],
+  workload:{inputTokens:1000000000001,cachedInputTokens:0,outputTokens:0,expectedToolCostMinor:0},
+  runBudgetMinor:1000001000001};
+ assert.equal(planner.routeByVerifiedCost(exact),null);
+ assert.equal(planner.routeByVerifiedCost({...exact,runBudgetMinor:1000001000002}).estimatedCostMinor,1000001000002);
+});
