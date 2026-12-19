@@ -22,11 +22,11 @@ const {serveIntelligenceService}=await import(compile(entry));
 const tenant='10000000-0000-4000-8000-000000000001',id='10000000-0000-4000-8000-000000000003',claimToken='10000000-0000-4000-8000-000000000004';
 const secret='a'.repeat(64),key='oqsvc_test01',credentialId='10000000-0000-4000-8000-000000000005';
 let calls=[];
-function setup({capabilities=['intelligence.action.finish','intelligence.action.claim','intelligence.action.review'],locations,connector=false,product='dishbee',budgetReply=null,cancelReply=null}={}){
+function setup({capabilities=['intelligence.action.finish','intelligence.action.claim','intelligence.action.review'],locations,connector=false,product='dishbee',budgetReply=null,cancelReply=null,tenantState="active",productState="active",binding="pilot"}={}){
  calls=[];
- const record=connector?{id:credentialId,tenant_id:tenant,product_key:product,status:'connected',capabilities,credential_hash:createHash('sha256').update('oqcp_'+secret).digest('hex')}:
+ const record=connector?{id:credentialId,tenant_id:tenant,product_key:product,status:'connected',external_tenant_id:'pilot',capabilities,credential_hash:createHash('sha256').update('oqcp_'+secret).digest('hex')}:
  {id:credentialId,key_id:key,secret_hash:createHash('sha256').update(secret).digest('hex'),status:'active',scopes:[{tenantId:tenant,productKey:product,capabilities,locationIds:locations}]};
- globalThis.__actionDB={from(){return {select(){return this;},eq(){return this;},update(){return this;},maybeSingle:async()=>({data:record,error:null})};},rpc:async(name,args)=>{calls.push({name,args});return {data:name==='has_tenant_entitlement'?true:name==='queue_criclume_budgeted_agent'?budgetReply:name==='cancel_criclume_budgeted_agent'?cancelReply:[],error:null};}};
+ globalThis.__actionDB={from(table){return {select(){return this;},eq(){return this;},update(){return this;},maybeSingle:async()=>({data:table==="tenants"?{status:tenantState}:table==="tenant_products"?{status:productState,external_tenant_id:binding}:record,error:null})};},rpc:async(name,args)=>{calls.push({name,args});return {data:name==='has_tenant_entitlement'?true:name==='queue_criclume_budgeted_agent'?budgetReply:name==='cancel_criclume_budgeted_agent'?cancelReply:[],error:null};}};
  return 'Bearer '+(connector?'oqcp_'+secret:key+'.'+secret);
 }
 const payload={tenantId:tenant,productKey:'dishbee',operation:'action.finish',actionRequestId:id,claimToken,workerKey:'worker-a',success:true,result:{ok:true}};
@@ -220,4 +220,18 @@ test('a matching run association permits the existing pending proposal insert',a
  db.from=function(table){if(table==='ai_agent_runs')return {select(){return this},eq(){return this},maybeSingle:async()=>({data:{id,tenant_id:tenant,product_key:'dishbee'},error:null})};if(table==='ai_action_proposals')return {insert(value){recorded=value;return this},select(){return this},single:async()=>({data:{id,status:'pending'},error:null})};return original.call(this,table)};
  const response=await invoke({tenantId:tenant,productKey:'dishbee',operation:'action.propose',runId:id,actionKey:'dishbee.promotion.draft',targetType:'menu',payload:{},rationale:'Review a promotion draft'},header);
  assert.equal(response.status,201);assert.equal(recorded.run_id,id);assert.equal(recorded.tenant_id,tenant);assert.equal(recorded.product_key,'dishbee');assert.equal(recorded.status,'pending');
+});
+
+test('disabled tenants, suspended products and stale external mappings stop before execution',async()=>{
+ for(const opts of [{tenantState:'disabled'},{productState:'suspended'},{productState:'provisioning'},{connector:true,binding:'replacement'}]){
+  const result=await invoke(payload,setup(opts));
+  assert.equal(result.status,403);
+  assert.equal(calls.length,0);
+ }
+});
+test('a location-only service key cannot read product-wide intelligence outside Dishbee',async()=>{
+ const result=await invoke({tenantId:tenant,productKey:'unipathway',operation:'run.get',runId:id},
+   setup({product:'unipathway',locations:[id],capabilities:['intelligence.run.read']}));
+ assert.equal(result.status,403);
+ assert.equal(calls.length,0);
 });

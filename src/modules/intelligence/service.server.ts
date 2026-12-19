@@ -1,6 +1,6 @@
 import {z} from "zod";
 import {createHash,timingSafeEqual} from "node:crypto";
-import {authoriseServiceScope,authoriseUnbrandedServiceScope,credentialExpiryRefused,parseServiceAuthorization,verifyServiceSecret,type ServiceCredentialRecord} from "@/modules/platform/service-identity";
+import {authoriseUnbrandedServiceScope,credentialExpiryRefused,parseServiceAuthorization,verifyServiceSecret,type ServiceCredentialRecord} from "@/modules/platform/service-identity";
 import {finishScopedIntelligenceJob} from "@/modules/intelligence/scoped-job-finish";
 import {CRICLUME_BUDGET_REQUIRED,legacyIntelligenceRunAllowed} from "@/modules/intelligence/criclume-policy";
 import {criclumeBudgetedStartSchema,criclumeBudgetedCancelSchema,sanitizeBudgetAdmissionResult,sanitizeBudgetCancelResult} from "@/modules/intelligence/criclume-budget-contract";
@@ -44,7 +44,7 @@ async function auth(request:Request,input:z.infer<typeof requestSchema>){
   }
   const digest=createHash("sha256").update(bearer).digest("hex");
   const {data:row,error}=await db.from("product_connections")
-   .select("id,tenant_id,product_key,status,capabilities,credential_hash,credential_expires_at")
+   .select("id,tenant_id,product_key,external_tenant_id,status,capabilities,credential_hash,credential_expires_at")
    .eq("credential_hash",digest).maybeSingle();
   if(error||!row?.credential_hash)throw new Error("Connector credential refused");
   const actual=Buffer.from(digest,"hex"),expected=Buffer.from(row.credential_hash,"hex");
@@ -62,7 +62,7 @@ async function auth(request:Request,input:z.infer<typeof requestSchema>){
     input.operation==="action.claim"?"intelligence.action.claim":
     "intelligence.action.finish";
   if(!Array.isArray(row.capabilities)||!row.capabilities.includes(capability))throw new Error("Connector capability refused");
-  return{db,connectorId:row.id,keyId:null as string|null,credential:null as ServiceCredentialRecord|null};
+  return{db,externalId:row.external_tenant_id,connectorId:row.id,keyId:null as string|null,credential:null as ServiceCredentialRecord|null};
  }
 
  const {keyId,secret}=parseServiceAuthorization(header);
@@ -70,14 +70,14 @@ async function auth(request:Request,input:z.infer<typeof requestSchema>){
  if(error||!row||!verifyServiceSecret(secret,row.secret_hash))throw new Error("Service credential refused");
  const scopes=z.array(z.object({tenantId:uuid,productKey:z.string().min(2),brandIds:z.array(uuid).optional(),locationIds:z.array(uuid).optional(),capabilities:z.array(z.string())})).parse(row.scopes);
  const credential:ServiceCredentialRecord={id:row.id,keyId:row.key_id,secretHash:row.secret_hash,status:row.status,expiresAt:row.expires_at,scopes};
- return{db,credential,keyId,connectorId:null as string|null};
+ return{db,externalId:null,credential,keyId,connectorId:null as string|null};
 }
 
 export async function serveIntelligenceService(httpRequest:Request){
  try{
   const raw=await httpRequest.text();if(raw.length>524288)return reply({error:"Payload too large"},413);
   let json:unknown;try{json=JSON.parse(raw);}catch{return reply({error:"Invalid JSON"},400);}
-  const input=requestSchema.parse(json);const {db,credential,keyId,connectorId}=await auth(httpRequest,input);
+  const input=requestSchema.parse(json);const {db,credential,keyId,connectorId,externalId}=await auth(httpRequest,input);
   const capability=input.operation==="run.cancel.budgeted"?"intelligence.run.cancel":
     input.operation==="run.start.budgeted"?"intelligence.run.budgeted":
     input.operation==="connection.verify"?"intelligence.connection.verify":
@@ -90,10 +90,10 @@ export async function serveIntelligenceService(httpRequest:Request){
    input.operation==="action.review"?"intelligence.action.review":
    input.operation==="action.claim"?"intelligence.action.claim":
    input.operation==="action.finish"?"intelligence.action.finish":"ai.proposals";
-  // The Dishbee intelligence contract does not apply brand or location filters to runs,
+  // The intelligence contract does not apply brand or location filters to runs,
   // steps, jobs or actions. Reject restricted service credentials rather than widening them.
   const productWideWorker=input.operation==="job.claim"||input.operation==="job.finish";
-  const permittedScope=credential?(input.productKey==="dishbee"||productWideWorker?authoriseUnbrandedServiceScope:authoriseServiceScope)(credential,{tenantId:input.tenantId,productKey:input.productKey,capability}):null;
+  const permittedScope=credential?authoriseUnbrandedServiceScope(credential,{tenantId:input.tenantId,productKey:input.productKey,capability}):null;
   if(productWideWorker&&(!credential||!keyId||connectorId))throw new Error("Worker credential refused");
   if(["action.review","action.claim","action.finish"].includes(input.operation)){
    // This execution contract is product-wide. Restricted location/brand keys
@@ -102,6 +102,17 @@ export async function serveIntelligenceService(httpRequest:Request){
     throw new Error("Action execution requires explicit product-wide scope");
    }
   }
+  // These operations carry no location or brand selector. Require a current
+  // workspace assignment even when an otherwise valid key remains in storage.
+  const [workspace,assignment]=await Promise.all([
+   db.from("tenants").select("status").eq("id",input.tenantId).maybeSingle(),
+   db.from("tenant_products").select("status,external_tenant_id")
+     .eq("tenant_id",input.tenantId).eq("product_key",input.productKey).maybeSingle(),
+  ]);
+  if(workspace.error||assignment.error)return reply({error:"Workspace check unavailable"},503);
+  if(workspace.data?.status!=="active"||assignment.data?.status!=="active"||
+    (connectorId&&(!externalId||externalId!==assignment.data.external_tenant_id)))
+   return reply({error:"Intelligence workspace access refused"},403);
   const executionWorker=(worker:string)=>`${connectorId?"connector:"+connectorId:"service:"+credential?.id}:${worker}`;
   const ent=await db.rpc("has_tenant_entitlement",{_tenant:input.tenantId,_service:"omniqora.intelligence-runtime"});
   if(ent.error||!ent.data)throw new Error("Omniqora intelligence entitlement required");
@@ -197,7 +208,6 @@ export async function serveIntelligenceService(httpRequest:Request){
     throw new Error(jobError.message);
    }
    if(credential)await db.from("platform_service_credentials").update({last_used_at:new Date().toISOString()}).eq("id",credential.id);
-   if(connectorId)await db.from("product_connections").update({last_verified_at:new Date().toISOString(),status:"connected",updated_at:new Date().toISOString()}).eq("id",connectorId);
    return reply({runId:run.id,jobId:job.id,status:run.status},202);
   }
   if(input.operation==="run.get"){
@@ -210,7 +220,6 @@ export async function serveIntelligenceService(httpRequest:Request){
    ]);
    if(steps.error||proposals.error)throw new Error("Agent run details unavailable");
    if(credential)await db.from("platform_service_credentials").update({last_used_at:new Date().toISOString()}).eq("id",credential.id);
-   if(connectorId)await db.from("product_connections").update({last_verified_at:new Date().toISOString(),status:"connected",updated_at:new Date().toISOString()}).eq("id",connectorId);
    return reply({run:run.data,steps:steps.data??[],proposals:proposals.data??[]});
   }
 
@@ -218,7 +227,6 @@ export async function serveIntelligenceService(httpRequest:Request){
    const r=await db.rpc("claim_intelligence_jobs_for_scope",{_tenant:input.tenantId,_product:input.productKey,_limit:input.limit,
     _job_types:input.jobTypes??null,_worker_key:keyId});if(r.error)throw new Error(r.error.message);
    if(credential)await db.from("platform_service_credentials").update({last_used_at:new Date().toISOString()}).eq("id",credential.id);
-   if(connectorId)await db.from("product_connections").update({last_verified_at:new Date().toISOString(),status:"connected",updated_at:new Date().toISOString()}).eq("id",connectorId);
    return reply({jobs:r.data??[]});
   }
   if(input.operation==="job.finish"){
@@ -264,7 +272,6 @@ export async function serveIntelligenceService(httpRequest:Request){
    });
    if(r.error)throw new Error(r.error.message);
    if(credential)await db.from("platform_service_credentials").update({last_used_at:new Date().toISOString()}).eq("id",credential.id);
-   if(connectorId)await db.from("product_connections").update({last_verified_at:new Date().toISOString(),status:"connected",updated_at:new Date().toISOString()}).eq("id",connectorId);
    return reply({actions:r.data??[]});
   }
 
@@ -277,7 +284,6 @@ export async function serveIntelligenceService(httpRequest:Request){
    });
    if(r.error)throw new Error(r.error.message);
    if(credential)await db.from("platform_service_credentials").update({last_used_at:new Date().toISOString()}).eq("id",credential.id);
-   if(connectorId)await db.from("product_connections").update({last_verified_at:new Date().toISOString(),status:"connected",updated_at:new Date().toISOString()}).eq("id",connectorId);
    return reply({ok:true});
   }
 
