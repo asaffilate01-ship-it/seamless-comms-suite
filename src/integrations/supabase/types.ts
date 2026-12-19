@@ -50,6 +50,1852 @@ export type Database = {
           },
         ]
       }
+      aegis_checkpoints: {
+        Row: {
+          created_by: string
+          id: string
+          label: string
+          site_id: string
+          status: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_by?: string
+          id?: string
+          label: string
+          site_id: string
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          created_by?: string
+          id?: string
+          label?: string
+          site_id?: string
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aegis_checkpoints_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "aegis_checkpoints_tenant_id_site_id_fkey"
+            columns: ["tenant_id", "site_id"]
+            isOneToOne: false
+            referencedRelation: "aegis_operations"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      aegis_corrective_actions: {
+        Row: {
+          assignee_id: string
+          check_index: number
+          created_by: string
+          due_on: string
+          evidence: string
+          id: string
+          priority: string
+          report_id: string
+          request_id: string
+          review_note: string
+          reviewed_by: string | null
+          revision: number
+          stage: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assignee_id: string
+          check_index: number
+          created_by?: string
+          due_on: string
+          evidence?: string
+          id?: string
+          priority: string
+          report_id: string
+          request_id: string
+          review_note?: string
+          reviewed_by?: string | null
+          revision?: number
+          stage?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          assignee_id?: string
+          check_index?: number
+          created_by?: string
+          due_on?: string
+          evidence?: string
+          id?: string
+          priority?: string
+          report_id?: string
+          request_id?: string
+          review_note?: string
+          reviewed_by?: string | null
+          revision?: number
+          stage?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aegis_corrective_actions_tenant_id_assignee_id_fkey"
+            columns: ["tenant_id", "assignee_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_members"
+            referencedColumns: ["tenant_id", "user_id"]
+          },
+          {
+            foreignKeyName: "aegis_corrective_actions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "aegis_corrective_actions_tenant_id_report_id_fkey"
+            columns: ["tenant_id", "report_id"]
+            isOneToOne: false
+            referencedRelation: "aegis_reports"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      aegis_corrective_events: {
+        Row: {
+          action_id: string
+          actor: string
+          id: string
+          recorded_at: string
+          revision: number
+          snapshot: NonNullable<Json>
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action_id: string
+          actor: string
+          id?: string
+          recorded_at?: string
+          revision: number
+          snapshot: NonNullable<Json>
+          tenant_id: string
+        }
+        Update: {
+          action_id?: string
+          actor?: string
+          id?: string
+          recorded_at?: string
+          revision?: number
+          snapshot?: NonNullable<Json>
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aegis_corrective_events_tenant_id_action_id_fkey"
+            columns: ["tenant_id", "action_id"]
+            isOneToOne: false
+            referencedRelation: "aegis_corrective_actions"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      aegis_field_events: {
+        Row: {
+          actor: string
+          checkpoint_id: string | null
+          evidence_class: string
+          id: string
+          kind: string
+          note: string
+          operation_id: string
+          recorded_at: string
+          request_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor?: string
+          checkpoint_id?: string | null
+          evidence_class?: string
+          id?: string
+          kind: string
+          note?: string
+          operation_id: string
+          recorded_at?: string
+          request_id: string
+          tenant_id: string
+        }
+        Update: {
+          actor?: string
+          checkpoint_id?: string | null
+          evidence_class?: string
+          id?: string
+          kind?: string
+          note?: string
+          operation_id?: string
+          recorded_at?: string
+          request_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aegis_field_events_tenant_id_checkpoint_id_fkey"
+            columns: ["tenant_id", "checkpoint_id"]
+            isOneToOne: false
+            referencedRelation: "aegis_checkpoints"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "aegis_field_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "aegis_field_events_tenant_id_operation_id_fkey"
+            columns: ["tenant_id", "operation_id"]
+            isOneToOne: false
+            referencedRelation: "aegis_operations"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      aegis_handover_events: {
+        Row: {
+          actor: string
+          handover_id: string
+          id: string
+          recorded_at: string
+          revision: number
+          snapshot: NonNullable<Json>
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor: string
+          handover_id: string
+          id?: string
+          recorded_at?: string
+          revision: number
+          snapshot: NonNullable<Json>
+          tenant_id: string
+        }
+        Update: {
+          actor?: string
+          handover_id?: string
+          id?: string
+          recorded_at?: string
+          revision?: number
+          snapshot?: NonNullable<Json>
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aegis_handover_events_tenant_id_handover_id_fkey"
+            columns: ["tenant_id", "handover_id"]
+            isOneToOne: false
+            referencedRelation: "aegis_handovers"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      aegis_handovers: {
+        Row: {
+          created_by: string
+          id: string
+          incoming_id: string
+          outstanding: string
+          request_id: string
+          response: string
+          revision: number
+          site_id: string
+          stage: string
+          summary: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_by?: string
+          id?: string
+          incoming_id: string
+          outstanding?: string
+          request_id: string
+          response?: string
+          revision?: number
+          site_id: string
+          stage?: string
+          summary: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_by?: string
+          id?: string
+          incoming_id?: string
+          outstanding?: string
+          request_id?: string
+          response?: string
+          revision?: number
+          site_id?: string
+          stage?: string
+          summary?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aegis_handovers_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "aegis_handovers_tenant_id_incoming_id_fkey"
+            columns: ["tenant_id", "incoming_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_members"
+            referencedColumns: ["tenant_id", "user_id"]
+          },
+          {
+            foreignKeyName: "aegis_handovers_tenant_id_site_id_fkey"
+            columns: ["tenant_id", "site_id"]
+            isOneToOne: false
+            referencedRelation: "aegis_operations"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      aegis_operation_events: {
+        Row: {
+          action: string
+          actor: string
+          created_at: string
+          id: string
+          operation_id: string
+          revision: number
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor: string
+          created_at?: string
+          id?: string
+          operation_id: string
+          revision: number
+          tenant_id: string
+        }
+        Update: {
+          action?: string
+          actor?: string
+          created_at?: string
+          id?: string
+          operation_id?: string
+          revision?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aegis_operation_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "aegis_operation_events_tenant_id_operation_id_fkey"
+            columns: ["tenant_id", "operation_id"]
+            isOneToOne: false
+            referencedRelation: "aegis_operations"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      aegis_operations: {
+        Row: {
+          area: string
+          assigned_user_id: string | null
+          created_by: string
+          details: string
+          id: string
+          kind: string
+          parent_id: string | null
+          request_id: string
+          revision: number
+          status: string
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          area: string
+          assigned_user_id?: string | null
+          created_by?: string
+          details?: string
+          id?: string
+          kind: string
+          parent_id?: string | null
+          request_id: string
+          revision?: number
+          status: string
+          tenant_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          area?: string
+          assigned_user_id?: string | null
+          created_by?: string
+          details?: string
+          id?: string
+          kind?: string
+          parent_id?: string | null
+          request_id?: string
+          revision?: number
+          status?: string
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aegis_operations_tenant_id_assigned_user_id_fkey"
+            columns: ["tenant_id", "assigned_user_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_members"
+            referencedColumns: ["tenant_id", "user_id"]
+          },
+          {
+            foreignKeyName: "aegis_operations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "aegis_operations_tenant_id_parent_id_fkey"
+            columns: ["tenant_id", "parent_id"]
+            isOneToOne: false
+            referencedRelation: "aegis_operations"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      aegis_post_order_receipts: {
+        Row: {
+          actor: string
+          id: string
+          order_id: string
+          recorded_at: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor?: string
+          id?: string
+          order_id: string
+          recorded_at?: string
+          tenant_id: string
+        }
+        Update: {
+          actor?: string
+          id?: string
+          order_id?: string
+          recorded_at?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aegis_post_order_receipts_tenant_id_order_id_fkey"
+            columns: ["tenant_id", "order_id"]
+            isOneToOne: false
+            referencedRelation: "aegis_post_orders"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "aegis_post_order_receipts_tenant_id_order_id_fkey"
+            columns: ["tenant_id", "order_id"]
+            isOneToOne: false
+            referencedRelation: "aegis_post_orders_status"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      aegis_post_orders: {
+        Row: {
+          content: string
+          created_at: string
+          created_by: string
+          id: string
+          request_id: string
+          site_id: string
+          tenant_id: string
+          title: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          request_id: string
+          site_id: string
+          tenant_id: string
+          title: string
+          version?: number
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          request_id?: string
+          site_id?: string
+          tenant_id?: string
+          title?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aegis_post_orders_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "aegis_post_orders_tenant_id_site_id_fkey"
+            columns: ["tenant_id", "site_id"]
+            isOneToOne: false
+            referencedRelation: "aegis_operations"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      aegis_report_events: {
+        Row: {
+          actor: string
+          id: string
+          recorded_at: string
+          report_id: string
+          revision: number
+          snapshot: NonNullable<Json>
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor: string
+          id?: string
+          recorded_at?: string
+          report_id: string
+          revision: number
+          snapshot: NonNullable<Json>
+          tenant_id: string
+        }
+        Update: {
+          actor?: string
+          id?: string
+          recorded_at?: string
+          report_id?: string
+          revision?: number
+          snapshot?: NonNullable<Json>
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aegis_report_events_tenant_id_report_id_fkey"
+            columns: ["tenant_id", "report_id"]
+            isOneToOne: false
+            referencedRelation: "aegis_reports"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      aegis_reports: {
+        Row: {
+          body: string
+          checks: NonNullable<Json>
+          created_by: string
+          id: string
+          kind: string
+          request_id: string
+          review_note: string
+          reviewed_by: string | null
+          revision: number
+          site_id: string
+          stage: string
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          checks?: NonNullable<Json>
+          created_by?: string
+          id?: string
+          kind: string
+          request_id: string
+          review_note?: string
+          reviewed_by?: string | null
+          revision?: number
+          site_id: string
+          stage?: string
+          tenant_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          checks?: NonNullable<Json>
+          created_by?: string
+          id?: string
+          kind?: string
+          request_id?: string
+          review_note?: string
+          reviewed_by?: string | null
+          revision?: number
+          site_id?: string
+          stage?: string
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aegis_reports_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "aegis_reports_tenant_id_site_id_fkey"
+            columns: ["tenant_id", "site_id"]
+            isOneToOne: false
+            referencedRelation: "aegis_operations"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      aegis_resource_events: {
+        Row: {
+          actor: string
+          custodian_id: string | null
+          from_stage: string | null
+          id: string
+          note: string
+          previous_custodian_id: string | null
+          recorded_at: string
+          resource_id: string
+          revision: number
+          tenant_id: string
+          to_stage: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor: string
+          custodian_id?: string | null
+          from_stage?: string | null
+          id?: string
+          note?: string
+          previous_custodian_id?: string | null
+          recorded_at?: string
+          resource_id: string
+          revision: number
+          tenant_id: string
+          to_stage: string
+        }
+        Update: {
+          actor?: string
+          custodian_id?: string | null
+          from_stage?: string | null
+          id?: string
+          note?: string
+          previous_custodian_id?: string | null
+          recorded_at?: string
+          resource_id?: string
+          revision?: number
+          tenant_id?: string
+          to_stage?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aegis_resource_events_tenant_id_resource_id_fkey"
+            columns: ["tenant_id", "resource_id"]
+            isOneToOne: false
+            referencedRelation: "aegis_resources"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      aegis_resources: {
+        Row: {
+          created_by: string
+          custodian_id: string | null
+          host_ref: string
+          id: string
+          kind: string
+          label: string
+          note: string
+          request_id: string
+          revision: number
+          site_id: string
+          stage: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_by?: string
+          custodian_id?: string | null
+          host_ref?: string
+          id?: string
+          kind: string
+          label: string
+          note?: string
+          request_id: string
+          revision?: number
+          site_id: string
+          stage: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_by?: string
+          custodian_id?: string | null
+          host_ref?: string
+          id?: string
+          kind?: string
+          label?: string
+          note?: string
+          request_id?: string
+          revision?: number
+          site_id?: string
+          stage?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aegis_resources_tenant_id_custodian_id_fkey"
+            columns: ["tenant_id", "custodian_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_members"
+            referencedColumns: ["tenant_id", "user_id"]
+          },
+          {
+            foreignKeyName: "aegis_resources_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "aegis_resources_tenant_id_site_id_fkey"
+            columns: ["tenant_id", "site_id"]
+            isOneToOne: false
+            referencedRelation: "aegis_operations"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      ai_action_proposals: {
+        Row: {
+          action_key: string
+          created_at: string
+          executed_at: string | null
+          execution_result: NonNullable<Json>
+          id: string
+          payload: NonNullable<Json>
+          product_key: string
+          proposed_by: string
+          rationale: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          run_id: string | null
+          status: string
+          target_id: string | null
+          target_type: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action_key: string
+          created_at?: string
+          executed_at?: string | null
+          execution_result?: NonNullable<Json>
+          id?: string
+          payload?: NonNullable<Json>
+          product_key: string
+          proposed_by?: string
+          rationale: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          run_id?: string | null
+          status?: string
+          target_id?: string | null
+          target_type: string
+          tenant_id: string
+        }
+        Update: {
+          action_key?: string
+          created_at?: string
+          executed_at?: string | null
+          execution_result?: NonNullable<Json>
+          id?: string
+          payload?: NonNullable<Json>
+          product_key?: string
+          proposed_by?: string
+          rationale?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          run_id?: string | null
+          status?: string
+          target_id?: string | null
+          target_type?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_action_proposals_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "ai_action_proposals_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "ai_agent_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_action_proposals_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_agent_runs: {
+        Row: {
+          ai_employee_id: string | null
+          completed_at: string | null
+          created_at: string
+          current_step: number
+          goal: string
+          id: string
+          initiated_by: string | null
+          input_version: string | null
+          max_steps: number
+          model: string | null
+          product_key: string
+          profile: string
+          provider_key: string | null
+          result: NonNullable<Json>
+          status: string
+          tenant_id: string
+          token_usage: NonNullable<Json>
+          updated_at: string
+          use_case_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          ai_employee_id?: string | null
+          completed_at?: string | null
+          created_at?: string
+          current_step?: number
+          goal: string
+          id?: string
+          initiated_by?: string | null
+          input_version?: string | null
+          max_steps?: number
+          model?: string | null
+          product_key: string
+          profile: string
+          provider_key?: string | null
+          result?: NonNullable<Json>
+          status?: string
+          tenant_id: string
+          token_usage?: NonNullable<Json>
+          updated_at?: string
+          use_case_id?: string | null
+        }
+        Update: {
+          ai_employee_id?: string | null
+          completed_at?: string | null
+          created_at?: string
+          current_step?: number
+          goal?: string
+          id?: string
+          initiated_by?: string | null
+          input_version?: string | null
+          max_steps?: number
+          model?: string | null
+          product_key?: string
+          profile?: string
+          provider_key?: string | null
+          result?: NonNullable<Json>
+          status?: string
+          tenant_id?: string
+          token_usage?: NonNullable<Json>
+          updated_at?: string
+          use_case_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_agent_runs_employee_scope_fk"
+            columns: ["ai_employee_id", "tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "ai_employees"
+            referencedColumns: ["id", "tenant_id", "product_key"]
+          },
+          {
+            foreignKeyName: "ai_agent_runs_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "ai_agent_runs_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_agent_runs_use_case_id_fkey"
+            columns: ["use_case_id"]
+            isOneToOne: false
+            referencedRelation: "ai_use_cases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_agent_steps: {
+        Row: {
+          created_at: string
+          id: string
+          request: NonNullable<Json>
+          response: NonNullable<Json>
+          run_id: string
+          source_refs: string[]
+          status: string
+          step_no: number
+          step_type: string
+          tenant_id: string
+          tool_key: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          request?: NonNullable<Json>
+          response?: NonNullable<Json>
+          run_id: string
+          source_refs?: string[]
+          status?: string
+          step_no: number
+          step_type: string
+          tenant_id: string
+          tool_key?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          request?: NonNullable<Json>
+          response?: NonNullable<Json>
+          run_id?: string
+          source_refs?: string[]
+          status?: string
+          step_no?: number
+          step_type?: string
+          tenant_id?: string
+          tool_key?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_agent_steps_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "ai_agent_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_agent_steps_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_budgeted_run_reservations: {
+        Row: {
+          actual_minor: number | null
+          created_at: string
+          currency: string
+          id: string
+          idempotency_key: string
+          model_key: string
+          period_month: string
+          product_key: string
+          provider_key: string
+          provider_receipt_ref: string | null
+          rate_version: string
+          request_hash: string
+          reserved_minor: number
+          run_id: string
+          settled_at: string | null
+          status: string
+          tenant_id: string
+          use_case_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actual_minor?: number | null
+          created_at?: string
+          currency: string
+          id?: string
+          idempotency_key: string
+          model_key: string
+          period_month: string
+          product_key: string
+          provider_key: string
+          provider_receipt_ref?: string | null
+          rate_version: string
+          request_hash: string
+          reserved_minor: number
+          run_id: string
+          settled_at?: string | null
+          status?: string
+          tenant_id: string
+          use_case_id: string
+        }
+        Update: {
+          actual_minor?: number | null
+          created_at?: string
+          currency?: string
+          id?: string
+          idempotency_key?: string
+          model_key?: string
+          period_month?: string
+          product_key?: string
+          provider_key?: string
+          provider_receipt_ref?: string | null
+          rate_version?: string
+          request_hash?: string
+          reserved_minor?: number
+          run_id?: string
+          settled_at?: string | null
+          status?: string
+          tenant_id?: string
+          use_case_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_budgeted_run_reservations_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "ai_budgeted_run_reservations_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: true
+            referencedRelation: "ai_agent_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_budgeted_run_reservations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_budgeted_run_reservations_tenant_id_product_key_period__fkey"
+            columns: ["tenant_id", "product_key", "period_month", "currency"]
+            isOneToOne: false
+            referencedRelation: "ai_spend_budgets"
+            referencedColumns: [
+              "tenant_id",
+              "product_key",
+              "period_month",
+              "currency",
+            ]
+          },
+          {
+            foreignKeyName: "ai_budgeted_run_reservations_use_case_id_fkey"
+            columns: ["use_case_id"]
+            isOneToOne: false
+            referencedRelation: "ai_use_cases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_employee_access_proposals: {
+        Row: {
+          capability_key: string
+          created_at: string
+          employee_id: string
+          id: string
+          product_key: string
+          provider_key: string
+          rationale: string
+          requested_by: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          capability_key: string
+          created_at?: string
+          employee_id: string
+          id?: string
+          product_key: string
+          provider_key: string
+          rationale: string
+          requested_by: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          capability_key?: string
+          created_at?: string
+          employee_id?: string
+          id?: string
+          product_key?: string
+          provider_key?: string
+          rationale?: string
+          requested_by?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_employee_access_proposals_employee_id_tenant_id_product_fkey"
+            columns: ["employee_id", "tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "ai_employees"
+            referencedColumns: ["id", "tenant_id", "product_key"]
+          },
+        ]
+      }
+      ai_employee_audit_events: {
+        Row: {
+          actor_id: string
+          created_at: string
+          employee_id: string
+          event_key: string
+          id: string
+          note: string | null
+          product_key: string
+          revision: number
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          created_at?: string
+          employee_id: string
+          event_key: string
+          id?: string
+          note?: string | null
+          product_key: string
+          revision?: number
+          tenant_id: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          employee_id?: string
+          event_key?: string
+          id?: string
+          note?: string | null
+          product_key?: string
+          revision?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_employee_audit_events_employee_id_tenant_id_product_key_fkey"
+            columns: ["employee_id", "tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "ai_employees"
+            referencedColumns: ["id", "tenant_id", "product_key"]
+          },
+        ]
+      }
+      ai_employee_previews: {
+        Row: {
+          created_at: string
+          created_by: string
+          employee_id: string
+          id: string
+          product_key: string
+          result: NonNullable<Json>
+          revision: number
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          employee_id: string
+          id?: string
+          product_key: string
+          result: NonNullable<Json>
+          revision: number
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          employee_id?: string
+          id?: string
+          product_key?: string
+          result?: NonNullable<Json>
+          revision?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_employee_previews_employee_id_tenant_id_product_key_fkey"
+            columns: ["employee_id", "tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "ai_employees"
+            referencedColumns: ["id", "tenant_id", "product_key"]
+          },
+        ]
+      }
+      ai_employee_revisions: {
+        Row: {
+          created_at: string
+          created_by: string
+          employee_id: string
+          product_key: string
+          profile: NonNullable<Json>
+          revision: number
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          employee_id: string
+          product_key: string
+          profile: NonNullable<Json>
+          revision: number
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          employee_id?: string
+          product_key?: string
+          profile?: NonNullable<Json>
+          revision?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_employee_revisions_employee_id_tenant_id_product_key_fkey"
+            columns: ["employee_id", "tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "ai_employees"
+            referencedColumns: ["id", "tenant_id", "product_key"]
+          },
+        ]
+      }
+      ai_employee_task_events: {
+        Row: {
+          actor_id: string
+          created_at: string
+          detail: NonNullable<Json>
+          employee_id: string
+          event_type: string
+          id: string
+          product_key: string
+          task_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          created_at?: string
+          detail?: NonNullable<Json>
+          employee_id: string
+          event_type: string
+          id?: string
+          product_key: string
+          task_id: string
+          tenant_id: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          detail?: NonNullable<Json>
+          employee_id?: string
+          event_type?: string
+          id?: string
+          product_key?: string
+          task_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_employee_task_events_employee_id_tenant_id_product_key_fkey"
+            columns: ["employee_id", "tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "ai_employees"
+            referencedColumns: ["id", "tenant_id", "product_key"]
+          },
+          {
+            foreignKeyName: "ai_employee_task_events_task_id_tenant_id_product_key_fkey"
+            columns: ["task_id", "tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "ai_employee_tasks"
+            referencedColumns: ["id", "tenant_id", "product_key"]
+          },
+        ]
+      }
+      ai_employee_tasks: {
+        Row: {
+          acceptance_criteria: string
+          created_at: string
+          created_by: string
+          employee_id: string
+          employee_revision: number
+          id: string
+          last_edited_by: string
+          objective: string
+          output_spec: string
+          product_key: string
+          proposed_trigger: NonNullable<Json>
+          request_key: string
+          requested_capabilities: string[]
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          revision: number
+          status: string
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          acceptance_criteria: string
+          created_at?: string
+          created_by: string
+          employee_id: string
+          employee_revision?: number
+          id?: string
+          last_edited_by: string
+          objective: string
+          output_spec: string
+          product_key: string
+          proposed_trigger?: NonNullable<Json>
+          request_key: string
+          requested_capabilities?: string[]
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          revision?: number
+          status?: string
+          tenant_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          acceptance_criteria?: string
+          created_at?: string
+          created_by?: string
+          employee_id?: string
+          employee_revision?: number
+          id?: string
+          last_edited_by?: string
+          objective?: string
+          output_spec?: string
+          product_key?: string
+          proposed_trigger?: NonNullable<Json>
+          request_key?: string
+          requested_capabilities?: string[]
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          revision?: number
+          status?: string
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_employee_tasks_employee_id_tenant_id_product_key_fkey"
+            columns: ["employee_id", "tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "ai_employees"
+            referencedColumns: ["id", "tenant_id", "product_key"]
+          },
+        ]
+      }
+      ai_employees: {
+        Row: {
+          blueprint_key: string
+          created_at: string
+          created_by: string
+          display_name: string
+          id: string
+          last_edited_by: string
+          product_key: string
+          profile: NonNullable<Json>
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          revision: number
+          role_title: string
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          blueprint_key: string
+          created_at?: string
+          created_by: string
+          display_name: string
+          id?: string
+          last_edited_by: string
+          product_key: string
+          profile?: NonNullable<Json>
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          revision?: number
+          role_title: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          blueprint_key?: string
+          created_at?: string
+          created_by?: string
+          display_name?: string
+          id?: string
+          last_edited_by?: string
+          product_key?: string
+          profile?: NonNullable<Json>
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          revision?: number
+          role_title?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_employees_tenant_id_product_key_fkey"
+            columns: ["tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "tenant_products"
+            referencedColumns: ["tenant_id", "product_key"]
+          },
+        ]
+      }
+      ai_reviewed_model_rates: {
+        Row: {
+          cached_input_minor_per_million: number | null
+          currency: string
+          evaluation_passed: boolean
+          evidence_url: string
+          input_minor_per_million: number
+          metadata: NonNullable<Json>
+          minimum_risk_grade: string
+          model_key: string
+          output_minor_per_million: number
+          provider_key: string
+          rate_version: string
+          status: string
+          supported_regions: string[]
+          verified_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cached_input_minor_per_million?: number | null
+          currency: string
+          evaluation_passed?: boolean
+          evidence_url: string
+          input_minor_per_million: number
+          metadata?: NonNullable<Json>
+          minimum_risk_grade: string
+          model_key: string
+          output_minor_per_million: number
+          provider_key: string
+          rate_version: string
+          status?: string
+          supported_regions?: string[]
+          verified_at: string
+        }
+        Update: {
+          cached_input_minor_per_million?: number | null
+          currency?: string
+          evaluation_passed?: boolean
+          evidence_url?: string
+          input_minor_per_million?: number
+          metadata?: NonNullable<Json>
+          minimum_risk_grade?: string
+          model_key?: string
+          output_minor_per_million?: number
+          provider_key?: string
+          rate_version?: string
+          status?: string
+          supported_regions?: string[]
+          verified_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_reviewed_model_rates_provider_key_fkey"
+            columns: ["provider_key"]
+            isOneToOne: false
+            referencedRelation: "provider_catalogue"
+            referencedColumns: ["provider_key"]
+          },
+        ]
+      }
+      ai_spend_budgets: {
+        Row: {
+          currency: string
+          limit_minor: number
+          period_month: string
+          product_key: string
+          reserved_minor: number
+          spent_minor: number
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          currency: string
+          limit_minor: number
+          period_month: string
+          product_key: string
+          reserved_minor?: number
+          spent_minor?: number
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          currency?: string
+          limit_minor?: number
+          period_month?: string
+          product_key?: string
+          reserved_minor?: number
+          spent_minor?: number
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_spend_budgets_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "ai_spend_budgets_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_use_cases: {
+        Row: {
+          allowed_tools: string[]
+          approved_at: string | null
+          approved_by: string | null
+          assessment: NonNullable<Json>
+          budget_currency: string | null
+          created_at: string
+          data_classes: string[]
+          evidence_refs: string[]
+          id: string
+          monthly_budget_minor: number | null
+          name: string
+          owner_user_id: string | null
+          product_key: string
+          provider_route: NonNullable<Json>
+          purpose: string
+          revision: number
+          risk_level: string
+          status: string
+          tenant_id: string
+          updated_at: string
+          use_case_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          allowed_tools?: string[]
+          approved_at?: string | null
+          approved_by?: string | null
+          assessment?: NonNullable<Json>
+          budget_currency?: string | null
+          created_at?: string
+          data_classes?: string[]
+          evidence_refs?: string[]
+          id?: string
+          monthly_budget_minor?: number | null
+          name: string
+          owner_user_id?: string | null
+          product_key: string
+          provider_route?: NonNullable<Json>
+          purpose: string
+          revision?: number
+          risk_level?: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          use_case_key: string
+        }
+        Update: {
+          allowed_tools?: string[]
+          approved_at?: string | null
+          approved_by?: string | null
+          assessment?: NonNullable<Json>
+          budget_currency?: string | null
+          created_at?: string
+          data_classes?: string[]
+          evidence_refs?: string[]
+          id?: string
+          monthly_budget_minor?: number | null
+          name?: string
+          owner_user_id?: string | null
+          product_key?: string
+          provider_route?: NonNullable<Json>
+          purpose?: string
+          revision?: number
+          risk_level?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          use_case_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_use_cases_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "ai_use_cases_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_workforce_shadow_events: {
+        Row: {
+          actor_id: string
+          created_at: string
+          event_key: string
+          id: string
+          note: string | null
+          product_key: string
+          revision: number
+          team_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          created_at?: string
+          event_key: string
+          id?: string
+          note?: string | null
+          product_key: string
+          revision: number
+          team_id: string
+          tenant_id: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          event_key?: string
+          id?: string
+          note?: string | null
+          product_key?: string
+          revision?: number
+          team_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_workforce_shadow_events_team_id_tenant_id_product_key_fkey"
+            columns: ["team_id", "tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "ai_workforce_shadow_teams"
+            referencedColumns: ["id", "tenant_id", "product_key"]
+          },
+        ]
+      }
+      ai_workforce_shadow_steps: {
+        Row: {
+          created_at: string
+          employee_id: string
+          execution_mode: string
+          expected_output: string
+          instructions: string
+          position: number
+          product_key: string
+          step_role: string
+          team_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          employee_id: string
+          execution_mode?: string
+          expected_output: string
+          instructions: string
+          position: number
+          product_key: string
+          step_role: string
+          team_id: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          employee_id?: string
+          execution_mode?: string
+          expected_output?: string
+          instructions?: string
+          position?: number
+          product_key?: string
+          step_role?: string
+          team_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_workforce_shadow_steps_employee_id_tenant_id_product_ke_fkey"
+            columns: ["employee_id", "tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "ai_employees"
+            referencedColumns: ["id", "tenant_id", "product_key"]
+          },
+          {
+            foreignKeyName: "ai_workforce_shadow_steps_team_id_tenant_id_product_key_fkey"
+            columns: ["team_id", "tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "ai_workforce_shadow_teams"
+            referencedColumns: ["id", "tenant_id", "product_key"]
+          },
+        ]
+      }
+      ai_workforce_shadow_teams: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          last_edited_by: string
+          mission_purpose: string
+          product_key: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          revision: number
+          status: string
+          team_name: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          last_edited_by: string
+          mission_purpose: string
+          product_key: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          revision?: number
+          status?: string
+          team_name: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          last_edited_by?: string
+          mission_purpose?: string
+          product_key?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          revision?: number
+          status?: string
+          team_name?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_workforce_shadow_teams_tenant_id_product_key_fkey"
+            columns: ["tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "tenant_products"
+            referencedColumns: ["tenant_id", "product_key"]
+          },
+        ]
+      }
       audit_log: {
         Row: {
           action: string
@@ -1975,6 +3821,62 @@ export type Database = {
           },
         ]
       }
+      customer_portal_users: {
+        Row: {
+          created_at: string
+          permissions: string[]
+          person_id: string | null
+          product_key: string
+          status: string
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          permissions?: string[]
+          person_id?: string | null
+          product_key: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          permissions?: string[]
+          person_id?: string | null
+          product_key?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_portal_users_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "crm_people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_portal_users_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "customer_portal_users_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       document_records: {
         Row: {
           created_at: string
@@ -2090,6 +3992,53 @@ export type Database = {
           },
           {
             foreignKeyName: "document_versions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      factory_reviews: {
+        Row: {
+          case_id: string
+          created_at: string
+          product_key: string
+          requested_by: string | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          case_id: string
+          created_at?: string
+          product_key: string
+          requested_by?: string | null
+          tenant_id: string
+        }
+        Update: {
+          case_id?: string
+          created_at?: string
+          product_key?: string
+          requested_by?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "factory_reviews_case_id_fkey"
+            columns: ["case_id"]
+            isOneToOne: true
+            referencedRelation: "cases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "factory_reviews_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "factory_reviews_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -2978,6 +4927,107 @@ export type Database = {
           },
         ]
       }
+      intelligence_jobs: {
+        Row: {
+          attempts: number
+          completed_at: string | null
+          created_at: string
+          id: string
+          input: NonNullable<Json>
+          job_type: string
+          last_error: string | null
+          locked_at: string | null
+          model: string | null
+          next_attempt_at: string
+          priority: string
+          product_key: string
+          provider_key: string | null
+          requirements: NonNullable<Json>
+          result: NonNullable<Json>
+          source_event_id: string | null
+          started_at: string | null
+          status: string
+          subject_id: string
+          subject_type: string
+          tenant_id: string
+          updated_at: string
+          worker_key_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          input?: NonNullable<Json>
+          job_type: string
+          last_error?: string | null
+          locked_at?: string | null
+          model?: string | null
+          next_attempt_at?: string
+          priority?: string
+          product_key: string
+          provider_key?: string | null
+          requirements?: NonNullable<Json>
+          result?: NonNullable<Json>
+          source_event_id?: string | null
+          started_at?: string | null
+          status?: string
+          subject_id: string
+          subject_type: string
+          tenant_id: string
+          updated_at?: string
+          worker_key_id?: string | null
+        }
+        Update: {
+          attempts?: number
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          input?: NonNullable<Json>
+          job_type?: string
+          last_error?: string | null
+          locked_at?: string | null
+          model?: string | null
+          next_attempt_at?: string
+          priority?: string
+          product_key?: string
+          provider_key?: string | null
+          requirements?: NonNullable<Json>
+          result?: NonNullable<Json>
+          source_event_id?: string | null
+          started_at?: string | null
+          status?: string
+          subject_id?: string
+          subject_type?: string
+          tenant_id?: string
+          updated_at?: string
+          worker_key_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "intelligence_jobs_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "intelligence_jobs_source_event_id_fkey"
+            columns: ["source_event_id"]
+            isOneToOne: false
+            referencedRelation: "platform_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "intelligence_jobs_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       journey_enrolments: {
         Row: {
           context: NonNullable<Json>
@@ -3270,6 +5320,67 @@ export type Database = {
           },
           {
             foreignKeyName: "masked_voice_sessions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mcp_setup_requests: {
+        Row: {
+          created_at: string
+          id: string
+          product_key: string
+          reason: string
+          registry_name: string
+          registry_version: string
+          requested_by: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          product_key: string
+          reason: string
+          registry_name: string
+          registry_version: string
+          requested_by: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          product_key?: string
+          reason?: string
+          registry_name?: string
+          registry_version?: string
+          requested_by?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mcp_setup_requests_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "mcp_setup_requests_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -4184,6 +6295,1646 @@ export type Database = {
         }
         Relationships: []
       }
+      practice_client_portal_access: {
+        Row: {
+          client_id: string
+          created_at: string
+          permissions: string[]
+          portal_role: string
+          product_key: string
+          status: string
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          permissions?: string[]
+          portal_role?: string
+          product_key: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          permissions?: string[]
+          portal_role?: string
+          product_key?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_client_portal_access_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "practice_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_client_portal_access_client_id_tenant_id_product__fkey"
+            columns: ["client_id", "tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "practice_clients"
+            referencedColumns: ["id", "tenant_id", "product_key"]
+          },
+          {
+            foreignKeyName: "practice_client_portal_access_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "practice_client_portal_access_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_client_portal_access_tenant_id_product_key_user_i_fkey"
+            columns: ["tenant_id", "product_key", "user_id"]
+            isOneToOne: false
+            referencedRelation: "customer_portal_users"
+            referencedColumns: ["tenant_id", "product_key", "user_id"]
+          },
+        ]
+      }
+      practice_clients: {
+        Row: {
+          client_ref: string
+          company_id: string | null
+          created_at: string
+          display_name: string
+          id: string
+          jurisdiction: string | null
+          metadata: NonNullable<Json>
+          person_id: string | null
+          product_key: string
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_ref: string
+          company_id?: string | null
+          created_at?: string
+          display_name: string
+          id?: string
+          jurisdiction?: string | null
+          metadata?: NonNullable<Json>
+          person_id?: string | null
+          product_key: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          client_ref?: string
+          company_id?: string | null
+          created_at?: string
+          display_name?: string
+          id?: string
+          jurisdiction?: string | null
+          metadata?: NonNullable<Json>
+          person_id?: string | null
+          product_key?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_clients_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "crm_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_clients_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "crm_people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_clients_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "practice_clients_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      practice_deadlines: {
+        Row: {
+          authority_ref: string | null
+          client_id: string
+          created_at: string
+          deadline_type: string
+          due_at: string
+          engagement_id: string | null
+          evidence_document_id: string | null
+          id: string
+          metadata: NonNullable<Json>
+          product_key: string
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          authority_ref?: string | null
+          client_id: string
+          created_at?: string
+          deadline_type: string
+          due_at: string
+          engagement_id?: string | null
+          evidence_document_id?: string | null
+          id?: string
+          metadata?: NonNullable<Json>
+          product_key: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          authority_ref?: string | null
+          client_id?: string
+          created_at?: string
+          deadline_type?: string
+          due_at?: string
+          engagement_id?: string | null
+          evidence_document_id?: string | null
+          id?: string
+          metadata?: NonNullable<Json>
+          product_key?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_deadlines_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "practice_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_deadlines_client_id_tenant_id_product_key_fkey"
+            columns: ["client_id", "tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "practice_clients"
+            referencedColumns: ["id", "tenant_id", "product_key"]
+          },
+          {
+            foreignKeyName: "practice_deadlines_engagement_id_fkey"
+            columns: ["engagement_id"]
+            isOneToOne: false
+            referencedRelation: "practice_engagements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_deadlines_engagement_id_tenant_id_product_key_cli_fkey"
+            columns: ["engagement_id", "tenant_id", "product_key", "client_id"]
+            isOneToOne: false
+            referencedRelation: "practice_engagements"
+            referencedColumns: ["id", "tenant_id", "product_key", "client_id"]
+          },
+          {
+            foreignKeyName: "practice_deadlines_evidence_document_id_fkey"
+            columns: ["evidence_document_id"]
+            isOneToOne: false
+            referencedRelation: "document_records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_deadlines_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "practice_deadlines_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      practice_document_requests: {
+        Row: {
+          client_id: string
+          created_at: string
+          description: string | null
+          due_at: string | null
+          engagement_id: string | null
+          id: string
+          last_reminder_at: string | null
+          metadata: NonNullable<Json>
+          product_key: string
+          reminder_count: number
+          request_key: string
+          response_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          submitted_at: string | null
+          submitted_by: string | null
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          description?: string | null
+          due_at?: string | null
+          engagement_id?: string | null
+          id?: string
+          last_reminder_at?: string | null
+          metadata?: NonNullable<Json>
+          product_key: string
+          reminder_count?: number
+          request_key: string
+          response_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_at?: string | null
+          submitted_by?: string | null
+          tenant_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          description?: string | null
+          due_at?: string | null
+          engagement_id?: string | null
+          id?: string
+          last_reminder_at?: string | null
+          metadata?: NonNullable<Json>
+          product_key?: string
+          reminder_count?: number
+          request_key?: string
+          response_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_at?: string | null
+          submitted_by?: string | null
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_document_requests_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "practice_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_document_requests_client_id_tenant_id_product_key_fkey"
+            columns: ["client_id", "tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "practice_clients"
+            referencedColumns: ["id", "tenant_id", "product_key"]
+          },
+          {
+            foreignKeyName: "practice_document_requests_engagement_id_fkey"
+            columns: ["engagement_id"]
+            isOneToOne: false
+            referencedRelation: "practice_engagements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_document_requests_engagement_id_tenant_id_product_fkey"
+            columns: ["engagement_id", "tenant_id", "product_key", "client_id"]
+            isOneToOne: false
+            referencedRelation: "practice_engagements"
+            referencedColumns: ["id", "tenant_id", "product_key", "client_id"]
+          },
+          {
+            foreignKeyName: "practice_document_requests_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "practice_document_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      practice_engagements: {
+        Row: {
+          client_id: string
+          created_at: string
+          currency: string | null
+          engagement_type: string
+          external_due_at: string | null
+          id: string
+          internal_due_at: string | null
+          metadata: NonNullable<Json>
+          owner_user_id: string | null
+          period_end: string | null
+          period_key: string | null
+          period_start: string | null
+          product_key: string
+          quoted_fee_minor: number | null
+          scope: NonNullable<Json>
+          status: string
+          template_id: string | null
+          tenant_id: string
+          updated_at: string
+          work_version: number
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          currency?: string | null
+          engagement_type: string
+          external_due_at?: string | null
+          id?: string
+          internal_due_at?: string | null
+          metadata?: NonNullable<Json>
+          owner_user_id?: string | null
+          period_end?: string | null
+          period_key?: string | null
+          period_start?: string | null
+          product_key: string
+          quoted_fee_minor?: number | null
+          scope?: NonNullable<Json>
+          status?: string
+          template_id?: string | null
+          tenant_id: string
+          updated_at?: string
+          work_version?: number
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          currency?: string | null
+          engagement_type?: string
+          external_due_at?: string | null
+          id?: string
+          internal_due_at?: string | null
+          metadata?: NonNullable<Json>
+          owner_user_id?: string | null
+          period_end?: string | null
+          period_key?: string | null
+          period_start?: string | null
+          product_key?: string
+          quoted_fee_minor?: number | null
+          scope?: NonNullable<Json>
+          status?: string
+          template_id?: string | null
+          tenant_id?: string
+          updated_at?: string
+          work_version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_engagements_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "practice_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_engagements_client_id_tenant_id_product_key_fkey"
+            columns: ["client_id", "tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "practice_clients"
+            referencedColumns: ["id", "tenant_id", "product_key"]
+          },
+          {
+            foreignKeyName: "practice_engagements_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "practice_engagements_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "practice_service_templates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_engagements_template_id_tenant_id_product_key_fkey"
+            columns: ["template_id", "tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "practice_service_templates"
+            referencedColumns: ["id", "tenant_id", "product_key"]
+          },
+          {
+            foreignKeyName: "practice_engagements_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      practice_fee_items: {
+        Row: {
+          amount_minor: number
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          currency: string
+          description: string
+          engagement_id: string
+          fee_type: string
+          id: string
+          metadata: NonNullable<Json>
+          product_key: string
+          quantity: number
+          source_ref: string | null
+          status: string
+          tenant_id: string
+          unit_minor: number
+        }
+        ComputedFields: never
+        Insert: {
+          amount_minor: number
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          currency: string
+          description: string
+          engagement_id: string
+          fee_type: string
+          id?: string
+          metadata?: NonNullable<Json>
+          product_key: string
+          quantity?: number
+          source_ref?: string | null
+          status?: string
+          tenant_id: string
+          unit_minor?: number
+        }
+        Update: {
+          amount_minor?: number
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          currency?: string
+          description?: string
+          engagement_id?: string
+          fee_type?: string
+          id?: string
+          metadata?: NonNullable<Json>
+          product_key?: string
+          quantity?: number
+          source_ref?: string | null
+          status?: string
+          tenant_id?: string
+          unit_minor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_fee_items_engagement_id_fkey"
+            columns: ["engagement_id"]
+            isOneToOne: false
+            referencedRelation: "practice_engagements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_fee_items_engagement_id_tenant_id_product_key_fkey"
+            columns: ["engagement_id", "tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "practice_engagements"
+            referencedColumns: ["id", "tenant_id", "product_key"]
+          },
+          {
+            foreignKeyName: "practice_fee_items_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "practice_fee_items_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      practice_job_phases: {
+        Row: {
+          budget_minutes: number
+          completed_at: string | null
+          completed_by: string | null
+          engagement_id: string
+          id: string
+          metadata: NonNullable<Json>
+          position: number
+          product_key: string
+          status: string
+          tenant_id: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          budget_minutes?: number
+          completed_at?: string | null
+          completed_by?: string | null
+          engagement_id: string
+          id?: string
+          metadata?: NonNullable<Json>
+          position: number
+          product_key: string
+          status?: string
+          tenant_id: string
+          title: string
+        }
+        Update: {
+          budget_minutes?: number
+          completed_at?: string | null
+          completed_by?: string | null
+          engagement_id?: string
+          id?: string
+          metadata?: NonNullable<Json>
+          position?: number
+          product_key?: string
+          status?: string
+          tenant_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_job_phases_engagement_id_fkey"
+            columns: ["engagement_id"]
+            isOneToOne: false
+            referencedRelation: "practice_engagements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_job_phases_engagement_id_tenant_id_product_key_fkey"
+            columns: ["engagement_id", "tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "practice_engagements"
+            referencedColumns: ["id", "tenant_id", "product_key"]
+          },
+          {
+            foreignKeyName: "practice_job_phases_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "practice_job_phases_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      practice_proposals: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          approved_at: string | null
+          approved_by: string | null
+          client_id: string
+          created_at: string
+          created_by: string | null
+          currency: string
+          engagement_id: string | null
+          fee_snapshot: NonNullable<Json>
+          id: string
+          issued_at: string | null
+          product_key: string
+          proposal_ref: string
+          service_snapshot: NonNullable<Json>
+          status: string
+          template_id: string | null
+          tenant_id: string
+          terms: string
+          total_minor: number
+          updated_at: string
+          valid_until: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          client_id: string
+          created_at?: string
+          created_by?: string | null
+          currency: string
+          engagement_id?: string | null
+          fee_snapshot?: NonNullable<Json>
+          id?: string
+          issued_at?: string | null
+          product_key: string
+          proposal_ref: string
+          service_snapshot: NonNullable<Json>
+          status?: string
+          template_id?: string | null
+          tenant_id: string
+          terms: string
+          total_minor: number
+          updated_at?: string
+          valid_until?: string | null
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          client_id?: string
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          engagement_id?: string | null
+          fee_snapshot?: NonNullable<Json>
+          id?: string
+          issued_at?: string | null
+          product_key?: string
+          proposal_ref?: string
+          service_snapshot?: NonNullable<Json>
+          status?: string
+          template_id?: string | null
+          tenant_id?: string
+          terms?: string
+          total_minor?: number
+          updated_at?: string
+          valid_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_proposals_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "practice_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_proposals_client_id_tenant_id_product_key_fkey"
+            columns: ["client_id", "tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "practice_clients"
+            referencedColumns: ["id", "tenant_id", "product_key"]
+          },
+          {
+            foreignKeyName: "practice_proposals_engagement_id_fkey"
+            columns: ["engagement_id"]
+            isOneToOne: false
+            referencedRelation: "practice_engagements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_proposals_engagement_id_tenant_id_product_key_cli_fkey"
+            columns: ["engagement_id", "tenant_id", "product_key", "client_id"]
+            isOneToOne: false
+            referencedRelation: "practice_engagements"
+            referencedColumns: ["id", "tenant_id", "product_key", "client_id"]
+          },
+          {
+            foreignKeyName: "practice_proposals_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "practice_proposals_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "practice_service_templates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_proposals_template_id_tenant_id_product_key_fkey"
+            columns: ["template_id", "tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "practice_service_templates"
+            referencedColumns: ["id", "tenant_id", "product_key"]
+          },
+          {
+            foreignKeyName: "practice_proposals_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      practice_recurring_work: {
+        Row: {
+          client_id: string
+          created_at: string
+          external_due_offset_days: number
+          id: string
+          internal_due_offset_days: number
+          last_generated_period_key: string | null
+          metadata: NonNullable<Json>
+          next_period_start: string
+          product_key: string
+          recurrence: string
+          status: string
+          template_id: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          external_due_offset_days?: number
+          id?: string
+          internal_due_offset_days?: number
+          last_generated_period_key?: string | null
+          metadata?: NonNullable<Json>
+          next_period_start: string
+          product_key: string
+          recurrence: string
+          status?: string
+          template_id: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          external_due_offset_days?: number
+          id?: string
+          internal_due_offset_days?: number
+          last_generated_period_key?: string | null
+          metadata?: NonNullable<Json>
+          next_period_start?: string
+          product_key?: string
+          recurrence?: string
+          status?: string
+          template_id?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_recurring_work_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "practice_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_recurring_work_client_id_tenant_id_product_key_fkey"
+            columns: ["client_id", "tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "practice_clients"
+            referencedColumns: ["id", "tenant_id", "product_key"]
+          },
+          {
+            foreignKeyName: "practice_recurring_work_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "practice_recurring_work_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "practice_service_templates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_recurring_work_template_id_tenant_id_product_key_fkey"
+            columns: ["template_id", "tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "practice_service_templates"
+            referencedColumns: ["id", "tenant_id", "product_key"]
+          },
+          {
+            foreignKeyName: "practice_recurring_work_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      practice_request_documents: {
+        Row: {
+          created_at: string
+          document_id: string
+          id: string
+          request_id: string
+          status: string
+          submitted_by: string | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          document_id: string
+          id?: string
+          request_id: string
+          status?: string
+          submitted_by?: string | null
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          document_id?: string
+          id?: string
+          request_id?: string
+          status?: string
+          submitted_by?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_request_documents_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "document_records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_request_documents_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "practice_document_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_request_documents_request_id_tenant_id_fkey"
+            columns: ["request_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "practice_document_requests"
+            referencedColumns: ["id", "tenant_id"]
+          },
+          {
+            foreignKeyName: "practice_request_documents_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      practice_service_templates: {
+        Row: {
+          base_fee_minor: number
+          created_at: string
+          created_by: string | null
+          currency: string
+          id: string
+          name: string
+          phases: NonNullable<Json>
+          product_key: string
+          recurrence: string
+          service_family: string
+          status: string
+          template_key: string
+          tenant_id: string
+          terms: string | null
+          unit_fee_minor: number
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          base_fee_minor?: number
+          created_at?: string
+          created_by?: string | null
+          currency: string
+          id?: string
+          name: string
+          phases?: NonNullable<Json>
+          product_key: string
+          recurrence?: string
+          service_family?: string
+          status?: string
+          template_key: string
+          tenant_id: string
+          terms?: string | null
+          unit_fee_minor?: number
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          base_fee_minor?: number
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          id?: string
+          name?: string
+          phases?: NonNullable<Json>
+          product_key?: string
+          recurrence?: string
+          service_family?: string
+          status?: string
+          template_key?: string
+          tenant_id?: string
+          terms?: string | null
+          unit_fee_minor?: number
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_service_templates_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "practice_service_templates_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      practice_signature_requests: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          client_id: string
+          created_at: string
+          document_id: string | null
+          evidence_document_id: string | null
+          id: string
+          metadata: NonNullable<Json>
+          product_key: string
+          proposal_id: string | null
+          provider_key: string | null
+          provider_request_ref: string | null
+          signed_at: string | null
+          signer_email: string | null
+          signer_name: string | null
+          signer_ref: string
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          client_id: string
+          created_at?: string
+          document_id?: string | null
+          evidence_document_id?: string | null
+          id?: string
+          metadata?: NonNullable<Json>
+          product_key: string
+          proposal_id?: string | null
+          provider_key?: string | null
+          provider_request_ref?: string | null
+          signed_at?: string | null
+          signer_email?: string | null
+          signer_name?: string | null
+          signer_ref: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          client_id?: string
+          created_at?: string
+          document_id?: string | null
+          evidence_document_id?: string | null
+          id?: string
+          metadata?: NonNullable<Json>
+          product_key?: string
+          proposal_id?: string | null
+          provider_key?: string | null
+          provider_request_ref?: string | null
+          signed_at?: string | null
+          signer_email?: string | null
+          signer_name?: string | null
+          signer_ref?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_signature_requests_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "practice_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_signature_requests_client_id_tenant_id_product_ke_fkey"
+            columns: ["client_id", "tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "practice_clients"
+            referencedColumns: ["id", "tenant_id", "product_key"]
+          },
+          {
+            foreignKeyName: "practice_signature_requests_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "document_records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_signature_requests_evidence_document_id_fkey"
+            columns: ["evidence_document_id"]
+            isOneToOne: false
+            referencedRelation: "document_records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_signature_requests_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "practice_signature_requests_proposal_id_fkey"
+            columns: ["proposal_id"]
+            isOneToOne: false
+            referencedRelation: "practice_proposals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_signature_requests_proposal_id_tenant_id_product__fkey"
+            columns: ["proposal_id", "tenant_id", "product_key", "client_id"]
+            isOneToOne: false
+            referencedRelation: "practice_proposals"
+            referencedColumns: ["id", "tenant_id", "product_key", "client_id"]
+          },
+          {
+            foreignKeyName: "practice_signature_requests_provider_key_fkey"
+            columns: ["provider_key"]
+            isOneToOne: false
+            referencedRelation: "provider_catalogue"
+            referencedColumns: ["provider_key"]
+          },
+          {
+            foreignKeyName: "practice_signature_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      practice_submissions: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          authority: string
+          client_id: string
+          completed_at: string | null
+          created_at: string
+          deadline_id: string | null
+          engagement_id: string | null
+          evidence_document_id: string | null
+          id: string
+          payload_ref: string | null
+          product_key: string
+          provider_key: string | null
+          provider_submission_ref: string | null
+          response: NonNullable<Json>
+          status: string
+          submission_type: string
+          submitted_at: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          authority: string
+          client_id: string
+          completed_at?: string | null
+          created_at?: string
+          deadline_id?: string | null
+          engagement_id?: string | null
+          evidence_document_id?: string | null
+          id?: string
+          payload_ref?: string | null
+          product_key: string
+          provider_key?: string | null
+          provider_submission_ref?: string | null
+          response?: NonNullable<Json>
+          status?: string
+          submission_type: string
+          submitted_at?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          authority?: string
+          client_id?: string
+          completed_at?: string | null
+          created_at?: string
+          deadline_id?: string | null
+          engagement_id?: string | null
+          evidence_document_id?: string | null
+          id?: string
+          payload_ref?: string | null
+          product_key?: string
+          provider_key?: string | null
+          provider_submission_ref?: string | null
+          response?: NonNullable<Json>
+          status?: string
+          submission_type?: string
+          submitted_at?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_submissions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "practice_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_submissions_client_id_tenant_id_product_key_fkey"
+            columns: ["client_id", "tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "practice_clients"
+            referencedColumns: ["id", "tenant_id", "product_key"]
+          },
+          {
+            foreignKeyName: "practice_submissions_deadline_id_fkey"
+            columns: ["deadline_id"]
+            isOneToOne: false
+            referencedRelation: "practice_deadlines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_submissions_deadline_id_tenant_id_product_key_cli_fkey"
+            columns: ["deadline_id", "tenant_id", "product_key", "client_id"]
+            isOneToOne: false
+            referencedRelation: "practice_deadlines"
+            referencedColumns: ["id", "tenant_id", "product_key", "client_id"]
+          },
+          {
+            foreignKeyName: "practice_submissions_engagement_id_fkey"
+            columns: ["engagement_id"]
+            isOneToOne: false
+            referencedRelation: "practice_engagements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_submissions_engagement_id_tenant_id_product_key_c_fkey"
+            columns: ["engagement_id", "tenant_id", "product_key", "client_id"]
+            isOneToOne: false
+            referencedRelation: "practice_engagements"
+            referencedColumns: ["id", "tenant_id", "product_key", "client_id"]
+          },
+          {
+            foreignKeyName: "practice_submissions_evidence_document_id_fkey"
+            columns: ["evidence_document_id"]
+            isOneToOne: false
+            referencedRelation: "document_records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_submissions_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "practice_submissions_provider_key_fkey"
+            columns: ["provider_key"]
+            isOneToOne: false
+            referencedRelation: "provider_catalogue"
+            referencedColumns: ["provider_key"]
+          },
+          {
+            foreignKeyName: "practice_submissions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      practice_time_entries: {
+        Row: {
+          billable: boolean
+          charge_rate_minor: number
+          cost_rate_minor: number
+          created_at: string
+          description: string
+          engagement_id: string
+          id: string
+          minutes: number
+          product_key: string
+          status: string
+          tenant_id: string
+          updated_at: string
+          user_id: string
+          work_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          billable?: boolean
+          charge_rate_minor?: number
+          cost_rate_minor?: number
+          created_at?: string
+          description: string
+          engagement_id: string
+          id?: string
+          minutes: number
+          product_key: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+          work_date?: string
+        }
+        Update: {
+          billable?: boolean
+          charge_rate_minor?: number
+          cost_rate_minor?: number
+          created_at?: string
+          description?: string
+          engagement_id?: string
+          id?: string
+          minutes?: number
+          product_key?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+          work_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_time_entries_engagement_id_fkey"
+            columns: ["engagement_id"]
+            isOneToOne: false
+            referencedRelation: "practice_engagements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_time_entries_engagement_id_tenant_id_product_key_fkey"
+            columns: ["engagement_id", "tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "practice_engagements"
+            referencedColumns: ["id", "tenant_id", "product_key"]
+          },
+          {
+            foreignKeyName: "practice_time_entries_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "practice_time_entries_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      practice_work_audit: {
+        Row: {
+          actor_kind: string
+          actor_user_id: string | null
+          created_at: string
+          detail: NonNullable<Json>
+          entity_id: string
+          entity_type: string
+          id: number
+          operation: string
+          product_key: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_kind?: string
+          actor_user_id?: string | null
+          created_at?: string
+          detail?: NonNullable<Json>
+          entity_id: string
+          entity_type: string
+          id?: never
+          operation: string
+          product_key: string
+          tenant_id: string
+        }
+        Update: {
+          actor_kind?: string
+          actor_user_id?: string | null
+          created_at?: string
+          detail?: NonNullable<Json>
+          entity_id?: string
+          entity_type?: string
+          id?: never
+          operation?: string
+          product_key?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_work_audit_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "practice_work_audit_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      practice_worker_receipts: {
+        Row: {
+          batch_limit: number
+          created_at: string
+          generated: number
+          product_key: string
+          reminders: number
+          request_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          batch_limit: number
+          created_at?: string
+          generated?: number
+          product_key: string
+          reminders?: number
+          request_id: string
+          tenant_id: string
+        }
+        Update: {
+          batch_limit?: number
+          created_at?: string
+          generated?: number
+          product_key?: string
+          reminders?: number
+          request_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_worker_receipts_tenant_id_product_key_fkey"
+            columns: ["tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "tenant_products"
+            referencedColumns: ["tenant_id", "product_key"]
+          },
+        ]
+      }
+      procurement_assessments: {
+        Row: {
+          buyer: string
+          country: string
+          created_at: string
+          created_by: string
+          id: string
+          legal_entity: string
+          name: string
+          pack_id: string
+          pack_version: string
+          scope: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          buyer: string
+          country: string
+          created_at?: string
+          created_by: string
+          id?: string
+          legal_entity: string
+          name: string
+          pack_id: string
+          pack_version: string
+          scope: string
+          workspace_id: string
+        }
+        Update: {
+          buyer?: string
+          country?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          legal_entity?: string
+          name?: string
+          pack_id?: string
+          pack_version?: string
+          scope?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "procurement_assessments_pack_id_fkey"
+            columns: ["pack_id"]
+            isOneToOne: false
+            referencedRelation: "procurement_packs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "procurement_assessments_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "rrci_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      procurement_audit: {
+        Row: {
+          action: string
+          actor: string
+          assessment_id: string
+          created_at: string
+          detail: NonNullable<Json>
+          id: number
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor: string
+          assessment_id: string
+          created_at?: string
+          detail: NonNullable<Json>
+          id?: never
+          workspace_id: string
+        }
+        Update: {
+          action?: string
+          actor?: string
+          assessment_id?: string
+          created_at?: string
+          detail?: NonNullable<Json>
+          id?: never
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "procurement_audit_assessment_id_workspace_id_fkey"
+            columns: ["assessment_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "procurement_assessments"
+            referencedColumns: ["id", "workspace_id"]
+          },
+        ]
+      }
+      procurement_packs: {
+        Row: {
+          caution: string
+          description: string
+          id: string
+          requirements: NonNullable<Json>
+          source_checked_on: string
+          title: string
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          caution: string
+          description: string
+          id: string
+          requirements: NonNullable<Json>
+          source_checked_on: string
+          title: string
+          version: string
+        }
+        Update: {
+          caution?: string
+          description?: string
+          id?: string
+          requirements?: NonNullable<Json>
+          source_checked_on?: string
+          title?: string
+          version?: string
+        }
+        Relationships: []
+      }
+      procurement_requirements: {
+        Row: {
+          assessment_id: string
+          due_date: string | null
+          evidence_title: string
+          evidence_url: string
+          id: string
+          issuer: string
+          notes: string
+          owner_name: string
+          reference: string
+          review_reason: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          template: NonNullable<Json>
+          valid_until: string | null
+          version: number
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          due_date?: string | null
+          evidence_title?: string
+          evidence_url?: string
+          id?: string
+          issuer?: string
+          notes?: string
+          owner_name?: string
+          reference?: string
+          review_reason?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          template: NonNullable<Json>
+          valid_until?: string | null
+          version?: number
+          workspace_id: string
+        }
+        Update: {
+          assessment_id?: string
+          due_date?: string | null
+          evidence_title?: string
+          evidence_url?: string
+          id?: string
+          issuer?: string
+          notes?: string
+          owner_name?: string
+          reference?: string
+          review_reason?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          template?: NonNullable<Json>
+          valid_until?: string | null
+          version?: number
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "procurement_requirements_assessment_id_workspace_id_fkey"
+            columns: ["assessment_id", "workspace_id"]
+            isOneToOne: false
+            referencedRelation: "procurement_assessments"
+            referencedColumns: ["id", "workspace_id"]
+          },
+        ]
+      }
       product_catalogue: {
         Row: {
           category: string
@@ -4246,6 +7997,9 @@ export type Database = {
           base_url: string | null
           capabilities: string[]
           created_at: string
+          credential_expires_at: string | null
+          credential_hash: string | null
+          credential_suffix: string | null
           external_tenant_id: string
           id: string
           last_verified_at: string | null
@@ -4260,6 +8014,9 @@ export type Database = {
           base_url?: string | null
           capabilities?: string[]
           created_at?: string
+          credential_expires_at?: string | null
+          credential_hash?: string | null
+          credential_suffix?: string | null
           external_tenant_id: string
           id?: string
           last_verified_at?: string | null
@@ -4273,6 +8030,9 @@ export type Database = {
           base_url?: string | null
           capabilities?: string[]
           created_at?: string
+          credential_expires_at?: string | null
+          credential_hash?: string | null
+          credential_suffix?: string | null
           external_tenant_id?: string
           id?: string
           last_verified_at?: string | null
@@ -4339,6 +8099,133 @@ export type Database = {
           },
         ]
       }
+      product_research_projects: {
+        Row: {
+          dossier: NonNullable<Json>
+          id: string
+          name: string
+          revision: number
+          tenant_id: string
+          updated_at: string
+          updated_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          dossier: NonNullable<Json>
+          id: string
+          name: string
+          revision: number
+          tenant_id: string
+          updated_at?: string
+          updated_by: string
+        }
+        Update: {
+          dossier?: NonNullable<Json>
+          id?: string
+          name?: string
+          revision?: number
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_research_projects_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_research_reviews: {
+        Row: {
+          decision: string
+          note: string
+          project_id: string
+          reviewed_at: string
+          reviewer_id: string
+          revision: number
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          decision: string
+          note: string
+          project_id: string
+          reviewed_at?: string
+          reviewer_id: string
+          revision: number
+          tenant_id: string
+        }
+        Update: {
+          decision?: string
+          note?: string
+          project_id?: string
+          reviewed_at?: string
+          reviewer_id?: string
+          revision?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_research_reviews_project_id_revision_fkey"
+            columns: ["project_id", "revision"]
+            isOneToOne: false
+            referencedRelation: "product_research_revisions"
+            referencedColumns: ["project_id", "revision"]
+          },
+          {
+            foreignKeyName: "product_research_reviews_project_id_tenant_id_fkey"
+            columns: ["project_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "product_research_projects"
+            referencedColumns: ["id", "tenant_id"]
+          },
+        ]
+      }
+      product_research_revisions: {
+        Row: {
+          dossier: NonNullable<Json>
+          name: string
+          project_id: string
+          request_id: string
+          revision: number
+          saved_at: string
+          saved_by: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          dossier: NonNullable<Json>
+          name: string
+          project_id: string
+          request_id: string
+          revision: number
+          saved_at?: string
+          saved_by: string
+          tenant_id: string
+        }
+        Update: {
+          dossier?: NonNullable<Json>
+          name?: string
+          project_id?: string
+          request_id?: string
+          revision?: number
+          saved_at?: string
+          saved_by?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_research_revisions_project_id_tenant_id_fkey"
+            columns: ["project_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "product_research_projects"
+            referencedColumns: ["id", "tenant_id"]
+          },
+        ]
+      }
       product_services: {
         Row: {
           default_enabled: boolean
@@ -4376,6 +8263,54 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "service_catalogue"
             referencedColumns: ["service_key"]
+          },
+        ]
+      }
+      product_workspace_types: {
+        Row: {
+          allow_multiple: boolean
+          created_at: string
+          default_services: string[]
+          description: string | null
+          metadata: NonNullable<Json>
+          name: string
+          product_key: string
+          system_workspace: boolean
+          updated_at: string
+          workspace_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          allow_multiple?: boolean
+          created_at?: string
+          default_services?: string[]
+          description?: string | null
+          metadata?: NonNullable<Json>
+          name: string
+          product_key: string
+          system_workspace?: boolean
+          updated_at?: string
+          workspace_type: string
+        }
+        Update: {
+          allow_multiple?: boolean
+          created_at?: string
+          default_services?: string[]
+          description?: string | null
+          metadata?: NonNullable<Json>
+          name?: string
+          product_key?: string
+          system_workspace?: boolean
+          updated_at?: string
+          workspace_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_workspace_types_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
           },
         ]
       }
@@ -4873,6 +8808,434 @@ export type Database = {
           },
         ]
       }
+      sales_contact_suppressions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          person_id: string
+          reason: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          person_id: string
+          reason: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          person_id?: string
+          reason?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_contact_suppressions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_contact_suppressions_tenant_id_person_id_fkey"
+            columns: ["tenant_id", "person_id"]
+            isOneToOne: true
+            referencedRelation: "crm_people"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      sales_meetings: {
+        Row: {
+          attendees: NonNullable<Json>
+          company_id: string | null
+          created_at: string
+          ends_at: string
+          id: string
+          lead_id: string | null
+          location_ref: string | null
+          meeting_type: string
+          notes: string | null
+          opportunity_id: string | null
+          owner_user_id: string | null
+          person_id: string | null
+          product_key: string | null
+          starts_at: string
+          status: string
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attendees?: NonNullable<Json>
+          company_id?: string | null
+          created_at?: string
+          ends_at: string
+          id?: string
+          lead_id?: string | null
+          location_ref?: string | null
+          meeting_type?: string
+          notes?: string | null
+          opportunity_id?: string | null
+          owner_user_id?: string | null
+          person_id?: string | null
+          product_key?: string | null
+          starts_at: string
+          status?: string
+          tenant_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          attendees?: NonNullable<Json>
+          company_id?: string | null
+          created_at?: string
+          ends_at?: string
+          id?: string
+          lead_id?: string | null
+          location_ref?: string | null
+          meeting_type?: string
+          notes?: string | null
+          opportunity_id?: string | null
+          owner_user_id?: string | null
+          person_id?: string | null
+          product_key?: string | null
+          starts_at?: string
+          status?: string
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_meetings_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "crm_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_meetings_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "crm_leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_meetings_opportunity_id_fkey"
+            columns: ["opportunity_id"]
+            isOneToOne: false
+            referencedRelation: "crm_opportunities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_meetings_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "crm_people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_meetings_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "sales_meetings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sales_prospect_lists: {
+        Row: {
+          created_at: string
+          criteria: NonNullable<Json>
+          description: string | null
+          id: string
+          name: string
+          owner_user_id: string | null
+          product_key: string | null
+          source_type: string
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          criteria?: NonNullable<Json>
+          description?: string | null
+          id?: string
+          name: string
+          owner_user_id?: string | null
+          product_key?: string | null
+          source_type?: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          criteria?: NonNullable<Json>
+          description?: string | null
+          id?: string
+          name?: string
+          owner_user_id?: string | null
+          product_key?: string | null
+          source_type?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_prospect_lists_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "sales_prospect_lists_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sales_prospect_members: {
+        Row: {
+          company_id: string | null
+          created_at: string
+          engagement_score: number | null
+          fit_score: number | null
+          id: string
+          intent_score: number | null
+          lead_id: string | null
+          list_id: string
+          next_action_at: string | null
+          person_id: string | null
+          score_reasons: NonNullable<Json>
+          status: string
+          tenant_id: string
+          total_score: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id?: string | null
+          created_at?: string
+          engagement_score?: number | null
+          fit_score?: number | null
+          id?: string
+          intent_score?: number | null
+          lead_id?: string | null
+          list_id: string
+          next_action_at?: string | null
+          person_id?: string | null
+          score_reasons?: NonNullable<Json>
+          status?: string
+          tenant_id: string
+          total_score?: number | null
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string | null
+          created_at?: string
+          engagement_score?: number | null
+          fit_score?: number | null
+          id?: string
+          intent_score?: number | null
+          lead_id?: string | null
+          list_id?: string
+          next_action_at?: string | null
+          person_id?: string | null
+          score_reasons?: NonNullable<Json>
+          status?: string
+          tenant_id?: string
+          total_score?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_prospect_members_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "crm_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_prospect_members_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "crm_leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_prospect_members_list_id_fkey"
+            columns: ["list_id"]
+            isOneToOne: false
+            referencedRelation: "sales_prospect_lists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_prospect_members_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "crm_people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_prospect_members_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sales_runtime_events: {
+        Row: {
+          actor_user_id: string | null
+          created_at: string
+          event_type: string
+          id: string
+          note: string
+          person_id: string
+          source_key: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_user_id?: string | null
+          created_at?: string
+          event_type: string
+          id?: string
+          note?: string
+          person_id: string
+          source_key: string
+          tenant_id: string
+        }
+        Update: {
+          actor_user_id?: string | null
+          created_at?: string
+          event_type?: string
+          id?: string
+          note?: string
+          person_id?: string
+          source_key?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_runtime_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_runtime_events_tenant_id_person_id_fkey"
+            columns: ["tenant_id", "person_id"]
+            isOneToOne: false
+            referencedRelation: "crm_people"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
+      sales_sequence_actions: {
+        Row: {
+          body: string
+          completed_at: string | null
+          completion_note: string | null
+          created_at: string
+          created_by: string | null
+          enrolment_id: string
+          id: string
+          kind: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          step_index: number
+          subject: string | null
+          task_id: string | null
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          completed_at?: string | null
+          completion_note?: string | null
+          created_at?: string
+          created_by?: string | null
+          enrolment_id: string
+          id?: string
+          kind: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status: string
+          step_index: number
+          subject?: string | null
+          task_id?: string | null
+          tenant_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          completed_at?: string | null
+          completion_note?: string | null
+          created_at?: string
+          created_by?: string | null
+          enrolment_id?: string
+          id?: string
+          kind?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          step_index?: number
+          subject?: string | null
+          task_id?: string | null
+          tenant_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_sequence_actions_tenant_id_enrolment_id_fkey"
+            columns: ["tenant_id", "enrolment_id"]
+            isOneToOne: false
+            referencedRelation: "sales_sequence_enrolments"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "sales_sequence_actions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_sequence_actions_tenant_id_task_id_fkey"
+            columns: ["tenant_id", "task_id"]
+            isOneToOne: false
+            referencedRelation: "crm_tasks"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       sales_sequence_enrolments: {
         Row: {
           created_at: string
@@ -4881,9 +9244,13 @@ export type Database = {
           lead_id: string | null
           metadata: NonNullable<Json>
           next_action_at: string | null
+          owner_user_id: string | null
           person_id: string | null
+          runtime_version: number
           sequence_id: string
           status: string
+          steps_snapshot: Json | null
+          stop_reason: string | null
           tenant_id: string
           updated_at: string
         }
@@ -4895,9 +9262,13 @@ export type Database = {
           lead_id?: string | null
           metadata?: NonNullable<Json>
           next_action_at?: string | null
+          owner_user_id?: string | null
           person_id?: string | null
+          runtime_version?: number
           sequence_id: string
           status?: string
+          steps_snapshot?: Json | null
+          stop_reason?: string | null
           tenant_id: string
           updated_at?: string
         }
@@ -4908,9 +9279,13 @@ export type Database = {
           lead_id?: string | null
           metadata?: NonNullable<Json>
           next_action_at?: string | null
+          owner_user_id?: string | null
           person_id?: string | null
+          runtime_version?: number
           sequence_id?: string
           status?: string
+          steps_snapshot?: Json | null
+          stop_reason?: string | null
           tenant_id?: string
           updated_at?: string
         }
@@ -4951,6 +9326,7 @@ export type Database = {
           id: string
           name: string
           product_key: string | null
+          runtime_version: number
           status: string
           steps: NonNullable<Json>
           tenant_id: string
@@ -4962,6 +9338,7 @@ export type Database = {
           id?: string
           name: string
           product_key?: string | null
+          runtime_version?: number
           status?: string
           steps?: NonNullable<Json>
           tenant_id: string
@@ -4972,6 +9349,7 @@ export type Database = {
           id?: string
           name?: string
           product_key?: string | null
+          runtime_version?: number
           status?: string
           steps?: NonNullable<Json>
           tenant_id?: string
@@ -5430,46 +9808,128 @@ export type Database = {
           },
         ]
       }
+      tenant_domain_verification_attempts: {
+        Row: {
+          checked_at: string
+          dns_verified: boolean
+          domain: string
+          domain_id: string
+          failure_reason: string | null
+          http_status: number | null
+          id: number
+          observed_txt: NonNullable<Json>
+          ssl_active: boolean
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at?: string
+          dns_verified: boolean
+          domain: string
+          domain_id: string
+          failure_reason?: string | null
+          http_status?: number | null
+          id?: never
+          observed_txt?: NonNullable<Json>
+          ssl_active: boolean
+          tenant_id: string
+        }
+        Update: {
+          checked_at?: string
+          dns_verified?: boolean
+          domain?: string
+          domain_id?: string
+          failure_reason?: string | null
+          http_status?: number | null
+          id?: never
+          observed_txt?: NonNullable<Json>
+          ssl_active?: boolean
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_domain_verification_attempts_domain_id_fkey"
+            columns: ["domain_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_domains"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenant_domain_verification_attempts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenant_domains: {
         Row: {
           created_at: string
           domain: string
           domain_type: string
+          failure_reason: string | null
           id: string
           is_primary: boolean
+          last_checked_at: string | null
           metadata: NonNullable<Json>
           product_key: string | null
+          ssl_activated_at: string | null
           ssl_status: string
           tenant_id: string
           updated_at: string
+          verification_attempts: number
+          verification_method: string
+          verification_record_name: string
+          verification_record_value: string
           verification_status: string
+          verification_token: string
+          verified_at: string | null
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           domain: string
           domain_type?: string
+          failure_reason?: string | null
           id?: string
           is_primary?: boolean
+          last_checked_at?: string | null
           metadata?: NonNullable<Json>
           product_key?: string | null
+          ssl_activated_at?: string | null
           ssl_status?: string
           tenant_id: string
           updated_at?: string
+          verification_attempts?: number
+          verification_method?: string
+          verification_record_name: string
+          verification_record_value: string
           verification_status?: string
+          verification_token: string
+          verified_at?: string | null
         }
         Update: {
           created_at?: string
           domain?: string
           domain_type?: string
+          failure_reason?: string | null
           id?: string
           is_primary?: boolean
+          last_checked_at?: string | null
           metadata?: NonNullable<Json>
           product_key?: string | null
+          ssl_activated_at?: string | null
           ssl_status?: string
           tenant_id?: string
           updated_at?: string
+          verification_attempts?: number
+          verification_method?: string
+          verification_record_name?: string
+          verification_record_value?: string
           verification_status?: string
+          verification_token?: string
+          verified_at?: string | null
         }
         Relationships: [
           {
@@ -5740,6 +10200,430 @@ export type Database = {
           },
         ]
       }
+      treasury_review_cases: {
+        Row: {
+          account_count: number
+          blocking_count: number
+          breach_count: number
+          created_at: string
+          created_by: string
+          id: string
+          policy_digest: string
+          product_key: string
+          reconciled_count: number
+          report_date: string
+          report_digest: string
+          report_mode: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          reviewer_note: string | null
+          risk_status: string
+          source_status: string
+          status: string
+          tenant_id: string
+          warning_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          account_count: number
+          blocking_count: number
+          breach_count: number
+          created_at?: string
+          created_by: string
+          id?: string
+          policy_digest: string
+          product_key?: string
+          reconciled_count: number
+          report_date: string
+          report_digest: string
+          report_mode: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewer_note?: string | null
+          risk_status: string
+          source_status: string
+          status?: string
+          tenant_id: string
+          warning_count: number
+        }
+        Update: {
+          account_count?: number
+          blocking_count?: number
+          breach_count?: number
+          created_at?: string
+          created_by?: string
+          id?: string
+          policy_digest?: string
+          product_key?: string
+          reconciled_count?: number
+          report_date?: string
+          report_digest?: string
+          report_mode?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewer_note?: string | null
+          risk_status?: string
+          source_status?: string
+          status?: string
+          tenant_id?: string
+          warning_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "treasury_review_cases_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      treasury_review_events: {
+        Row: {
+          actor_id: string
+          case_id: string
+          created_at: string
+          event_type: string
+          id: string
+          note: string | null
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          case_id: string
+          created_at?: string
+          event_type: string
+          id?: string
+          note?: string | null
+          tenant_id: string
+        }
+        Update: {
+          actor_id?: string
+          case_id?: string
+          created_at?: string
+          event_type?: string
+          id?: string
+          note?: string | null
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "treasury_review_events_case_id_tenant_id_fkey"
+            columns: ["case_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "treasury_review_cases"
+            referencedColumns: ["id", "tenant_id"]
+          },
+        ]
+      }
+      treasury_schedule_drafts: {
+        Row: {
+          activation_status: string
+          created_at: string
+          created_by: string
+          delivery_mode: string
+          frequency: string
+          id: string
+          last_edited_by: string
+          product_key: string
+          proposed_at: string
+          run_mode: string
+          tenant_id: string
+          timezone: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          activation_status?: string
+          created_at?: string
+          created_by: string
+          delivery_mode?: string
+          frequency?: string
+          id?: string
+          last_edited_by: string
+          product_key?: string
+          proposed_at?: string
+          run_mode?: string
+          tenant_id: string
+          timezone?: string
+          updated_at?: string
+        }
+        Update: {
+          activation_status?: string
+          created_at?: string
+          created_by?: string
+          delivery_mode?: string
+          frequency?: string
+          id?: string
+          last_edited_by?: string
+          product_key?: string
+          proposed_at?: string
+          run_mode?: string
+          tenant_id?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "treasury_schedule_drafts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      treasury_shadow_run_receipts: {
+        Row: {
+          created_at: string
+          execution_enabled: boolean
+          execution_mode: string
+          id: string
+          report_date: string
+          retention_until: string
+          review_state: string
+          risk_status: string
+          source_bundle_sha256: string
+          source_count: number
+          source_status: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          execution_enabled?: boolean
+          execution_mode?: string
+          id?: string
+          report_date: string
+          retention_until?: string
+          review_state?: string
+          risk_status: string
+          source_bundle_sha256: string
+          source_count?: number
+          source_status: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          execution_enabled?: boolean
+          execution_mode?: string
+          id?: string
+          report_date?: string
+          retention_until?: string
+          review_state?: string
+          risk_status?: string
+          source_bundle_sha256?: string
+          source_count?: number
+          source_status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "treasury_shadow_run_receipts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      treasury_shadow_run_sources: {
+        Row: {
+          receipt_id: string
+          run_id: string
+          source_kind: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          receipt_id: string
+          run_id: string
+          source_kind: string
+          tenant_id: string
+        }
+        Update: {
+          receipt_id?: string
+          run_id?: string
+          source_kind?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "treasury_shadow_run_sources_receipt_id_tenant_id_fkey"
+            columns: ["receipt_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "treasury_signed_source_receipts"
+            referencedColumns: ["id", "tenant_id"]
+          },
+          {
+            foreignKeyName: "treasury_shadow_run_sources_run_id_tenant_id_fkey"
+            columns: ["run_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "treasury_shadow_run_receipts"
+            referencedColumns: ["id", "tenant_id"]
+          },
+        ]
+      }
+      treasury_signed_source_receipts: {
+        Row: {
+          event_id: string
+          id: string
+          key_id: string
+          provider_key: string
+          received_at: string
+          retention_until: string
+          signature_verified: boolean
+          source_bytes: number
+          source_digest_sha256: string
+          source_kind: string
+          tenant_id: string
+          verification_mode: string
+          verified_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          event_id: string
+          id?: string
+          key_id: string
+          provider_key: string
+          received_at: string
+          retention_until?: string
+          signature_verified: boolean
+          source_bytes: number
+          source_digest_sha256: string
+          source_kind: string
+          tenant_id: string
+          verification_mode?: string
+          verified_at?: string
+        }
+        Update: {
+          event_id?: string
+          id?: string
+          key_id?: string
+          provider_key?: string
+          received_at?: string
+          retention_until?: string
+          signature_verified?: boolean
+          source_bytes?: number
+          source_digest_sha256?: string
+          source_kind?: string
+          tenant_id?: string
+          verification_mode?: string
+          verified_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "treasury_signed_source_receipts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      treasury_source_requests: {
+        Row: {
+          created_at: string
+          id: string
+          product_key: string
+          provider_family: string
+          provider_key: string
+          rationale: string
+          requested_by: string
+          source_kind: string
+          status: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          product_key?: string
+          provider_family: string
+          provider_key: string
+          rationale: string
+          requested_by: string
+          source_kind: string
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          product_key?: string
+          provider_family?: string
+          provider_key?: string
+          rationale?: string
+          requested_by?: string
+          source_kind?: string
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "treasury_source_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      treasury_verified_sources: {
+        Row: {
+          last_successful_read_at: string | null
+          product_key: string
+          proof_reference: string | null
+          provider_family: string
+          provider_key: string
+          read_only: boolean
+          source_kind: string
+          status: string
+          tenant_id: string
+          valid_until: string | null
+          verified_at: string | null
+          verified_scopes: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          last_successful_read_at?: string | null
+          product_key?: string
+          proof_reference?: string | null
+          provider_family: string
+          provider_key: string
+          read_only?: boolean
+          source_kind: string
+          status?: string
+          tenant_id: string
+          valid_until?: string | null
+          verified_at?: string | null
+          verified_scopes?: string[]
+        }
+        Update: {
+          last_successful_read_at?: string | null
+          product_key?: string
+          proof_reference?: string | null
+          provider_family?: string
+          provider_key?: string
+          read_only?: boolean
+          source_kind?: string
+          status?: string
+          tenant_id?: string
+          valid_until?: string | null
+          verified_at?: string | null
+          verified_scopes?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "treasury_verified_sources_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       twilio_reception_message_receipts: {
         Row: {
           id: string
@@ -5848,6 +10732,440 @@ export type Database = {
           },
         ]
       }
+      web_intel_changes: {
+        Row: {
+          change_kind: string
+          current_sha256: string
+          detected_at: string
+          id: string
+          job_id: string
+          new_document_id: string | null
+          previous_document_id: string | null
+          previous_sha256: string | null
+          product_key: string
+          source_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          change_kind: string
+          current_sha256: string
+          detected_at?: string
+          id?: string
+          job_id: string
+          new_document_id?: string | null
+          previous_document_id?: string | null
+          previous_sha256?: string | null
+          product_key: string
+          source_id: string
+          tenant_id: string
+        }
+        Update: {
+          change_kind?: string
+          current_sha256?: string
+          detected_at?: string
+          id?: string
+          job_id?: string
+          new_document_id?: string | null
+          previous_document_id?: string | null
+          previous_sha256?: string | null
+          product_key?: string
+          source_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "web_intel_changes_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "web_intel_jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "web_intel_changes_new_document_id_fkey"
+            columns: ["new_document_id"]
+            isOneToOne: false
+            referencedRelation: "web_intel_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "web_intel_changes_previous_document_id_fkey"
+            columns: ["previous_document_id"]
+            isOneToOne: false
+            referencedRelation: "web_intel_documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "web_intel_changes_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "web_intel_changes_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "web_intel_sources"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "web_intel_changes_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      web_intel_documents: {
+        Row: {
+          captured_at: string
+          content_sha256: string
+          content_text: string
+          content_type: string
+          id: string
+          job_id: string
+          product_key: string
+          retention_until: string
+          source_id: string
+          source_url: string
+          tenant_id: string
+          title: string
+          trust_level: string
+        }
+        ComputedFields: never
+        Insert: {
+          captured_at?: string
+          content_sha256: string
+          content_text: string
+          content_type?: string
+          id?: string
+          job_id: string
+          product_key: string
+          retention_until?: string
+          source_id: string
+          source_url: string
+          tenant_id: string
+          title: string
+          trust_level?: string
+        }
+        Update: {
+          captured_at?: string
+          content_sha256?: string
+          content_text?: string
+          content_type?: string
+          id?: string
+          job_id?: string
+          product_key?: string
+          retention_until?: string
+          source_id?: string
+          source_url?: string
+          tenant_id?: string
+          title?: string
+          trust_level?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "web_intel_documents_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: true
+            referencedRelation: "web_intel_jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "web_intel_documents_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "web_intel_documents_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "web_intel_sources"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "web_intel_documents_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      web_intel_events: {
+        Row: {
+          created_at: string
+          details: NonNullable<Json>
+          event_type: string
+          id: number
+          job_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          details?: NonNullable<Json>
+          event_type: string
+          id?: never
+          job_id: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          details?: NonNullable<Json>
+          event_type?: string
+          id?: never
+          job_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "web_intel_events_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "web_intel_jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "web_intel_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      web_intel_jobs: {
+        Row: {
+          attempts: number
+          completed_at: string | null
+          created_at: string
+          failure_reason: string | null
+          http_status: number | null
+          id: string
+          idempotency_key: string
+          lease_expires_at: string | null
+          lease_token: string | null
+          monitor_id: string | null
+          product_key: string
+          requested_by: string
+          source_id: string
+          started_at: string | null
+          status: string
+          tenant_id: string
+          trigger_kind: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          completed_at?: string | null
+          created_at?: string
+          failure_reason?: string | null
+          http_status?: number | null
+          id?: string
+          idempotency_key: string
+          lease_expires_at?: string | null
+          lease_token?: string | null
+          monitor_id?: string | null
+          product_key: string
+          requested_by: string
+          source_id: string
+          started_at?: string | null
+          status?: string
+          tenant_id: string
+          trigger_kind?: string
+        }
+        Update: {
+          attempts?: number
+          completed_at?: string | null
+          created_at?: string
+          failure_reason?: string | null
+          http_status?: number | null
+          id?: string
+          idempotency_key?: string
+          lease_expires_at?: string | null
+          lease_token?: string | null
+          monitor_id?: string | null
+          product_key?: string
+          requested_by?: string
+          source_id?: string
+          started_at?: string | null
+          status?: string
+          tenant_id?: string
+          trigger_kind?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "web_intel_jobs_monitor_id_fkey"
+            columns: ["monitor_id"]
+            isOneToOne: false
+            referencedRelation: "web_intel_monitors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "web_intel_jobs_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "web_intel_jobs_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "web_intel_sources"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "web_intel_jobs_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "web_intel_jobs_tenant_id_product_key_fkey"
+            columns: ["tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "tenant_products"
+            referencedColumns: ["tenant_id", "product_key"]
+          },
+        ]
+      }
+      web_intel_monitors: {
+        Row: {
+          created_at: string
+          created_by: string
+          enabled: boolean
+          id: string
+          interval_hours: number
+          last_enqueued_at: string | null
+          last_observed_at: string | null
+          next_due_at: string | null
+          product_key: string
+          retention_days: number
+          source_id: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          enabled?: boolean
+          id?: string
+          interval_hours?: number
+          last_enqueued_at?: string | null
+          last_observed_at?: string | null
+          next_due_at?: string | null
+          product_key: string
+          retention_days?: number
+          source_id: string
+          tenant_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          enabled?: boolean
+          id?: string
+          interval_hours?: number
+          last_enqueued_at?: string | null
+          last_observed_at?: string | null
+          next_due_at?: string | null
+          product_key?: string
+          retention_days?: number
+          source_id?: string
+          tenant_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "web_intel_monitors_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "web_intel_monitors_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "web_intel_sources"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "web_intel_monitors_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "web_intel_monitors_tenant_id_product_key_fkey"
+            columns: ["tenant_id", "product_key"]
+            isOneToOne: false
+            referencedRelation: "tenant_products"
+            referencedColumns: ["tenant_id", "product_key"]
+          },
+        ]
+      }
+      web_intel_sources: {
+        Row: {
+          category: string
+          created_at: string
+          hostname: string
+          id: string
+          max_chars: number
+          name: string
+          purpose: string
+          requested_by: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          created_at?: string
+          hostname: string
+          id?: string
+          max_chars?: number
+          name: string
+          purpose: string
+          requested_by: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          url: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          hostname?: string
+          id?: string
+          max_chars?: number
+          name?: string
+          purpose?: string
+          requested_by?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          url?: string
+        }
+        Relationships: []
+      }
       whatsapp_channels: {
         Row: {
           access_token: string
@@ -5931,6 +11249,61 @@ export type Database = {
       }
     }
     Views: {
+      aegis_post_orders_status: {
+        Row: {
+          content: string | null
+          created_at: string | null
+          created_by: string | null
+          id: string | null
+          is_current: boolean | null
+          request_id: string | null
+          site_id: string | null
+          tenant_id: string | null
+          title: string | null
+          version: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          content?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          id?: string | null
+          is_current?: never
+          request_id?: string | null
+          site_id?: string | null
+          tenant_id?: string | null
+          title?: string | null
+          version?: number | null
+        }
+        Update: {
+          content?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          id?: string | null
+          is_current?: never
+          request_id?: string | null
+          site_id?: string | null
+          tenant_id?: string | null
+          title?: string | null
+          version?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "aegis_post_orders_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "aegis_post_orders_tenant_id_site_id_fkey"
+            columns: ["tenant_id", "site_id"]
+            isOneToOne: false
+            referencedRelation: "aegis_operations"
+            referencedColumns: ["tenant_id", "id"]
+          },
+        ]
+      }
       whatsapp_channel_status: {
         Row: {
           ai_enabled: boolean | null
@@ -5996,6 +11369,32 @@ export type Database = {
       }
     }
     Functions: {
+      add_procurement_requirement: {
+        Args: { _assessment: string; _template: Json }
+        Returns: string
+      }
+      aegis_member_access: {
+        Args: { _admin?: boolean; _tenant: string }
+        Returns: boolean
+      }
+      aegis_site_resource_access: {
+        Args: { _site: string; _tenant: string }
+        Returns: boolean
+      }
+      ai_workforce_check_task_capabilities: {
+        Args: {
+          _caps: string[]
+          _employee: string
+          _product: string
+          _tenant: string
+        }
+        Returns: string[]
+      }
+      ai_workforce_check_trigger: { Args: { _trigger: Json }; Returns: Json }
+      ai_workforce_require_admin: {
+        Args: { _product: string; _tenant: string }
+        Returns: undefined
+      }
       apply_service_with_dependencies: {
         Args: { _service: string; _source?: string; _tenant: string }
         Returns: undefined
@@ -6015,6 +11414,68 @@ export type Database = {
         Returns: string
       }
       can_write: { Args: { _tenant: string; _user: string }; Returns: boolean }
+      cancel_budgeted_ai_agent: {
+        Args: { _run: string; _tenant: string }
+        Returns: Json
+      }
+      claim_web_intel_job: { Args: Record<PropertyKey, never>; Returns: Json }
+      configure_ai_spend_budget: {
+        Args: {
+          _currency: string
+          _limit: number
+          _product: string
+          _tenant: string
+        }
+        Returns: {
+          currency: string
+          limit_minor: number
+          period_month: string
+          product_key: string
+          reserved_minor: number
+          spent_minor: number
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "ai_spend_budgets"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      configure_web_intel_monitor: {
+        Args: {
+          _enabled: boolean
+          _interval_hours: number
+          _product: string
+          _retention_days: number
+          _source: string
+          _tenant: string
+        }
+        Returns: {
+          created_at: string
+          created_by: string
+          enabled: boolean
+          id: string
+          interval_hours: number
+          last_enqueued_at: string | null
+          last_observed_at: string | null
+          next_due_at: string | null
+          product_key: string
+          retention_days: number
+          source_id: string
+          tenant_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "web_intel_monitors"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       connect_authorised: {
         Args: {
           p_capability: string
@@ -6108,9 +11569,55 @@ export type Database = {
           units: number
         }[]
       }
+      create_ai_employee_draft: {
+        Args: {
+          _blueprint: string
+          _name: string
+          _product: string
+          _role: string
+          _tenant: string
+        }
+        Returns: string
+      }
+      create_ai_employee_task: {
+        Args: {
+          _capabilities: string[]
+          _criteria: string
+          _employee: string
+          _objective: string
+          _output_spec: string
+          _product: string
+          _request_key: string
+          _tenant: string
+          _title: string
+          _trigger: Json
+        }
+        Returns: string
+      }
+      create_ai_workforce_shadow_team: {
+        Args: {
+          _name: string
+          _product: string
+          _purpose: string
+          _tenant: string
+        }
+        Returns: string
+      }
       create_my_tenant: {
         Args: { _name: string; _slug: string }
         Returns: Json
+      }
+      create_procurement_assessment: {
+        Args: {
+          _buyer: string
+          _country: string
+          _entity: string
+          _name: string
+          _pack: string
+          _scope: string
+          _workspace: string
+        }
+        Returns: string
       }
       create_rrci_workspace: {
         Args: { _environment: string; _name: string; _tenant: string }
@@ -6320,6 +11827,24 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      factory_request_review: {
+        Args: { p_product: string; p_tenant: string }
+        Returns: string
+      }
+      factory_workspace_summary: { Args: { p_tenant: string }; Returns: Json }
+      finish_web_intel_job: {
+        Args: {
+          _content: string
+          _failure: string
+          _http_status: number
+          _job: string
+          _lease: string
+          _sha256: string
+          _success: boolean
+          _title: string
+        }
+        Returns: Json
       }
       get_control_plane_catalogue: {
         Args: Record<PropertyKey, never>
@@ -6728,9 +12253,21 @@ export type Database = {
         Returns: string
       }
       platform_list_tenants: { Args: Record<PropertyKey, never>; Returns: Json }
+      platform_preview_dishbee_pilot: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      platform_request_domain_verification: {
+        Args: { _domain: string; _tenant: string }
+        Returns: string
+      }
       platform_revoke_masked_voice_session: {
         Args: { _session: string; _tenant: string }
         Returns: boolean
+      }
+      platform_rotate_domain_challenge: {
+        Args: { _domain: string; _tenant: string }
+        Returns: Json
       }
       platform_set_branding: {
         Args: { _branding: Json; _tenant: string }
@@ -6746,6 +12283,15 @@ export type Database = {
           _tenant: string
         }
         Returns: undefined
+      }
+      platform_set_product_credential: {
+        Args: {
+          _connection: string
+          _credential_hash: string
+          _suffix: string
+          _valid_days?: number
+        }
+        Returns: Json
       }
       platform_set_service_credential: {
         Args: {
@@ -6831,6 +12377,151 @@ export type Database = {
         }
         Returns: string
       }
+      practice_approve_submission: {
+        Args: { _submission: string }
+        Returns: undefined
+      }
+      practice_complete_phase: {
+        Args: { _expected_version: number; _phase: string }
+        Returns: number
+      }
+      practice_create_managed_engagement: {
+        Args: {
+          _client: string
+          _external_due?: string
+          _internal_due?: string
+          _owner?: string
+          _period_end: string
+          _period_key: string
+          _period_start: string
+          _product: string
+          _template: string
+          _tenant: string
+        }
+        Returns: string
+      }
+      practice_issue_proposal: {
+        Args: { _proposal: string }
+        Returns: undefined
+      }
+      practice_portal_accept_proposal: {
+        Args: { _accept: boolean; _proposal: string }
+        Returns: undefined
+      }
+      practice_portal_respond_request: {
+        Args: { _document?: string; _request: string; _response: string }
+        Returns: undefined
+      }
+      practice_record_provider_signature: {
+        Args: {
+          _evidence_document?: string
+          _metadata?: Json
+          _provider_ref?: string
+          _request: string
+          _signed_at?: string
+          _status: string
+        }
+        Returns: undefined
+      }
+      practice_record_provider_submission: {
+        Args: {
+          _evidence_document?: string
+          _provider_ref?: string
+          _response?: Json
+          _status: string
+          _submission: string
+        }
+        Returns: undefined
+      }
+      practice_wip_summary: { Args: { _engagement: string }; Returns: Json }
+      preflight_ai_employee_task: {
+        Args: {
+          _employee: string
+          _product: string
+          _task: string
+          _tenant: string
+        }
+        Returns: Json
+      }
+      preview_ai_employee: {
+        Args: { _employee: string; _product: string; _tenant: string }
+        Returns: {
+          created_at: string
+          created_by: string
+          employee_id: string
+          id: string
+          product_key: string
+          result: NonNullable<Json>
+          revision: number
+          tenant_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "ai_employee_previews"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      preview_ai_workforce_shadow_team: {
+        Args: { _product: string; _team: string; _tenant: string }
+        Returns: Json
+      }
+      procurement_can: {
+        Args: { _permission: string; _workspace: string }
+        Returns: boolean
+      }
+      propose_web_intel_source: {
+        Args: {
+          _category: string
+          _name: string
+          _purpose: string
+          _url: string
+        }
+        Returns: {
+          category: string
+          created_at: string
+          hostname: string
+          id: string
+          max_chars: number
+          name: string
+          purpose: string
+          requested_by: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          url: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "web_intel_sources"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      prune_web_intel_evidence: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      queue_budgeted_ai_agent: {
+        Args: {
+          _cached_tokens: number
+          _currency: string
+          _goal: string
+          _idempotency: string
+          _input_tokens: number
+          _max_steps: number
+          _model: string
+          _output_tokens: number
+          _product: string
+          _profile: string
+          _provider: string
+          _tenant: string
+          _tool_ceiling: number
+          _use_case: string
+        }
+        Returns: Json
+      }
       queue_provisioning: {
         Args: {
           _action: string
@@ -6841,7 +12532,421 @@ export type Database = {
         }
         Returns: string
       }
+      queue_web_intel_job: {
+        Args: {
+          _idempotency: string
+          _product: string
+          _source: string
+          _tenant: string
+        }
+        Returns: {
+          attempts: number
+          completed_at: string | null
+          created_at: string
+          failure_reason: string | null
+          http_status: number | null
+          id: string
+          idempotency_key: string
+          lease_expires_at: string | null
+          lease_token: string | null
+          monitor_id: string | null
+          product_key: string
+          requested_by: string
+          source_id: string
+          started_at: string | null
+          status: string
+          tenant_id: string
+          trigger_kind: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "web_intel_jobs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      record_procurement_export: {
+        Args: { _assessment: string }
+        Returns: undefined
+      }
+      request_ai_employee_access_review: {
+        Args: {
+          _capability: string
+          _employee: string
+          _product: string
+          _provider: string
+          _rationale: string
+          _tenant: string
+        }
+        Returns: string
+      }
+      request_mcp_setup: {
+        Args: {
+          _name: string
+          _product: string
+          _reason: string
+          _tenant: string
+          _version: string
+        }
+        Returns: {
+          created_at: string
+          id: string
+          product_key: string
+          reason: string
+          registry_name: string
+          registry_version: string
+          requested_by: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          tenant_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "mcp_setup_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      request_treasury_readonly_source: {
+        Args: {
+          _family: string
+          _kind: string
+          _provider: string
+          _rationale: string
+          _tenant: string
+        }
+        Returns: Json
+      }
+      review_ai_employee_access_proposal: {
+        Args: {
+          _decision: string
+          _note: string
+          _product: string
+          _proposal: string
+          _tenant: string
+        }
+        Returns: {
+          capability_key: string
+          created_at: string
+          employee_id: string
+          id: string
+          product_key: string
+          provider_key: string
+          rationale: string
+          requested_by: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          tenant_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "ai_employee_access_proposals"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      review_mcp_setup: {
+        Args: { _decision: string; _note: string; _request: string }
+        Returns: {
+          created_at: string
+          id: string
+          product_key: string
+          reason: string
+          registry_name: string
+          registry_version: string
+          requested_by: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          tenant_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "mcp_setup_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      review_procurement_requirement: {
+        Args: {
+          _decision: string
+          _id: string
+          _reason: string
+          _version: number
+        }
+        Returns: undefined
+      }
+      review_product_research_project: {
+        Args: {
+          _decision: string
+          _note: string
+          _project: string
+          _revision: number
+          _tenant: string
+        }
+        Returns: Json
+      }
+      review_treasury_case: {
+        Args: {
+          _case: string
+          _decision: string
+          _note: string
+          _tenant: string
+        }
+        Returns: Json
+      }
+      review_web_intel_source: {
+        Args: { _decision: string; _note: string; _source: string }
+        Returns: {
+          category: string
+          created_at: string
+          hostname: string
+          id: string
+          max_chars: number
+          name: string
+          purpose: string
+          requested_by: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          url: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "web_intel_sources"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      revise_ai_employee_task: {
+        Args: {
+          _capabilities: string[]
+          _criteria: string
+          _employee: string
+          _expected_revision: number
+          _objective: string
+          _output_spec: string
+          _product: string
+          _task: string
+          _tenant: string
+          _title: string
+          _trigger: Json
+        }
+        Returns: {
+          acceptance_criteria: string
+          created_at: string
+          created_by: string
+          employee_id: string
+          employee_revision: number
+          id: string
+          last_edited_by: string
+          objective: string
+          output_spec: string
+          product_key: string
+          proposed_trigger: NonNullable<Json>
+          request_key: string
+          requested_capabilities: string[]
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          revision: number
+          status: string
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "ai_employee_tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       rrci_has_access: { Args: { _workspace: string }; Returns: boolean }
+      run_scoped_practice_batch: {
+        Args: {
+          _limit: number
+          _product: string
+          _request: string
+          _tenant: string
+        }
+        Returns: Json
+      }
+      sales_v1_access: {
+        Args: { _tenant: string; _write?: boolean }
+        Returns: boolean
+      }
+      sales_v1_approve_content: {
+        Args: { _action: string; _tenant: string }
+        Returns: undefined
+      }
+      sales_v1_assert_write: {
+        Args: { _admin?: boolean; _tenant: string }
+        Returns: undefined
+      }
+      sales_v1_cancel_enrolment: {
+        Args: { _id: string; _reason: string; _status: string; _tenant: string }
+        Returns: undefined
+      }
+      sales_v1_complete_action: {
+        Args: { _action: string; _note: string; _tenant: string }
+        Returns: undefined
+      }
+      sales_v1_control_enrolment: {
+        Args: { _command: string; _enrolment: string; _tenant: string }
+        Returns: undefined
+      }
+      sales_v1_create_sequence: {
+        Args: { _name: string; _product: string; _steps: Json; _tenant: string }
+        Returns: string
+      }
+      sales_v1_enrol: {
+        Args: {
+          _lead?: string
+          _person: string
+          _sequence: string
+          _tenant: string
+        }
+        Returns: string
+      }
+      sales_v1_finish_manual: {
+        Args: { _action: string; _note: string; _tenant: string }
+        Returns: undefined
+      }
+      sales_v1_prepare_due: {
+        Args: { _limit?: number; _tenant: string }
+        Returns: Json
+      }
+      sales_v1_record_outcome: {
+        Args: {
+          _key: string
+          _note: string
+          _outcome: string
+          _person: string
+          _tenant: string
+        }
+        Returns: Json
+      }
+      sales_v1_save_prospect: {
+        Args: {
+          _engagement: number
+          _fit: number
+          _intent: number
+          _list: string
+          _person: string
+          _reason: string
+          _tenant: string
+        }
+        Returns: string
+      }
+      sales_v1_sequence_status: {
+        Args: { _sequence: string; _status: string; _tenant: string }
+        Returns: undefined
+      }
+      sales_v1_stop_person: {
+        Args: {
+          _key: string
+          _note: string
+          _outcome: string
+          _person: string
+          _tenant: string
+        }
+        Returns: Json
+      }
+      sales_v1_validate_steps: { Args: { _steps: Json }; Returns: undefined }
+      save_ai_employee_profile: {
+        Args: {
+          _employee: string
+          _name: string
+          _product: string
+          _profile: Json
+          _role: string
+          _tenant: string
+        }
+        Returns: {
+          blueprint_key: string
+          created_at: string
+          created_by: string
+          display_name: string
+          id: string
+          last_edited_by: string
+          product_key: string
+          profile: NonNullable<Json>
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          revision: number
+          role_title: string
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "ai_employees"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      save_ai_workforce_shadow_plan: {
+        Args: { _product: string; _steps: Json; _team: string; _tenant: string }
+        Returns: {
+          created_at: string
+          created_by: string
+          id: string
+          last_edited_by: string
+          mission_purpose: string
+          product_key: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          revision: number
+          status: string
+          team_name: string
+          tenant_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "ai_workforce_shadow_teams"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      save_procurement_requirement: {
+        Args: { _changes: Json; _id: string; _version: number }
+        Returns: undefined
+      }
+      save_product_research_project: {
+        Args: {
+          _dossier: Json
+          _expected: number
+          _name: string
+          _project: string
+          _request: string
+          _tenant: string
+        }
+        Returns: Json
+      }
+      save_treasury_schedule_draft: {
+        Args: {
+          _frequency: string
+          _run_time: string
+          _tenant: string
+          _timezone: string
+        }
+        Returns: Json
+      }
+      schedule_due_web_intel_monitors: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       search_tenant: {
         Args: { _limit?: number; _query: string; _tenant: string }
         Returns: {
@@ -6944,6 +13049,15 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      server_complete_provisioning_job: {
+        Args: {
+          _detail?: Json
+          _error?: string
+          _job: string
+          _succeeded: boolean
+        }
+        Returns: boolean
+      }
       server_order_payment_status: {
         Args: {
           _metadata?: Json
@@ -6952,6 +13066,142 @@ export type Database = {
           _status: string
         }
         Returns: string
+      }
+      service_report_domain_verification: {
+        Args: {
+          _dns_verified: boolean
+          _domain: string
+          _failure_reason?: string
+          _http_status?: number
+          _observed_txt?: Json
+          _ssl_active: boolean
+          _tenant: string
+        }
+        Returns: Json
+      }
+      settle_budgeted_ai_agent: {
+        Args: { _actual_minor: number; _receipt_ref: string; _run: string }
+        Returns: Json
+      }
+      submit_treasury_review: {
+        Args: {
+          _accounts: number
+          _blocking: number
+          _breaches: number
+          _mode: string
+          _policy_digest: string
+          _reconciled: number
+          _report_date: string
+          _report_digest: string
+          _risk_status: string
+          _source_status: string
+          _tenant: string
+          _warnings: number
+        }
+        Returns: Json
+      }
+      transition_ai_employee: {
+        Args: {
+          _action: string
+          _employee: string
+          _note?: string
+          _product: string
+          _tenant: string
+        }
+        Returns: {
+          blueprint_key: string
+          created_at: string
+          created_by: string
+          display_name: string
+          id: string
+          last_edited_by: string
+          product_key: string
+          profile: NonNullable<Json>
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          revision: number
+          role_title: string
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "ai_employees"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      transition_ai_employee_task: {
+        Args: {
+          _action: string
+          _employee: string
+          _note?: string
+          _product: string
+          _task: string
+          _tenant: string
+        }
+        Returns: {
+          acceptance_criteria: string
+          created_at: string
+          created_by: string
+          employee_id: string
+          employee_revision: number
+          id: string
+          last_edited_by: string
+          objective: string
+          output_spec: string
+          product_key: string
+          proposed_trigger: NonNullable<Json>
+          request_key: string
+          requested_capabilities: string[]
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          revision: number
+          status: string
+          tenant_id: string
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "ai_employee_tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      transition_ai_workforce_shadow_team: {
+        Args: {
+          _action: string
+          _note?: string
+          _product: string
+          _team: string
+          _tenant: string
+        }
+        Returns: {
+          created_at: string
+          created_by: string
+          id: string
+          last_edited_by: string
+          mission_purpose: string
+          product_key: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          revision: number
+          status: string
+          team_name: string
+          tenant_id: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "ai_workforce_shadow_teams"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
     }
     Enums: {
