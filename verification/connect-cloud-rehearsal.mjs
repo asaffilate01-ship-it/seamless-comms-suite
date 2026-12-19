@@ -317,5 +317,7 @@ for(const product of ['mealdeck','unipathways','eventplanr','kindelo','motoresq'
  await db.exec('rollback');
 }
 assert.deepEqual(await activation(),beforeScope);
+const { verifyHostedPractice } = await import('./practice-hosted.test.mjs');
+await verifyHostedPractice(db);
 await db.close();
 console.log('Hosted baseline rehearsal passed, including rollback, preservation, RPC permissions, duplicate inbound and sender isolation.');
