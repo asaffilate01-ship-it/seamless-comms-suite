@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { snapshotCredentialCurrent, snapshotEntitlementEnabled, confirmSnapshotConnection } from "./snapshot-authority";
+import { snapshotAssignmentCurrent, snapshotDomains, snapshotServiceKeys, snapshotCredentialCurrent, snapshotEntitlementEnabled, confirmSnapshotConnection } from "./snapshot-authority";
 
 const requestSchema = z
   .object({
@@ -80,6 +80,7 @@ export async function serveTenantSnapshot(request: Request) {
       domainsResult,
       brandsResult,
       locationsResult,
+      roots, dependencies,
       migrationResult,
     ] = await Promise.all([
       client
@@ -116,6 +117,8 @@ export async function serveTenantSnapshot(request: Request) {
         .from("tenant_locations")
         .select("id,brand_id,name,code,timezone,address,status,metadata,updated_at")
         .eq("tenant_id", connection.tenant_id),
+      client.from("product_services").select("service_key").eq("product_key",connection.product_key),
+      client.from("service_dependencies").select("service_key,depends_on_service_key,required").eq("required",true),
       connection.product_key === "fleetpulse-uae"
         ? client.rpc("get_fleetora_migration_readiness", {
             _tenant: connection.tenant_id,
@@ -128,6 +131,11 @@ export async function serveTenantSnapshot(request: Request) {
       return json({ error: "Tenant is unavailable" }, 404);
     if (productResult.error || !productResult.data)
       return json({ error: "Product is unavailable" }, 404);
+    if (!snapshotAssignmentCurrent(tenantResult.data.status, productResult.data.status))
+      return json({ error: "Inactive workspace or assignment" }, 403);
+    if (roots.error || dependencies.error || !roots.data || !dependencies.data)
+      return json({ error: "Service scope unavailable" }, 503);
+    const allowed = snapshotServiceKeys(roots.data, dependencies.data);
     if (servicesResult.error) return json({ error: "Entitlements are unavailable" }, 503);
     if (brandingResult.error || domainsResult.error)
       return json({ error: "Brand configuration is unavailable" }, 503);
@@ -143,7 +151,7 @@ export async function serveTenantSnapshot(request: Request) {
     if (!snapshotCredentialCurrent(connection.credential_expires_at, snapshotTime))
       return json({ error: "Control-plane credential expired" }, 401);
 
-    const services = servicesResult.data ?? [];
+    const services = (servicesResult.data ?? []).filter(row => allowed.has(row.service_key));
     const entitlementMap = Object.fromEntries(
       services.map((service) => [
         service.service_key,
@@ -175,7 +183,7 @@ export async function serveTenantSnapshot(request: Request) {
       product: productResult.data,
       entitlements: entitlementMap,
       branding: brandingResult.data ?? null,
-      domains: domainsResult.data ?? [],
+      domains: snapshotDomains(domainsResult.data ?? [],connection.product_key),
       brands,
       locations,
       migration: migrationResult.data ?? null,

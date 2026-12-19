@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { snapshotCredentialCurrent, snapshotEntitlementEnabled, confirmSnapshotConnection } from '../../src/modules/control-plane/snapshot-authority.ts';
+import { snapshotAssignmentCurrent, snapshotDomains, snapshotServiceKeys, snapshotCredentialCurrent, snapshotEntitlementEnabled, confirmSnapshotConnection } from '../../src/modules/control-plane/snapshot-authority.ts';
 const now = Date.parse('2026-12-12T12:00:00Z');
 const stamp = new Date(now).toISOString(), earlier = new Date(now - 1000).toISOString(), later = new Date(now + 1000).toISOString();
 const digest = 'a'.repeat(64);
@@ -14,7 +14,7 @@ test('credential expiry is strict at the boundary and missing or corrupt dates f
 test('active and trial entitlements require a valid current interval', () => {
   const active = { status:'active', valid_from:earlier, valid_until:later };
   assert.equal(snapshotEntitlementEnabled(active, now), true);
-  assert.equal(snapshotEntitlementEnabled({...active, status:'trial', valid_from:stamp, valid_until:null}, now), true);
+  assert.equal(snapshotEntitlementEnabled({...active, status:'trial', valid_from:stamp, valid_until:null}, now), false);
   for (const patch of [{status:'suspended'}, {valid_from:later}, {valid_from:undefined}, {valid_from:'invalid'}, {valid_until:stamp}, {valid_until:earlier}, {valid_until:undefined}, {valid_until:''}]) assert.equal(snapshotEntitlementEnabled({...active,...patch}, now), false);
 });
 function fixture(overrides:Record<string, unknown> = {}) {
@@ -44,4 +44,17 @@ test('expired and malformed initial credentials cannot attempt a write', async (
   assert.equal(await confirmSnapshotConnection(f.db,{...connection,status:'disabled'},digest,now),false);
   assert.equal(await confirmSnapshotConnection(f.db,connection,'invalid',now),false);
   assert.equal(f.writes(),0);
+});
+test('published assignments and product boundaries gate shared workspace data', () => {
+  assert.equal(snapshotAssignmentCurrent('active','active'),true);
+  for (const state of ['requested','suspended','failed','cancelled',undefined]) {
+    assert.equal(snapshotAssignmentCurrent(state,'active'),false);
+    assert.equal(snapshotAssignmentCurrent('active',state),false);
+  }
+  const edge=(service_key:string,depends_on_service_key:string,required=true)=>({service_key,depends_on_service_key,required});
+  assert.deepEqual([...snapshotServiceKeys([{service_key:'a'}],[
+    edge('b','c'),edge('a','b'),edge('c','a'),edge('a','optional',false),edge('other','private')
+  ])],['a','b','c']);
+  const domains=[null,'a','b',''].map(product_key=>({product_key}));
+  assert.deepEqual(snapshotDomains(domains,'a'),domains.slice(0,2));
 });
