@@ -43,6 +43,13 @@
       "when": 1797634800000,
       "tag": "0005_enterprise_review",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797635400000,
+      "tag": "0006_connection_authority",
+      "breakpoints": true
     }
   ]
 }

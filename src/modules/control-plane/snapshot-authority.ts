@@ -7,6 +7,7 @@ export function snapshotCredentialCurrent(expiry: unknown, now = Date.now()): bo
 
 export function snapshotEntitlementEnabled(service: { status: unknown; valid_from: unknown; valid_until: unknown }, now = Date.now()): boolean {
   if (!Number.isFinite(now) || (service.status !== 'active' && service.status !== 'trial')) return false;
+  if (service.status === "trial" && service.valid_until === null) return false;
   const start = typeof service.valid_from === 'string' ? Date.parse(service.valid_from) : NaN;
   return Number.isFinite(start) && start <= now && snapshotCredentialCurrent(service.valid_until, now);
 }
@@ -29,4 +30,26 @@ export async function confirmSnapshotConnection(client: any, connection: Connect
     update.eq('credential_expires_at', connection.credential_expires_at).gt('credential_expires_at', stamp);
   const { data, error } = await update.select('id').maybeSingle();
   return !error && data?.id === connection.id;
+}
+
+export function snapshotAssignmentCurrent(tenant: unknown, product: unknown) {
+  return tenant === "active" && product === "active";
+}
+
+/** Only the bound product's services and their required dependencies belong in the snapshot. */
+export function snapshotServiceKeys(
+  roots: {service_key: string}[],
+  edges: {service_key: string; depends_on_service_key: string; required: boolean}[],
+) {
+  const allowed = new Set(roots.map(row => row.service_key));
+  for (const key of allowed) {
+    for (const edge of edges) {
+      if (edge.required && edge.service_key === key) allowed.add(edge.depends_on_service_key);
+    }
+  }
+  return allowed;
+}
+
+export function snapshotDomains<T extends { product_key: string | null }>(rows: T[], product: string) {
+  return rows.filter(row => row.product_key === null || row.product_key === product);
 }
