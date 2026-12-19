@@ -25,9 +25,11 @@ import { Route as WebsiteRouteImport } from './routes/website'
 import { Route as WorkflowPacksRouteImport } from './routes/workflow-packs'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedLandlordRouteImport } from './routes/_authenticated/landlord'
+import { Route as AuthenticatedPracticePortalRouteImport } from './routes/_authenticated/practice-portal'
 import { Route as TrackTokenRouteImport } from './routes/track.$token'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppAccessControlRouteImport } from './routes/_authenticated/app.access-control'
+import { Route as AuthenticatedAppAegisRouteImport } from './routes/_authenticated/app.aegis'
 import { Route as AuthenticatedAppAgentRouteImport } from './routes/_authenticated/app.agent'
 import { Route as AuthenticatedAppAiEmployeesRouteImport } from './routes/_authenticated/app.ai-employees'
 import { Route as AuthenticatedAppAnalyticsRouteImport } from './routes/_authenticated/app.analytics'
@@ -50,6 +52,7 @@ import { Route as AuthenticatedAppDispatchRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAppEmbeddedFinanceRouteImport } from './routes/_authenticated/app.embedded-finance'
 import { Route as AuthenticatedAppFeedbackRouteImport } from './routes/_authenticated/app.feedback'
 import { Route as AuthenticatedAppFinanceAiRouteImport } from './routes/_authenticated/app.finance-ai'
+import { Route as AuthenticatedAppFinanceConnectorsRouteImport } from './routes/_authenticated/app.finance-connectors'
 import { Route as AuthenticatedAppFranchiseSalesRouteImport } from './routes/_authenticated/app.franchise-sales'
 import { Route as AuthenticatedAppGrowthRouteImport } from './routes/_authenticated/app.growth'
 import { Route as AuthenticatedAppGrowthLabRouteImport } from './routes/_authenticated/app.growth-lab'
@@ -57,25 +60,30 @@ import { Route as AuthenticatedAppIdentityRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAppInboxRouteImport } from './routes/_authenticated/app.inbox'
 import { Route as AuthenticatedAppIntegrationsRouteImport } from './routes/_authenticated/app.integrations'
 import { Route as AuthenticatedAppIntelligenceRouteImport } from './routes/_authenticated/app.intelligence'
+import { Route as AuthenticatedAppMarketplaceFactoryRouteImport } from './routes/_authenticated/app.marketplace-factory'
 import { Route as AuthenticatedAppMcpReviewRouteImport } from './routes/_authenticated/app.mcp-review'
 import { Route as AuthenticatedAppMigrationFactoryRouteImport } from './routes/_authenticated/app.migration-factory'
 import { Route as AuthenticatedAppOrderIntakeRouteImport } from './routes/_authenticated/app.order-intake'
 import { Route as AuthenticatedAppPartnersRouteImport } from './routes/_authenticated/app.partners'
 import { Route as AuthenticatedAppPlatformDepthRouteImport } from './routes/_authenticated/app.platform-depth'
 import { Route as AuthenticatedAppPlatformKernelRouteImport } from './routes/_authenticated/app.platform-kernel'
+import { Route as AuthenticatedAppPracticeRouteImport } from './routes/_authenticated/app.practice'
 import { Route as AuthenticatedAppProcurementReadinessRouteImport } from './routes/_authenticated/app.procurement-readiness'
 import { Route as AuthenticatedAppRegulatoryMonitoringRouteImport } from './routes/_authenticated/app.regulatory-monitoring'
 import { Route as AuthenticatedAppRoutingRouteImport } from './routes/_authenticated/app.routing'
 import { Route as AuthenticatedAppSalesRouteImport } from './routes/_authenticated/app.sales'
+import { Route as AuthenticatedAppServiceDeskRouteImport } from './routes/_authenticated/app.service-desk'
 import { Route as AuthenticatedAppSettingsRouteImport } from './routes/_authenticated/app.settings'
 import { Route as AuthenticatedAppSharedEnginesRouteImport } from './routes/_authenticated/app.shared-engines'
 import { Route as AuthenticatedAppTenantFactoryRouteImport } from './routes/_authenticated/app.tenant-factory'
 import { Route as AuthenticatedAppTransformationRouteImport } from './routes/_authenticated/app.transformation'
+import { Route as AuthenticatedAppTreasuryAnalystRouteImport } from './routes/_authenticated/app.treasury-analyst'
 import { Route as AuthenticatedAppUtilitiesRouteImport } from './routes/_authenticated/app.utilities'
 import { Route as AuthenticatedAppVerticalPackagesRouteImport } from './routes/_authenticated/app.vertical-packages'
 import { Route as AuthenticatedAppWhatsappRouteImport } from './routes/_authenticated/app.whatsapp'
 import { Route as AuthenticatedAppWorkflowsRouteImport } from './routes/_authenticated/app.workflows'
 import { Route as ApiControlPlaneTenantSnapshotRouteImport } from './routes/api.control-plane.tenant-snapshot'
+import { Route as ApiFinanceCatalogueRouteImport } from './routes/api.finance.catalogue'
 import { Route as ApiHaccoraBridgeRouteImport } from './routes/api.haccora.bridge'
 import { Route as ApiIntegrationsEventsRouteImport } from './routes/api.integrations.events'
 import { Route as ApiIntegrationsGatewayRouteImport } from './routes/api.integrations.gateway'
@@ -102,7 +110,9 @@ import { Route as ApiControlPlaneWorkersProvisioningRouteImport } from './routes
 import { Route as ApiIntegrationsConnectEventsRouteImport } from './routes/api.integrations.connect.events'
 import { Route as ApiIntegrationsHaccoraConnectionIdRouteImport } from './routes/api.integrations.haccora.$connectionId'
 import { Route as ApiIntegrationsRunsRunIdRouteImport } from './routes/api.integrations.runs.$runId'
+import { Route as ApiPlatformWebIntelligenceWorkerRouteImport } from './routes/api.platform.web-intelligence.worker'
 import { Route as ApiPlatformWebhooksDrainRouteImport } from './routes/api.platform.webhooks.drain'
+import { Route as ApiPublicSyndrivaSearchRouteImport } from './routes/api.public.syndriva.search'
 import { Route as ApiPublicTrackTokenRouteImport } from './routes/api.public.track.$token'
 import { Route as ApiPublicTwilioMaskedVoiceRouteImport } from './routes/api.public.twilio.masked-voice'
 import { Route as ApiPublicTwilioOrderIntakeRouteImport } from './routes/api.public.twilio.order-intake'
@@ -189,6 +199,12 @@ const AuthenticatedLandlordRoute = AuthenticatedLandlordRouteImport.update({
   path: '/landlord',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedPracticePortalRoute =
+  AuthenticatedPracticePortalRouteImport.update({
+    id: '/practice-portal',
+    path: '/practice-portal',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const TrackTokenRoute = TrackTokenRouteImport.update({
   id: '/track/$token',
   path: '/track/$token',
@@ -205,6 +221,11 @@ const AuthenticatedAppAccessControlRoute =
     path: '/access-control',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppAegisRoute = AuthenticatedAppAegisRouteImport.update({
+  id: '/aegis',
+  path: '/aegis',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
 const AuthenticatedAppAgentRoute = AuthenticatedAppAgentRouteImport.update({
   id: '/agent',
   path: '/agent',
@@ -334,6 +355,12 @@ const AuthenticatedAppFinanceAiRoute =
     path: '/finance-ai',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppFinanceConnectorsRoute =
+  AuthenticatedAppFinanceConnectorsRouteImport.update({
+    id: '/finance-connectors',
+    path: '/finance-connectors',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppFranchiseSalesRoute =
   AuthenticatedAppFranchiseSalesRouteImport.update({
     id: '/franchise-sales',
@@ -374,6 +401,12 @@ const AuthenticatedAppIntelligenceRoute =
     path: '/intelligence',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppMarketplaceFactoryRoute =
+  AuthenticatedAppMarketplaceFactoryRouteImport.update({
+    id: '/marketplace-factory',
+    path: '/marketplace-factory',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppMcpReviewRoute =
   AuthenticatedAppMcpReviewRouteImport.update({
     id: '/mcp-review',
@@ -410,6 +443,12 @@ const AuthenticatedAppPlatformKernelRoute =
     path: '/platform-kernel',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppPracticeRoute =
+  AuthenticatedAppPracticeRouteImport.update({
+    id: '/practice',
+    path: '/practice',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppProcurementReadinessRoute =
   AuthenticatedAppProcurementReadinessRouteImport.update({
     id: '/procurement-readiness',
@@ -432,6 +471,12 @@ const AuthenticatedAppSalesRoute = AuthenticatedAppSalesRouteImport.update({
   path: '/sales',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const AuthenticatedAppServiceDeskRoute =
+  AuthenticatedAppServiceDeskRouteImport.update({
+    id: '/service-desk',
+    path: '/service-desk',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 const AuthenticatedAppSettingsRoute =
   AuthenticatedAppSettingsRouteImport.update({
     id: '/settings',
@@ -454,6 +499,12 @@ const AuthenticatedAppTransformationRoute =
   AuthenticatedAppTransformationRouteImport.update({
     id: '/transformation',
     path: '/transformation',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppTreasuryAnalystRoute =
+  AuthenticatedAppTreasuryAnalystRouteImport.update({
+    id: '/treasury-analyst',
+    path: '/treasury-analyst',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
 const AuthenticatedAppUtilitiesRoute =
@@ -486,6 +537,11 @@ const ApiControlPlaneTenantSnapshotRoute =
     path: '/api/control-plane/tenant-snapshot',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiFinanceCatalogueRoute = ApiFinanceCatalogueRouteImport.update({
+  id: '/api/finance/catalogue',
+  path: '/api/finance/catalogue',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiHaccoraBridgeRoute = ApiHaccoraBridgeRouteImport.update({
   id: '/api/haccora/bridge',
   path: '/api/haccora/bridge',
@@ -630,12 +686,23 @@ const ApiIntegrationsRunsRunIdRoute =
     path: '/api/integrations/runs/$runId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPlatformWebIntelligenceWorkerRoute =
+  ApiPlatformWebIntelligenceWorkerRouteImport.update({
+    id: '/api/platform/web-intelligence/worker',
+    path: '/api/platform/web-intelligence/worker',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPlatformWebhooksDrainRoute =
   ApiPlatformWebhooksDrainRouteImport.update({
     id: '/api/platform/webhooks/drain',
     path: '/api/platform/webhooks/drain',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicSyndrivaSearchRoute = ApiPublicSyndrivaSearchRouteImport.update({
+  id: '/api/public/syndriva/search',
+  path: '/api/public/syndriva/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicTrackTokenRoute = ApiPublicTrackTokenRouteImport.update({
   id: '/api/public/track/$token',
   path: '/api/public/track/$token',
@@ -688,8 +755,10 @@ export interface FileRoutesByFullPath {
   '/workflow-packs': typeof WorkflowPacksRoute
   '/app': typeof AuthenticatedAppRouteWithChildren
   '/landlord': typeof AuthenticatedLandlordRoute
+  '/practice-portal': typeof AuthenticatedPracticePortalRoute
   '/track/$token': typeof TrackTokenRoute
   '/app/access-control': typeof AuthenticatedAppAccessControlRoute
+  '/app/aegis': typeof AuthenticatedAppAegisRoute
   '/app/agent': typeof AuthenticatedAppAgentRoute
   '/app/ai-employees': typeof AuthenticatedAppAiEmployeesRoute
   '/app/analytics': typeof AuthenticatedAppAnalyticsRoute
@@ -712,6 +781,7 @@ export interface FileRoutesByFullPath {
   '/app/embedded-finance': typeof AuthenticatedAppEmbeddedFinanceRoute
   '/app/feedback': typeof AuthenticatedAppFeedbackRoute
   '/app/finance-ai': typeof AuthenticatedAppFinanceAiRoute
+  '/app/finance-connectors': typeof AuthenticatedAppFinanceConnectorsRoute
   '/app/franchise-sales': typeof AuthenticatedAppFranchiseSalesRoute
   '/app/growth': typeof AuthenticatedAppGrowthRoute
   '/app/growth-lab': typeof AuthenticatedAppGrowthLabRoute
@@ -719,25 +789,30 @@ export interface FileRoutesByFullPath {
   '/app/inbox': typeof AuthenticatedAppInboxRoute
   '/app/integrations': typeof AuthenticatedAppIntegrationsRoute
   '/app/intelligence': typeof AuthenticatedAppIntelligenceRoute
+  '/app/marketplace-factory': typeof AuthenticatedAppMarketplaceFactoryRoute
   '/app/mcp-review': typeof AuthenticatedAppMcpReviewRoute
   '/app/migration-factory': typeof AuthenticatedAppMigrationFactoryRoute
   '/app/order-intake': typeof AuthenticatedAppOrderIntakeRoute
   '/app/partners': typeof AuthenticatedAppPartnersRoute
   '/app/platform-depth': typeof AuthenticatedAppPlatformDepthRoute
   '/app/platform-kernel': typeof AuthenticatedAppPlatformKernelRoute
+  '/app/practice': typeof AuthenticatedAppPracticeRoute
   '/app/procurement-readiness': typeof AuthenticatedAppProcurementReadinessRoute
   '/app/regulatory-monitoring': typeof AuthenticatedAppRegulatoryMonitoringRoute
   '/app/routing': typeof AuthenticatedAppRoutingRoute
   '/app/sales': typeof AuthenticatedAppSalesRoute
+  '/app/service-desk': typeof AuthenticatedAppServiceDeskRoute
   '/app/settings': typeof AuthenticatedAppSettingsRoute
   '/app/shared-engines': typeof AuthenticatedAppSharedEnginesRoute
   '/app/tenant-factory': typeof AuthenticatedAppTenantFactoryRoute
   '/app/transformation': typeof AuthenticatedAppTransformationRoute
+  '/app/treasury-analyst': typeof AuthenticatedAppTreasuryAnalystRoute
   '/app/utilities': typeof AuthenticatedAppUtilitiesRoute
   '/app/vertical-packages': typeof AuthenticatedAppVerticalPackagesRoute
   '/app/whatsapp': typeof AuthenticatedAppWhatsappRoute
   '/app/workflows': typeof AuthenticatedAppWorkflowsRoute
   '/api/control-plane/tenant-snapshot': typeof ApiControlPlaneTenantSnapshotRoute
+  '/api/finance/catalogue': typeof ApiFinanceCatalogueRoute
   '/api/haccora/bridge': typeof ApiHaccoraBridgeRoute
   '/api/integrations/events': typeof ApiIntegrationsEventsRoute
   '/api/integrations/gateway': typeof ApiIntegrationsGatewayRoute
@@ -764,7 +839,9 @@ export interface FileRoutesByFullPath {
   '/api/integrations/connect/events': typeof ApiIntegrationsConnectEventsRoute
   '/api/integrations/haccora/$connectionId': typeof ApiIntegrationsHaccoraConnectionIdRoute
   '/api/integrations/runs/$runId': typeof ApiIntegrationsRunsRunIdRouteWithChildren
+  '/api/platform/web-intelligence/worker': typeof ApiPlatformWebIntelligenceWorkerRoute
   '/api/platform/webhooks/drain': typeof ApiPlatformWebhooksDrainRoute
+  '/api/public/syndriva/search': typeof ApiPublicSyndrivaSearchRoute
   '/api/public/track/$token': typeof ApiPublicTrackTokenRoute
   '/api/public/twilio/masked-voice': typeof ApiPublicTwilioMaskedVoiceRoute
   '/api/public/twilio/order-intake': typeof ApiPublicTwilioOrderIntakeRoute
@@ -788,8 +865,10 @@ export interface FileRoutesByTo {
   '/website': typeof WebsiteRoute
   '/workflow-packs': typeof WorkflowPacksRoute
   '/landlord': typeof AuthenticatedLandlordRoute
+  '/practice-portal': typeof AuthenticatedPracticePortalRoute
   '/track/$token': typeof TrackTokenRoute
   '/app/access-control': typeof AuthenticatedAppAccessControlRoute
+  '/app/aegis': typeof AuthenticatedAppAegisRoute
   '/app/agent': typeof AuthenticatedAppAgentRoute
   '/app/ai-employees': typeof AuthenticatedAppAiEmployeesRoute
   '/app/analytics': typeof AuthenticatedAppAnalyticsRoute
@@ -811,6 +890,7 @@ export interface FileRoutesByTo {
   '/app/embedded-finance': typeof AuthenticatedAppEmbeddedFinanceRoute
   '/app/feedback': typeof AuthenticatedAppFeedbackRoute
   '/app/finance-ai': typeof AuthenticatedAppFinanceAiRoute
+  '/app/finance-connectors': typeof AuthenticatedAppFinanceConnectorsRoute
   '/app/franchise-sales': typeof AuthenticatedAppFranchiseSalesRoute
   '/app/growth': typeof AuthenticatedAppGrowthRoute
   '/app/growth-lab': typeof AuthenticatedAppGrowthLabRoute
@@ -818,25 +898,30 @@ export interface FileRoutesByTo {
   '/app/inbox': typeof AuthenticatedAppInboxRoute
   '/app/integrations': typeof AuthenticatedAppIntegrationsRoute
   '/app/intelligence': typeof AuthenticatedAppIntelligenceRoute
+  '/app/marketplace-factory': typeof AuthenticatedAppMarketplaceFactoryRoute
   '/app/mcp-review': typeof AuthenticatedAppMcpReviewRoute
   '/app/migration-factory': typeof AuthenticatedAppMigrationFactoryRoute
   '/app/order-intake': typeof AuthenticatedAppOrderIntakeRoute
   '/app/partners': typeof AuthenticatedAppPartnersRoute
   '/app/platform-depth': typeof AuthenticatedAppPlatformDepthRoute
   '/app/platform-kernel': typeof AuthenticatedAppPlatformKernelRoute
+  '/app/practice': typeof AuthenticatedAppPracticeRoute
   '/app/procurement-readiness': typeof AuthenticatedAppProcurementReadinessRoute
   '/app/regulatory-monitoring': typeof AuthenticatedAppRegulatoryMonitoringRoute
   '/app/routing': typeof AuthenticatedAppRoutingRoute
   '/app/sales': typeof AuthenticatedAppSalesRoute
+  '/app/service-desk': typeof AuthenticatedAppServiceDeskRoute
   '/app/settings': typeof AuthenticatedAppSettingsRoute
   '/app/shared-engines': typeof AuthenticatedAppSharedEnginesRoute
   '/app/tenant-factory': typeof AuthenticatedAppTenantFactoryRoute
   '/app/transformation': typeof AuthenticatedAppTransformationRoute
+  '/app/treasury-analyst': typeof AuthenticatedAppTreasuryAnalystRoute
   '/app/utilities': typeof AuthenticatedAppUtilitiesRoute
   '/app/vertical-packages': typeof AuthenticatedAppVerticalPackagesRoute
   '/app/whatsapp': typeof AuthenticatedAppWhatsappRoute
   '/app/workflows': typeof AuthenticatedAppWorkflowsRoute
   '/api/control-plane/tenant-snapshot': typeof ApiControlPlaneTenantSnapshotRoute
+  '/api/finance/catalogue': typeof ApiFinanceCatalogueRoute
   '/api/haccora/bridge': typeof ApiHaccoraBridgeRoute
   '/api/integrations/events': typeof ApiIntegrationsEventsRoute
   '/api/integrations/gateway': typeof ApiIntegrationsGatewayRoute
@@ -863,7 +948,9 @@ export interface FileRoutesByTo {
   '/api/integrations/connect/events': typeof ApiIntegrationsConnectEventsRoute
   '/api/integrations/haccora/$connectionId': typeof ApiIntegrationsHaccoraConnectionIdRoute
   '/api/integrations/runs/$runId': typeof ApiIntegrationsRunsRunIdRouteWithChildren
+  '/api/platform/web-intelligence/worker': typeof ApiPlatformWebIntelligenceWorkerRoute
   '/api/platform/webhooks/drain': typeof ApiPlatformWebhooksDrainRoute
+  '/api/public/syndriva/search': typeof ApiPublicSyndrivaSearchRoute
   '/api/public/track/$token': typeof ApiPublicTrackTokenRoute
   '/api/public/twilio/masked-voice': typeof ApiPublicTwilioMaskedVoiceRoute
   '/api/public/twilio/order-intake': typeof ApiPublicTwilioOrderIntakeRoute
@@ -890,8 +977,10 @@ export interface FileRoutesById {
   '/workflow-packs': typeof WorkflowPacksRoute
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/landlord': typeof AuthenticatedLandlordRoute
+  '/_authenticated/practice-portal': typeof AuthenticatedPracticePortalRoute
   '/track/$token': typeof TrackTokenRoute
   '/_authenticated/app/access-control': typeof AuthenticatedAppAccessControlRoute
+  '/_authenticated/app/aegis': typeof AuthenticatedAppAegisRoute
   '/_authenticated/app/agent': typeof AuthenticatedAppAgentRoute
   '/_authenticated/app/ai-employees': typeof AuthenticatedAppAiEmployeesRoute
   '/_authenticated/app/analytics': typeof AuthenticatedAppAnalyticsRoute
@@ -914,6 +1003,7 @@ export interface FileRoutesById {
   '/_authenticated/app/embedded-finance': typeof AuthenticatedAppEmbeddedFinanceRoute
   '/_authenticated/app/feedback': typeof AuthenticatedAppFeedbackRoute
   '/_authenticated/app/finance-ai': typeof AuthenticatedAppFinanceAiRoute
+  '/_authenticated/app/finance-connectors': typeof AuthenticatedAppFinanceConnectorsRoute
   '/_authenticated/app/franchise-sales': typeof AuthenticatedAppFranchiseSalesRoute
   '/_authenticated/app/growth': typeof AuthenticatedAppGrowthRoute
   '/_authenticated/app/growth-lab': typeof AuthenticatedAppGrowthLabRoute
@@ -921,25 +1011,30 @@ export interface FileRoutesById {
   '/_authenticated/app/inbox': typeof AuthenticatedAppInboxRoute
   '/_authenticated/app/integrations': typeof AuthenticatedAppIntegrationsRoute
   '/_authenticated/app/intelligence': typeof AuthenticatedAppIntelligenceRoute
+  '/_authenticated/app/marketplace-factory': typeof AuthenticatedAppMarketplaceFactoryRoute
   '/_authenticated/app/mcp-review': typeof AuthenticatedAppMcpReviewRoute
   '/_authenticated/app/migration-factory': typeof AuthenticatedAppMigrationFactoryRoute
   '/_authenticated/app/order-intake': typeof AuthenticatedAppOrderIntakeRoute
   '/_authenticated/app/partners': typeof AuthenticatedAppPartnersRoute
   '/_authenticated/app/platform-depth': typeof AuthenticatedAppPlatformDepthRoute
   '/_authenticated/app/platform-kernel': typeof AuthenticatedAppPlatformKernelRoute
+  '/_authenticated/app/practice': typeof AuthenticatedAppPracticeRoute
   '/_authenticated/app/procurement-readiness': typeof AuthenticatedAppProcurementReadinessRoute
   '/_authenticated/app/regulatory-monitoring': typeof AuthenticatedAppRegulatoryMonitoringRoute
   '/_authenticated/app/routing': typeof AuthenticatedAppRoutingRoute
   '/_authenticated/app/sales': typeof AuthenticatedAppSalesRoute
+  '/_authenticated/app/service-desk': typeof AuthenticatedAppServiceDeskRoute
   '/_authenticated/app/settings': typeof AuthenticatedAppSettingsRoute
   '/_authenticated/app/shared-engines': typeof AuthenticatedAppSharedEnginesRoute
   '/_authenticated/app/tenant-factory': typeof AuthenticatedAppTenantFactoryRoute
   '/_authenticated/app/transformation': typeof AuthenticatedAppTransformationRoute
+  '/_authenticated/app/treasury-analyst': typeof AuthenticatedAppTreasuryAnalystRoute
   '/_authenticated/app/utilities': typeof AuthenticatedAppUtilitiesRoute
   '/_authenticated/app/vertical-packages': typeof AuthenticatedAppVerticalPackagesRoute
   '/_authenticated/app/whatsapp': typeof AuthenticatedAppWhatsappRoute
   '/_authenticated/app/workflows': typeof AuthenticatedAppWorkflowsRoute
   '/api/control-plane/tenant-snapshot': typeof ApiControlPlaneTenantSnapshotRoute
+  '/api/finance/catalogue': typeof ApiFinanceCatalogueRoute
   '/api/haccora/bridge': typeof ApiHaccoraBridgeRoute
   '/api/integrations/events': typeof ApiIntegrationsEventsRoute
   '/api/integrations/gateway': typeof ApiIntegrationsGatewayRoute
@@ -966,7 +1061,9 @@ export interface FileRoutesById {
   '/api/integrations/connect/events': typeof ApiIntegrationsConnectEventsRoute
   '/api/integrations/haccora/$connectionId': typeof ApiIntegrationsHaccoraConnectionIdRoute
   '/api/integrations/runs/$runId': typeof ApiIntegrationsRunsRunIdRouteWithChildren
+  '/api/platform/web-intelligence/worker': typeof ApiPlatformWebIntelligenceWorkerRoute
   '/api/platform/webhooks/drain': typeof ApiPlatformWebhooksDrainRoute
+  '/api/public/syndriva/search': typeof ApiPublicSyndrivaSearchRoute
   '/api/public/track/$token': typeof ApiPublicTrackTokenRoute
   '/api/public/twilio/masked-voice': typeof ApiPublicTwilioMaskedVoiceRoute
   '/api/public/twilio/order-intake': typeof ApiPublicTwilioOrderIntakeRoute
@@ -993,8 +1090,10 @@ export interface FileRouteTypes {
     | '/workflow-packs'
     | '/app'
     | '/landlord'
+    | '/practice-portal'
     | '/track/$token'
     | '/app/access-control'
+    | '/app/aegis'
     | '/app/agent'
     | '/app/ai-employees'
     | '/app/analytics'
@@ -1017,6 +1116,7 @@ export interface FileRouteTypes {
     | '/app/embedded-finance'
     | '/app/feedback'
     | '/app/finance-ai'
+    | '/app/finance-connectors'
     | '/app/franchise-sales'
     | '/app/growth'
     | '/app/growth-lab'
@@ -1024,25 +1124,30 @@ export interface FileRouteTypes {
     | '/app/inbox'
     | '/app/integrations'
     | '/app/intelligence'
+    | '/app/marketplace-factory'
     | '/app/mcp-review'
     | '/app/migration-factory'
     | '/app/order-intake'
     | '/app/partners'
     | '/app/platform-depth'
     | '/app/platform-kernel'
+    | '/app/practice'
     | '/app/procurement-readiness'
     | '/app/regulatory-monitoring'
     | '/app/routing'
     | '/app/sales'
+    | '/app/service-desk'
     | '/app/settings'
     | '/app/shared-engines'
     | '/app/tenant-factory'
     | '/app/transformation'
+    | '/app/treasury-analyst'
     | '/app/utilities'
     | '/app/vertical-packages'
     | '/app/whatsapp'
     | '/app/workflows'
     | '/api/control-plane/tenant-snapshot'
+    | '/api/finance/catalogue'
     | '/api/haccora/bridge'
     | '/api/integrations/events'
     | '/api/integrations/gateway'
@@ -1069,7 +1174,9 @@ export interface FileRouteTypes {
     | '/api/integrations/connect/events'
     | '/api/integrations/haccora/$connectionId'
     | '/api/integrations/runs/$runId'
+    | '/api/platform/web-intelligence/worker'
     | '/api/platform/webhooks/drain'
+    | '/api/public/syndriva/search'
     | '/api/public/track/$token'
     | '/api/public/twilio/masked-voice'
     | '/api/public/twilio/order-intake'
@@ -1093,8 +1200,10 @@ export interface FileRouteTypes {
     | '/website'
     | '/workflow-packs'
     | '/landlord'
+    | '/practice-portal'
     | '/track/$token'
     | '/app/access-control'
+    | '/app/aegis'
     | '/app/agent'
     | '/app/ai-employees'
     | '/app/analytics'
@@ -1116,6 +1225,7 @@ export interface FileRouteTypes {
     | '/app/embedded-finance'
     | '/app/feedback'
     | '/app/finance-ai'
+    | '/app/finance-connectors'
     | '/app/franchise-sales'
     | '/app/growth'
     | '/app/growth-lab'
@@ -1123,25 +1233,30 @@ export interface FileRouteTypes {
     | '/app/inbox'
     | '/app/integrations'
     | '/app/intelligence'
+    | '/app/marketplace-factory'
     | '/app/mcp-review'
     | '/app/migration-factory'
     | '/app/order-intake'
     | '/app/partners'
     | '/app/platform-depth'
     | '/app/platform-kernel'
+    | '/app/practice'
     | '/app/procurement-readiness'
     | '/app/regulatory-monitoring'
     | '/app/routing'
     | '/app/sales'
+    | '/app/service-desk'
     | '/app/settings'
     | '/app/shared-engines'
     | '/app/tenant-factory'
     | '/app/transformation'
+    | '/app/treasury-analyst'
     | '/app/utilities'
     | '/app/vertical-packages'
     | '/app/whatsapp'
     | '/app/workflows'
     | '/api/control-plane/tenant-snapshot'
+    | '/api/finance/catalogue'
     | '/api/haccora/bridge'
     | '/api/integrations/events'
     | '/api/integrations/gateway'
@@ -1168,7 +1283,9 @@ export interface FileRouteTypes {
     | '/api/integrations/connect/events'
     | '/api/integrations/haccora/$connectionId'
     | '/api/integrations/runs/$runId'
+    | '/api/platform/web-intelligence/worker'
     | '/api/platform/webhooks/drain'
+    | '/api/public/syndriva/search'
     | '/api/public/track/$token'
     | '/api/public/twilio/masked-voice'
     | '/api/public/twilio/order-intake'
@@ -1194,8 +1311,10 @@ export interface FileRouteTypes {
     | '/workflow-packs'
     | '/_authenticated/app'
     | '/_authenticated/landlord'
+    | '/_authenticated/practice-portal'
     | '/track/$token'
     | '/_authenticated/app/access-control'
+    | '/_authenticated/app/aegis'
     | '/_authenticated/app/agent'
     | '/_authenticated/app/ai-employees'
     | '/_authenticated/app/analytics'
@@ -1218,6 +1337,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/embedded-finance'
     | '/_authenticated/app/feedback'
     | '/_authenticated/app/finance-ai'
+    | '/_authenticated/app/finance-connectors'
     | '/_authenticated/app/franchise-sales'
     | '/_authenticated/app/growth'
     | '/_authenticated/app/growth-lab'
@@ -1225,25 +1345,30 @@ export interface FileRouteTypes {
     | '/_authenticated/app/inbox'
     | '/_authenticated/app/integrations'
     | '/_authenticated/app/intelligence'
+    | '/_authenticated/app/marketplace-factory'
     | '/_authenticated/app/mcp-review'
     | '/_authenticated/app/migration-factory'
     | '/_authenticated/app/order-intake'
     | '/_authenticated/app/partners'
     | '/_authenticated/app/platform-depth'
     | '/_authenticated/app/platform-kernel'
+    | '/_authenticated/app/practice'
     | '/_authenticated/app/procurement-readiness'
     | '/_authenticated/app/regulatory-monitoring'
     | '/_authenticated/app/routing'
     | '/_authenticated/app/sales'
+    | '/_authenticated/app/service-desk'
     | '/_authenticated/app/settings'
     | '/_authenticated/app/shared-engines'
     | '/_authenticated/app/tenant-factory'
     | '/_authenticated/app/transformation'
+    | '/_authenticated/app/treasury-analyst'
     | '/_authenticated/app/utilities'
     | '/_authenticated/app/vertical-packages'
     | '/_authenticated/app/whatsapp'
     | '/_authenticated/app/workflows'
     | '/api/control-plane/tenant-snapshot'
+    | '/api/finance/catalogue'
     | '/api/haccora/bridge'
     | '/api/integrations/events'
     | '/api/integrations/gateway'
@@ -1270,7 +1395,9 @@ export interface FileRouteTypes {
     | '/api/integrations/connect/events'
     | '/api/integrations/haccora/$connectionId'
     | '/api/integrations/runs/$runId'
+    | '/api/platform/web-intelligence/worker'
     | '/api/platform/webhooks/drain'
+    | '/api/public/syndriva/search'
     | '/api/public/track/$token'
     | '/api/public/twilio/masked-voice'
     | '/api/public/twilio/order-intake'
@@ -1297,6 +1424,7 @@ export interface RootRouteChildren {
   WorkflowPacksRoute: typeof WorkflowPacksRoute
   TrackTokenRoute: typeof TrackTokenRoute
   ApiControlPlaneTenantSnapshotRoute: typeof ApiControlPlaneTenantSnapshotRoute
+  ApiFinanceCatalogueRoute: typeof ApiFinanceCatalogueRoute
   ApiHaccoraBridgeRoute: typeof ApiHaccoraBridgeRoute
   ApiIntegrationsEventsRoute: typeof ApiIntegrationsEventsRoute
   ApiIntegrationsGatewayRoute: typeof ApiIntegrationsGatewayRoute
@@ -1321,7 +1449,9 @@ export interface RootRouteChildren {
   ApiIntegrationsConnectEventsRoute: typeof ApiIntegrationsConnectEventsRoute
   ApiIntegrationsHaccoraConnectionIdRoute: typeof ApiIntegrationsHaccoraConnectionIdRoute
   ApiIntegrationsRunsRunIdRoute: typeof ApiIntegrationsRunsRunIdRouteWithChildren
+  ApiPlatformWebIntelligenceWorkerRoute: typeof ApiPlatformWebIntelligenceWorkerRoute
   ApiPlatformWebhooksDrainRoute: typeof ApiPlatformWebhooksDrainRoute
+  ApiPublicSyndrivaSearchRoute: typeof ApiPublicSyndrivaSearchRoute
   ApiPublicTrackTokenRoute: typeof ApiPublicTrackTokenRoute
   ApiPublicTwilioMaskedVoiceRoute: typeof ApiPublicTwilioMaskedVoiceRoute
   ApiPublicTwilioOrderIntakeRoute: typeof ApiPublicTwilioOrderIntakeRoute
@@ -1443,6 +1573,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLandlordRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/practice-portal': {
+      id: '/_authenticated/practice-portal'
+      path: '/practice-portal'
+      fullPath: '/practice-portal'
+      preLoaderRoute: typeof AuthenticatedPracticePortalRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/track/$token': {
       id: '/track/$token'
       path: '/track/$token'
@@ -1462,6 +1599,13 @@ declare module '@tanstack/react-router' {
       path: '/access-control'
       fullPath: '/app/access-control'
       preLoaderRoute: typeof AuthenticatedAppAccessControlRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/aegis': {
+      id: '/_authenticated/app/aegis'
+      path: '/aegis'
+      fullPath: '/app/aegis'
+      preLoaderRoute: typeof AuthenticatedAppAegisRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/agent': {
@@ -1618,6 +1762,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppFinanceAiRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/finance-connectors': {
+      id: '/_authenticated/app/finance-connectors'
+      path: '/finance-connectors'
+      fullPath: '/app/finance-connectors'
+      preLoaderRoute: typeof AuthenticatedAppFinanceConnectorsRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/franchise-sales': {
       id: '/_authenticated/app/franchise-sales'
       path: '/franchise-sales'
@@ -1667,6 +1818,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppIntelligenceRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/marketplace-factory': {
+      id: '/_authenticated/app/marketplace-factory'
+      path: '/marketplace-factory'
+      fullPath: '/app/marketplace-factory'
+      preLoaderRoute: typeof AuthenticatedAppMarketplaceFactoryRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/mcp-review': {
       id: '/_authenticated/app/mcp-review'
       path: '/mcp-review'
@@ -1709,6 +1867,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppPlatformKernelRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/practice': {
+      id: '/_authenticated/app/practice'
+      path: '/practice'
+      fullPath: '/app/practice'
+      preLoaderRoute: typeof AuthenticatedAppPracticeRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/procurement-readiness': {
       id: '/_authenticated/app/procurement-readiness'
       path: '/procurement-readiness'
@@ -1737,6 +1902,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppSalesRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/service-desk': {
+      id: '/_authenticated/app/service-desk'
+      path: '/service-desk'
+      fullPath: '/app/service-desk'
+      preLoaderRoute: typeof AuthenticatedAppServiceDeskRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
     '/_authenticated/app/settings': {
       id: '/_authenticated/app/settings'
       path: '/settings'
@@ -1763,6 +1935,13 @@ declare module '@tanstack/react-router' {
       path: '/transformation'
       fullPath: '/app/transformation'
       preLoaderRoute: typeof AuthenticatedAppTransformationRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/treasury-analyst': {
+      id: '/_authenticated/app/treasury-analyst'
+      path: '/treasury-analyst'
+      fullPath: '/app/treasury-analyst'
+      preLoaderRoute: typeof AuthenticatedAppTreasuryAnalystRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/utilities': {
@@ -1798,6 +1977,13 @@ declare module '@tanstack/react-router' {
       path: '/api/control-plane/tenant-snapshot'
       fullPath: '/api/control-plane/tenant-snapshot'
       preLoaderRoute: typeof ApiControlPlaneTenantSnapshotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/finance/catalogue': {
+      id: '/api/finance/catalogue'
+      path: '/api/finance/catalogue'
+      fullPath: '/api/finance/catalogue'
+      preLoaderRoute: typeof ApiFinanceCatalogueRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/haccora/bridge': {
@@ -1982,11 +2168,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiIntegrationsRunsRunIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/platform/web-intelligence/worker': {
+      id: '/api/platform/web-intelligence/worker'
+      path: '/api/platform/web-intelligence/worker'
+      fullPath: '/api/platform/web-intelligence/worker'
+      preLoaderRoute: typeof ApiPlatformWebIntelligenceWorkerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/platform/webhooks/drain': {
       id: '/api/platform/webhooks/drain'
       path: '/api/platform/webhooks/drain'
       fullPath: '/api/platform/webhooks/drain'
       preLoaderRoute: typeof ApiPlatformWebhooksDrainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/syndriva/search': {
+      id: '/api/public/syndriva/search'
+      path: '/api/public/syndriva/search'
+      fullPath: '/api/public/syndriva/search'
+      preLoaderRoute: typeof ApiPublicSyndrivaSearchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/track/$token': {
@@ -2051,6 +2251,7 @@ const AuthenticatedAppCasesRouteWithChildren =
 
 interface AuthenticatedAppRouteChildren {
   AuthenticatedAppAccessControlRoute: typeof AuthenticatedAppAccessControlRoute
+  AuthenticatedAppAegisRoute: typeof AuthenticatedAppAegisRoute
   AuthenticatedAppAgentRoute: typeof AuthenticatedAppAgentRoute
   AuthenticatedAppAiEmployeesRoute: typeof AuthenticatedAppAiEmployeesRoute
   AuthenticatedAppAnalyticsRoute: typeof AuthenticatedAppAnalyticsRoute
@@ -2073,6 +2274,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppEmbeddedFinanceRoute: typeof AuthenticatedAppEmbeddedFinanceRoute
   AuthenticatedAppFeedbackRoute: typeof AuthenticatedAppFeedbackRoute
   AuthenticatedAppFinanceAiRoute: typeof AuthenticatedAppFinanceAiRoute
+  AuthenticatedAppFinanceConnectorsRoute: typeof AuthenticatedAppFinanceConnectorsRoute
   AuthenticatedAppFranchiseSalesRoute: typeof AuthenticatedAppFranchiseSalesRoute
   AuthenticatedAppGrowthRoute: typeof AuthenticatedAppGrowthRoute
   AuthenticatedAppGrowthLabRoute: typeof AuthenticatedAppGrowthLabRoute
@@ -2080,20 +2282,24 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppInboxRoute: typeof AuthenticatedAppInboxRoute
   AuthenticatedAppIntegrationsRoute: typeof AuthenticatedAppIntegrationsRoute
   AuthenticatedAppIntelligenceRoute: typeof AuthenticatedAppIntelligenceRoute
+  AuthenticatedAppMarketplaceFactoryRoute: typeof AuthenticatedAppMarketplaceFactoryRoute
   AuthenticatedAppMcpReviewRoute: typeof AuthenticatedAppMcpReviewRoute
   AuthenticatedAppMigrationFactoryRoute: typeof AuthenticatedAppMigrationFactoryRoute
   AuthenticatedAppOrderIntakeRoute: typeof AuthenticatedAppOrderIntakeRoute
   AuthenticatedAppPartnersRoute: typeof AuthenticatedAppPartnersRoute
   AuthenticatedAppPlatformDepthRoute: typeof AuthenticatedAppPlatformDepthRoute
   AuthenticatedAppPlatformKernelRoute: typeof AuthenticatedAppPlatformKernelRoute
+  AuthenticatedAppPracticeRoute: typeof AuthenticatedAppPracticeRoute
   AuthenticatedAppProcurementReadinessRoute: typeof AuthenticatedAppProcurementReadinessRoute
   AuthenticatedAppRegulatoryMonitoringRoute: typeof AuthenticatedAppRegulatoryMonitoringRoute
   AuthenticatedAppRoutingRoute: typeof AuthenticatedAppRoutingRoute
   AuthenticatedAppSalesRoute: typeof AuthenticatedAppSalesRoute
+  AuthenticatedAppServiceDeskRoute: typeof AuthenticatedAppServiceDeskRoute
   AuthenticatedAppSettingsRoute: typeof AuthenticatedAppSettingsRoute
   AuthenticatedAppSharedEnginesRoute: typeof AuthenticatedAppSharedEnginesRoute
   AuthenticatedAppTenantFactoryRoute: typeof AuthenticatedAppTenantFactoryRoute
   AuthenticatedAppTransformationRoute: typeof AuthenticatedAppTransformationRoute
+  AuthenticatedAppTreasuryAnalystRoute: typeof AuthenticatedAppTreasuryAnalystRoute
   AuthenticatedAppUtilitiesRoute: typeof AuthenticatedAppUtilitiesRoute
   AuthenticatedAppVerticalPackagesRoute: typeof AuthenticatedAppVerticalPackagesRoute
   AuthenticatedAppWhatsappRoute: typeof AuthenticatedAppWhatsappRoute
@@ -2103,6 +2309,7 @@ interface AuthenticatedAppRouteChildren {
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppAccessControlRoute: AuthenticatedAppAccessControlRoute,
+  AuthenticatedAppAegisRoute: AuthenticatedAppAegisRoute,
   AuthenticatedAppAgentRoute: AuthenticatedAppAgentRoute,
   AuthenticatedAppAiEmployeesRoute: AuthenticatedAppAiEmployeesRoute,
   AuthenticatedAppAnalyticsRoute: AuthenticatedAppAnalyticsRoute,
@@ -2128,6 +2335,8 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppEmbeddedFinanceRoute: AuthenticatedAppEmbeddedFinanceRoute,
   AuthenticatedAppFeedbackRoute: AuthenticatedAppFeedbackRoute,
   AuthenticatedAppFinanceAiRoute: AuthenticatedAppFinanceAiRoute,
+  AuthenticatedAppFinanceConnectorsRoute:
+    AuthenticatedAppFinanceConnectorsRoute,
   AuthenticatedAppFranchiseSalesRoute: AuthenticatedAppFranchiseSalesRoute,
   AuthenticatedAppGrowthRoute: AuthenticatedAppGrowthRoute,
   AuthenticatedAppGrowthLabRoute: AuthenticatedAppGrowthLabRoute,
@@ -2135,22 +2344,27 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppInboxRoute: AuthenticatedAppInboxRoute,
   AuthenticatedAppIntegrationsRoute: AuthenticatedAppIntegrationsRoute,
   AuthenticatedAppIntelligenceRoute: AuthenticatedAppIntelligenceRoute,
+  AuthenticatedAppMarketplaceFactoryRoute:
+    AuthenticatedAppMarketplaceFactoryRoute,
   AuthenticatedAppMcpReviewRoute: AuthenticatedAppMcpReviewRoute,
   AuthenticatedAppMigrationFactoryRoute: AuthenticatedAppMigrationFactoryRoute,
   AuthenticatedAppOrderIntakeRoute: AuthenticatedAppOrderIntakeRoute,
   AuthenticatedAppPartnersRoute: AuthenticatedAppPartnersRoute,
   AuthenticatedAppPlatformDepthRoute: AuthenticatedAppPlatformDepthRoute,
   AuthenticatedAppPlatformKernelRoute: AuthenticatedAppPlatformKernelRoute,
+  AuthenticatedAppPracticeRoute: AuthenticatedAppPracticeRoute,
   AuthenticatedAppProcurementReadinessRoute:
     AuthenticatedAppProcurementReadinessRoute,
   AuthenticatedAppRegulatoryMonitoringRoute:
     AuthenticatedAppRegulatoryMonitoringRoute,
   AuthenticatedAppRoutingRoute: AuthenticatedAppRoutingRoute,
   AuthenticatedAppSalesRoute: AuthenticatedAppSalesRoute,
+  AuthenticatedAppServiceDeskRoute: AuthenticatedAppServiceDeskRoute,
   AuthenticatedAppSettingsRoute: AuthenticatedAppSettingsRoute,
   AuthenticatedAppSharedEnginesRoute: AuthenticatedAppSharedEnginesRoute,
   AuthenticatedAppTenantFactoryRoute: AuthenticatedAppTenantFactoryRoute,
   AuthenticatedAppTransformationRoute: AuthenticatedAppTransformationRoute,
+  AuthenticatedAppTreasuryAnalystRoute: AuthenticatedAppTreasuryAnalystRoute,
   AuthenticatedAppUtilitiesRoute: AuthenticatedAppUtilitiesRoute,
   AuthenticatedAppVerticalPackagesRoute: AuthenticatedAppVerticalPackagesRoute,
   AuthenticatedAppWhatsappRoute: AuthenticatedAppWhatsappRoute,
@@ -2164,11 +2378,13 @@ const AuthenticatedAppRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAppRoute: typeof AuthenticatedAppRouteWithChildren
   AuthenticatedLandlordRoute: typeof AuthenticatedLandlordRoute
+  AuthenticatedPracticePortalRoute: typeof AuthenticatedPracticePortalRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAppRoute: AuthenticatedAppRouteWithChildren,
   AuthenticatedLandlordRoute: AuthenticatedLandlordRoute,
+  AuthenticatedPracticePortalRoute: AuthenticatedPracticePortalRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -2205,6 +2421,7 @@ const rootRouteChildren: RootRouteChildren = {
   WorkflowPacksRoute: WorkflowPacksRoute,
   TrackTokenRoute: TrackTokenRoute,
   ApiControlPlaneTenantSnapshotRoute: ApiControlPlaneTenantSnapshotRoute,
+  ApiFinanceCatalogueRoute: ApiFinanceCatalogueRoute,
   ApiHaccoraBridgeRoute: ApiHaccoraBridgeRoute,
   ApiIntegrationsEventsRoute: ApiIntegrationsEventsRoute,
   ApiIntegrationsGatewayRoute: ApiIntegrationsGatewayRoute,
@@ -2233,7 +2450,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiIntegrationsHaccoraConnectionIdRoute:
     ApiIntegrationsHaccoraConnectionIdRoute,
   ApiIntegrationsRunsRunIdRoute: ApiIntegrationsRunsRunIdRouteWithChildren,
+  ApiPlatformWebIntelligenceWorkerRoute: ApiPlatformWebIntelligenceWorkerRoute,
   ApiPlatformWebhooksDrainRoute: ApiPlatformWebhooksDrainRoute,
+  ApiPublicSyndrivaSearchRoute: ApiPublicSyndrivaSearchRoute,
   ApiPublicTrackTokenRoute: ApiPublicTrackTokenRoute,
   ApiPublicTwilioMaskedVoiceRoute: ApiPublicTwilioMaskedVoiceRoute,
   ApiPublicTwilioOrderIntakeRoute: ApiPublicTwilioOrderIntakeRoute,

@@ -94,6 +94,34 @@ const reminderRow=await asUser(admin,()=>db.query("SELECT reminder_count,last_re
 await asService(()=>db.query("SELECT public.practice_enqueue_due_reminders(100)"));
 const reminderRow2=await asUser(admin,()=>db.query("SELECT reminder_count FROM public.practice_document_requests WHERE id=$1",[remindRequest]));assert.equal(Number(reminderRow2.rows[0].reminder_count),1);
 const event=await asUser(admin,()=>db.query("SELECT event_type FROM public.platform_events WHERE subject_id=$1",[remindRequest]));assert.equal(event.rows[0].event_type,"practice.request.reminder_due");
+const key=crypto.randomUUID();
+const runBatch=(scope=tenant.tenantId,limit=10)=>db.query("select public.run_scoped_practice_batch($1,'mealdeck',$2,$3) as result",[scope,key,limit]);
+await assert.rejects(()=>asUser(admin,()=>runBatch()),e=>e.code==='42501');
+await assert.rejects(()=>asService(()=>runBatch(crypto.randomUUID())),/Active practice assignment required/);
+await db.query("update tenant_products set status='active' where tenant_id=$1 and product_key='mealdeck'",[tenant.tenantId]);
+await db.query("update tenant_services set valid_from=now()+interval '1 day' where tenant_id=$1 and service_key='omniqora.practice-delivery'",[tenant.tenantId]);
+await assert.rejects(()=>asService(()=>runBatch()),/Active practice assignment required/);
+await db.query("update tenant_services set valid_from=now() where tenant_id=$1 and service_key='omniqora.practice-delivery'",[tenant.tenantId]);
+await db.query("update practice_recurring_work set next_period_start='2023-01-01' where id=$1",[recurring]);
+await db.query("update practice_document_requests set last_reminder_at=now()-interval '5 days' where id=$1",[remindRequest]);
+const batchResult=(await asService(()=>runBatch())).rows[0].result;
+assert.equal(batchResult.generated,1);
+assert.ok(batchResult.reminders>=1);
+assert.deepEqual((await asService(()=>runBatch())).rows[0].result,batchResult);
+await assert.rejects(()=>asService(()=>runBatch(tenant.tenantId,20)),/Practice retry conflict/);
+assert.equal((await db.query("select reminder_count from practice_document_requests where id=$1",[remindRequest])).rows[0].reminder_count,2);
+assert.equal((await db.query("select next_period_start::text as d from practice_recurring_work where id=$1",[recurring])).rows[0].d,'2024-01-01');
+const {runPracticeBatch}=await import('../../scripts/practice-batch.mjs');
+const config={PRACTICE_WORKER_ENABLED:'true',PRACTICE_TENANT_ID:tenant.tenantId,PRACTICE_PRODUCT_KEY:'mealdeck'};
+for(const invalid of [{PRACTICE_WORKER_ENABLED:'false'},{PRACTICE_TENANT_ID:''},{PRACTICE_BATCH_LIMIT:'101'},{PRACTICE_PRODUCT_KEY:'*'}]){
+ await assert.rejects(runPracticeBatch({...config,...invalid},key,()=>assert.fail('unexpected request')),/disabled|Invalid practice/);
+}
+assert.deepEqual(await runPracticeBatch(config,key,async (name,params)=>{
+ assert.equal(name,'run_scoped_practice_batch');
+ const result=await asService(()=>db.query('select public.run_scoped_practice_batch($1,$2,$3,$4) as value',[params._tenant,params._product,params._request,params._limit]));
+ return {data:result.rows[0].value};
+}),batchResult);
+await assert.rejects(runPracticeBatch(config,key,async()=>({error:true})),/unconfirmed/);
 
 await db.close();
 console.log("Practice Operations depth verified");
