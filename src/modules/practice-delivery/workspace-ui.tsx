@@ -24,11 +24,11 @@ export function PracticeConfirmAction({label,title,description,disabled,onConfir
   </AlertDialogContent>
  </AlertDialog>;
 }
-export function PracticeRequestControls({search,filter,onSearch,onFilter,shown,total,history=false,disabled=false}:{search:string;filter:RequestFilter;onSearch:(value:string)=>void;onFilter:(value:RequestFilter)=>void;shown:number;total:number;history?:boolean;disabled?:boolean}){
+export function PracticeRequestControls({search,filter,onSearch,onFilter,shown,total,history=false,disabled=false}:{search:string;filter:RequestFilter;onSearch:(value:string)=>void;onFilter:(value:RequestFilter)=>void;shown:number;total:number|null;history?:boolean;disabled?:boolean}){
  return <div className="grid min-w-0 gap-3 sm:grid-cols-2">
   <label className="grid min-w-0 gap-1 text-sm font-medium">Search requests<Input value={search} maxLength={200} onChange={e=>onSearch(e.target.value)} placeholder="Search by title, instructions or client" disabled={disabled}/></label>
   <label className="grid min-w-0 gap-1 text-sm font-medium">Request status<select className="h-10 w-full min-w-0 rounded-md border bg-background px-2" value={filter} onChange={e=>onFilter(e.target.value as RequestFilter)} disabled={disabled}>{requestFilters.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
-  <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2"><p className="text-sm text-muted-foreground" aria-live="polite">{history?total+" matching requests":"Showing "+shown+" of "+total+" loaded requests"}</p>{(search||filter!=="action")&&<Button size="sm" variant="outline" disabled={disabled} onClick={()=>{onSearch("");onFilter("action");}}>Reset filters</Button>}</div>
+  <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-2"><p className="text-sm text-muted-foreground" aria-live="polite">{history?(total===null?"Checking request count…":total+" matching requests"):"Showing "+shown+" of "+total+" loaded requests"}</p>{(search||filter!=="action")&&<Button size="sm" variant="outline" disabled={disabled} onClick={()=>{onSearch("");onFilter("action");}}>Reset filters</Button>}</div>
  </div>;
 }
 export function PracticeRequestDeadline({request}:{request:RequestQueueEntry}){

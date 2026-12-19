@@ -121,7 +121,7 @@ export const uploadPracticeRequestBatch=createServerFn({method:"POST"}).middlewa
    const existing=await storage.download(path);
    if(existing.error||!existing.data||existing.data.size!==file.size_bytes||existing.data.type!==file.mime_type||
     !matchesPracticeUpload(new Uint8Array(await existing.data.arrayBuffer()),file.size_bytes,file.checksum))
-    throw new Error("The complete document set could not be confirmed. Complete document set could not be confirmed. Refresh request status before retrying. Refresh before retrying.");
+    throw new Error("The complete document set could not be confirmed. Refresh request status before retrying.");
   }
  }
  const expected=prepared.files.map(f=>f.document_id);
