@@ -61,11 +61,7 @@ await db.exec("begin;"+upgrade+"\ncommit;");
 assert.deepEqual(await counts(),before);
 assert.deepEqual(await activation(),initial);
 const { CONNECT_PRODUCT_MANIFESTS } = await import('../src/modules/connect/product-manifests.ts');
-const aliases = {unipathways:'unipathway',motoresq:'all-road-aid',epos:'dishbee'};
-for (const {product} of CONNECT_PRODUCT_MANIFESTS) {
-  const key = aliases[product] ?? product;
-  assert.equal(await scalar("select exists(select 1 from product_services where product_key=$1 and service_key='omniqora.connect')",[key]),true,key);
-}
+const aliases = {mealdeck:'dishbee',unipathways:'unipathway',motoresq:'all-road-aid',epos:'dishbee'};
 for (const routine of ['connect_receive','connect_reserve','connect_receipt','server_append_twilio_reception_message']) {
   assert.equal(await scalar(`select bool_and(has_function_privilege('service_role',oid,'execute')
     and not has_function_privilege('authenticated',oid,'execute')
@@ -159,6 +155,10 @@ await db.query("update tenant_services set status='trial',valid_from=now() where
 assert.equal(await entitled(),false);
 await db.query("update tenant_services set valid_until=now()+interval '1 day' where tenant_id=$1",[tenant]);
 assert.equal(await entitled(),true);
+for (const {product} of CONNECT_PRODUCT_MANIFESTS) {
+  const key = aliases[product] ?? product;
+  assert.equal(await scalar("select exists(select 1 from product_services where product_key=$1 and service_key='omniqora.connect')",[key]),true,key);
+}
 const enterprise = await readFile(new URL("../drizzle/migrations/0005_enterprise_review.sql",import.meta.url),"utf8");
 const enterpriseSources = files.filter(name=>/^[0-9]{14}_(aegis|web_intelligence|finvessa)_.*\.sql$/.test(name)).sort();
 assert.equal(enterpriseSources.length,12);
@@ -280,5 +280,35 @@ assert.equal(await scalar('select status from sales_sequence_actions limit 1'),'
 await assert.rejects(enrolBuyer(buyer),/suppressed|opted|opt.out/i);
 await db.exec('reset role');
 await assert.rejects(db.exec(sales),/Check hosted sales baseline/);
+const connectScope=await readFile(new URL('../drizzle/migrations/0008_connect_binding_scope.sql',import.meta.url),'utf8');
+// Remove only the credential fixture before checking the no-existing-binding guard.
+await assert.rejects(db.exec(connectScope),/Reconcile Connect bindings/);
+await db.query('delete from product_connections where id=$1',[cid]);
+const beforeScope=await activation();
+await db.exec('begin;'+connectScope+'\nrollback;');
+await db.exec('begin;'+connectScope+'\ncommit;');
+assert.deepEqual(await activation(),beforeScope);
+const authorised=(product,external,cap='communication_event',workspace=tenant)=>
+ scalar('select connect_authorised($1,$2,$3,$4)',[workspace,product,external,cap]);
+for(const product of ['mealdeck','unipathways','eventplanr','kindelo','motoresq','haccora','formationgenie','lawquo']){
+ const key=aliases[product]??product;
+ const external=crypto.randomUUID();
+ await db.exec('begin');
+ await db.query("insert into tenant_products(tenant_id,product_key,external_tenant_id,status) values($1,$2,$3,'active') on conflict(tenant_id,product_key) do update set external_tenant_id=excluded.external_tenant_id",[tenant,key,external]);
+ const connection=await scalar(`insert into product_connections(tenant_id,product_key,external_tenant_id,status,last_verified_at,capabilities,metadata)
+ values($1,$2,$3,'connected',now(),array['communication_event','connect.inbox'],jsonb_build_object('connectProduct',$4::text)) returning id`,[tenant,key,external,product]);
+ assert.equal(await authorised(product,external),true,product);
+ assert.equal(await authorised(product,external,'communication_event',bindings[2].tenant),false);
+ assert.equal(await authorised(product,'wrong'),false);
+ if(product!==key)assert.equal(await authorised(key,external),false);
+ if(['lawquo','formationgenie','mealdeck'].includes(product))assert.equal(await authorised(product,external,'connect.inbox'),false);
+ await db.query("update product_connections set credential_expires_at=now() where id=$1",[connection]);
+ assert.equal(await authorised(product,external),false);
+ await db.query("update product_connections set credential_expires_at=null where id=$1",[connection]);
+ await db.query("update tenant_products set status='suspended' where tenant_id=$1 and product_key=$2",[tenant,key]);
+ assert.equal(await authorised(product,external),false);
+ await db.exec('rollback');
+}
+assert.deepEqual(await activation(),beforeScope);
 await db.close();
 console.log('Hosted baseline rehearsal passed, including rollback, preservation, RPC permissions, duplicate inbound and sender isolation.');

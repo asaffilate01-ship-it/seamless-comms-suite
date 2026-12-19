@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Json } from "@/integrations/supabase/types";
 import { BridgeError, bearerBinding, checkScope, permit, freshness, readBody, requestId } from "@/modules/ecosystem/bridge-core";
 import { dispatchWhatsApp } from "./dispatch.server";
-import { connectManifest } from "./product-manifests";
+import { connectManifest, receiptAllowed } from "./product-manifests";
 
 const id = z.string().min(1).max(100).regex(/^[A-Za-z0-9_.:-]+$/);
 const phone = z.string().min(7).max(20).regex(/^\+?[0-9]+$/);
@@ -116,7 +116,7 @@ export async function serveConnectEvent(request: Request) {
     let parsed: unknown;
     try { parsed = JSON.parse(raw); } catch { throw new BridgeError(400, "Invalid JSON"); }
     if (request.headers.get("x-connect-operation") === "inbox") {
-      if (!binding.connectInbox || binding.product === "nafsi" || !connectManifest(binding.product))
+      if (!binding.connectInbox || connectManifest(binding.product)?.receiptOnly || binding.product === "nafsi" || !connectManifest(binding.product))
         throw new BridgeError(403, "Inbound consumption is not enabled");
       const lease = z.object({ eventId: z.string().uuid(), lease: z.string().uuid() });
       const operation = z.discriminatedUnion("action", [
@@ -144,6 +144,8 @@ export async function serveConnectEvent(request: Request) {
       throw new BridgeError(422, "Event is not enabled by this product's Connect manifest");
     }
 
+    if (!receiptAllowed(binding.product,input))
+      throw new BridgeError(403, "Pilot accepts event labels only");
     if (!!input.recipient !== !!input.message) throw new BridgeError(422, "Recipient and message must be paired");
     const sourceEventId = requestId(request, true)!;
     const db = await admin();
