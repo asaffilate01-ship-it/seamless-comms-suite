@@ -42,8 +42,25 @@ export function decideProvisioning(input: {
   service?: ServiceCatalogueLike | null;
   connection?: ConnectionLike | null;
   domain?: DomainLike | null;
+  runtimeProductKey?: string;
 }): ProvisioningDecision {
   const { job, product, service, connection, domain } = input;
+
+  if ((job.target_kind === "domain" && domain?.domain !== job.target_key) ||
+      (job.target_kind === "product" && product?.product_key !== job.target_key) ||
+      (job.target_kind === "service" && service?.service_key !== job.target_key)) {
+    return { outcome: "block", reason: "Provisioning evidence does not match the requested target." };
+  }
+  if (connection) {
+    const productKey = input.runtimeProductKey ??
+      (job.target_kind === "service" ? service?.owner_product_key : product?.product_key);
+    const exact = job.target_kind === "integration"
+      ? job.target_key === connection.product_key + ":" + connection.external_tenant_id
+      : !!productKey && productKey === connection.product_key;
+    if (!exact || !connection.product_key?.trim() || !connection.external_tenant_id?.trim()) {
+      return { outcome: "block", reason: "Connection evidence does not match the target workspace." };
+    }
+  }
 
   if (job.target_kind === "branding") {
     return {

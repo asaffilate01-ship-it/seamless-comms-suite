@@ -89,7 +89,7 @@ async function provisionHaccora(db: any, job: any) {
       .eq("tenant_id", job.tenant_id)
       .eq("product_key", "haccora")
       .order("updated_at", { ascending: false })
-      .limit(1)
+      .limit(2)
       .maybeSingle(),
   ]);
   if (stateResult.error || connectionResult.error)
@@ -356,10 +356,10 @@ async function bindHaccoraDishbeeRuntime(db: any, tenantId: string) {
   const [dishbeeResult, haccoraResult, tenantResult] = await Promise.all([
     db.from("product_connections").select("*")
       .eq("tenant_id", tenantId).eq("product_key", "dishbee").eq("status", "connected")
-      .order("updated_at", { ascending: false }).limit(1).maybeSingle(),
+      .order("updated_at", { ascending: false }).limit(2).maybeSingle(),
     db.from("product_connections").select("*")
       .eq("tenant_id", tenantId).eq("product_key", "haccora").eq("status", "connected")
-      .order("updated_at", { ascending: false }).limit(1).maybeSingle(),
+      .order("updated_at", { ascending: false }).limit(2).maybeSingle(),
     db.from("tenants").select("country_code").eq("id", tenantId).maybeSingle(),
   ]);
   if (dishbeeResult.error || haccoraResult.error || tenantResult.error) {
@@ -473,6 +473,7 @@ export async function serveProvisioningWorker(request: Request, preflight = fals
 
   for (const job of claimed ?? []) {
     try {
+      let expectedRuntime: string | undefined;
       let product: any = null;
       let service: any = null;
       let connection: any = null;
@@ -490,13 +491,14 @@ export async function serveProvisioningWorker(request: Request, preflight = fals
         const runtimeProductKey = String(
           product?.metadata?.runtimeProductKey ?? job.target_key,
         );
+        expectedRuntime = runtimeProductKey;
         const link = await db
           .from("product_connections")
           .select("id,product_key,external_tenant_id,base_url,status,metadata")
           .eq("tenant_id", job.tenant_id)
           .eq("product_key", runtimeProductKey)
           .eq("status", "connected")
-          .limit(1)
+          .limit(2)
           .maybeSingle();
         if (link.error) throw new Error(link.error.message);
         connection = link.data;
@@ -528,13 +530,14 @@ export async function serveProvisioningWorker(request: Request, preflight = fals
           const runtimeProductKey = String(
             owner.data?.metadata?.runtimeProductKey ?? service.owner_product_key,
           );
+          expectedRuntime = runtimeProductKey;
           const runtimeLink = await db
             .from("product_connections")
             .select("id,product_key,external_tenant_id,base_url,status,metadata")
             .eq("tenant_id", job.tenant_id)
             .eq("product_key", runtimeProductKey)
             .eq("status", "connected")
-            .limit(1)
+            .limit(2)
             .maybeSingle();
           if (runtimeLink.error) throw new Error(runtimeLink.error.message);
           connection = runtimeLink.data;
@@ -558,7 +561,7 @@ export async function serveProvisioningWorker(request: Request, preflight = fals
               .eq("tenant_id", job.tenant_id)
               .eq("product_key", "haccora")
               .eq("status", "connected")
-              .limit(1)
+              .limit(2)
               .maybeSingle();
             if (refreshed.error) throw new Error(refreshed.error.message);
             connection = refreshed.data;
@@ -621,7 +624,7 @@ export async function serveProvisioningWorker(request: Request, preflight = fals
         };
       }
 
-      const decision = decideProvisioning({ job, product, service, connection, domain });
+      const decision = decideProvisioning({ job, product, service, connection, domain, runtimeProductKey: expectedRuntime });
       if (decision.outcome === "succeed") {
         const complete = await db.rpc("server_complete_provisioning_job", {
           _job: job.id,

@@ -38,6 +38,9 @@ export function summarise(items: Requirement[], today = new Date().toISOString()
 
 // Safe default for a client-facing dossier: omit private URLs, notes, people and audit IDs.
 export function buildDossier(assessment: Assessment, items: Requirement[], now = new Date()) {
+  if (!assessment.id || !assessment.workspace_id || items.some(item =>
+    item.assessment_id !== assessment.id || item.workspace_id !== assessment.workspace_id
+  )) throw new Error("Requirements must belong to the selected assessment and workspace");
   const today = now.toISOString().slice(0, 10);
   return {
     schema: "omniqora.procurement-dossier.v1",

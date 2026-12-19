@@ -1,3 +1,4 @@
+import {requireCrmSource} from "./entitlement";
 import { z } from "zod";
 import { authoriseServiceScope, parseServiceAuthorization, verifyServiceSecret, type ServiceCredentialRecord } from "@/modules/platform/service-identity";
 
@@ -43,13 +44,6 @@ async function auth(request:Request){
  return{db,credential};
 }
 
-async function entitlement(db:any,tenantId:string){
- const{data,error}=await db.from("tenant_services").select("status,valid_until").eq("tenant_id",tenantId).eq("service_key","omniqora.crm").maybeSingle();
- if(error)throw new Error(error.message);
- if(!data||!["active","trial"].includes(data.status)||(data.valid_until&&Date.parse(data.valid_until)<=Date.now()))throw new Error("Omniqora CRM entitlement required");
-}
-
-
 /** Link only within the exact authorised product. Never auto-merge on email or phone. */
 async function linkedSourceId(db:any,table:"crm_people"|"crm_companies",
  input:{tenantId:string;productKey:string},externalRef?:string|null):Promise<string|null>{
@@ -68,7 +62,7 @@ export async function serveCrmService(request:Request){
   let json:unknown;try{json=JSON.parse(raw);}catch{return reply({error:"Invalid JSON"},400);}
   const input=schema.parse(json);const{db,credential}=await auth(request);
   authoriseServiceScope(credential,{tenantId:input.tenantId,productKey:input.productKey,capability:input.operation==="person.get"?"crm.read":"crm.write"});
-  await entitlement(db,input.tenantId);
+  await requireCrmSource(db,input.tenantId,input.productKey);
 
   if(input.operation==="person.get"){
    const{data,error}=await db.from("crm_people").select("*").eq("tenant_id",input.tenantId).eq("source_product_key",input.productKey).eq("external_ref",input.externalRef).maybeSingle();

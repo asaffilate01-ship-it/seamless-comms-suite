@@ -93,7 +93,7 @@ export async function provisionDishbeeFactory(db: any, job: any, options: { env?
     if (job.action !== "verify" || !match || !UUID.test(match[1])) return stop("An exact Dishbee integration verification target is required");
     query.eq("external_tenant_id", match[1]);
   }
-  const connectionResult = await query.order("updated_at", { ascending: false }).limit(1).maybeSingle();
+  const connectionResult = await query.order("updated_at", { ascending: false }).limit(2).maybeSingle();
   if (connectionResult.error) return stop("Dishbee connection lookup failed");
   const connection = connectionResult.data;
   if (!connection || !UUID.test(connection.external_tenant_id)) return stop("Link the real Dishbee tenant UUID in Tenant Factory first");
