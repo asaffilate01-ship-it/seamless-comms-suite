@@ -7,7 +7,7 @@ const {chromium}=createRequire(pw)("playwright");
  const browser=await chromium.launch({headless:true});
  try{
   fs.mkdirSync("practice-ui-screenshots",{recursive:true});
-  for(const width of [360,768,1440]){
+  for(const width of [360,390,768,1440]){
    const page=await browser.newPage({viewport:{width,height:900}});
    await page.route("**/*",route=>route.request().url().startsWith("http://127.0.0.1:4179/")?route.continue():route.abort());
    await page.goto("http://127.0.0.1:4179/",{waitUntil:"networkidle"});
@@ -20,9 +20,40 @@ const {chromium}=createRequire(pw)("playwright");
    await page.keyboard.press("Enter");assert.match(page.url(),/#records$/);
    const download=page.getByRole("button",{name:/Download Quarterly/});
    await download.focus();await page.keyboard.press("Enter");
-   assert.equal(await page.getByRole("status").innerText(),"Selected fixture");
+   assert.equal(await page.getByTestId("download-result").innerText(),"Selected fixture");
    assert.equal(await page.getByRole("button",{name:"Download Unavailable document"}).isDisabled(),true);
    assert.equal(await page.getByText("Unavailable document",{exact:true}).isVisible(),true);
+   // Queue filters operate on real shared controls, not a static mock.
+   await page.getByRole("textbox",{name:"Search requests"}).fill("Northern");
+   assert.equal(await page.getByText("Northern Practice Client — December bank records").isVisible(),true);
+   assert.equal(await page.getByText("Southern Practice Client — Annual return").count(),0);
+   await page.getByRole("combobox",{name:"Request status"}).selectOption("submitted");
+   assert.equal(await page.getByText("Showing 0 of 2 loaded requests").isVisible(),true);
+   await page.getByRole("button",{name:"Reset filters"}).click();
+   assert.equal(await page.getByText("Showing 2 of 2 loaded requests").isVisible(),true);
+   await page.getByRole("button",{name:"Accept records",exact:true}).click();
+   await page.getByRole("alertdialog").waitFor();
+   await page.keyboard.press("Escape");
+   assert.equal(await page.getByTestId("review-result").innerText(),"Confirmed 0");
+   await page.getByRole("button",{name:"Accept records",exact:true}).click();
+   await page.getByRole("button",{name:"Confirm accept records"}).click();
+   assert.equal(await page.getByTestId("review-result").innerText(),"Confirmed 1");
+   const fileInput=page.getByLabel("Choose document for December bank records");
+   await fileInput.setInputFiles({name:"bad.zip",mimeType:"application/zip",buffer:Buffer.from("invalid")});
+   assert.equal(await page.getByRole("alert").innerText(),"Use PDF, PNG, JPEG or CSV.");
+   await fileInput.setInputFiles({name:"December-records-with-long-file-name-for-mobile-layout.pdf",mimeType:"application/pdf",buffer:Buffer.from("%PDF-1.4 fixture")});
+   assert.equal(await page.getByText("Ready to submit").isVisible(),true);
+   assert.equal(await page.getByTestId("submit-result").innerText(),"[]","Selection alone must never submit");
+   await page.getByRole("button",{name:"Remove document"}).click();
+   assert.equal(await page.getByRole("button",{name:"Submit note for review"}).isDisabled(),true);
+   await fileInput.setInputFiles({name:"December-records.pdf",mimeType:"application/pdf",buffer:Buffer.from("%PDF-1.4 fixture")});
+   await page.getByRole("button",{name:"Submit document for review"}).click();
+   assert.equal(await page.getByText("Ready to submit").isVisible(),true,"Unconfirmed result preserves draft");
+   await page.getByRole("button",{name:"Submit document for review"}).click();
+   const receipts=JSON.parse(await page.getByTestId("submit-result").innerText());
+   assert.equal(receipts.length,2);assert.equal(receipts[0],receipts[1],"Retry keeps attempt UUID");
+   assert.equal(await page.getByText("Ready to submit").count(),0);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true,"No overflow after queue interactions");
    // Measure the actual rendered text/background contrast; canvas converts CSS
    // OKLCH and RGB colors into sRGB without assuming the theme palette.
    for(const theme of ["light","dark"]){
@@ -40,7 +71,9 @@ const {chromium}=createRequire(pw)("playwright");
     for(const {label,ratio} of ratios)assert.ok(ratio>=4.5,`${theme} ${width}: ${label} contrast ${ratio.toFixed(2)} < 4.5`);
     await page.screenshot({path:"practice-ui-screenshots/"+width+"-"+theme+".png",fullPage:true});
    }
-   await page.evaluate(()=>document.documentElement.classList.remove("dark"));
+   await page.evaluate(()=>{document.documentElement.classList.remove("dark");document.documentElement.style.fontSize="200%";});
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true,"200% font-size layout at "+width);
+   await page.evaluate(()=>document.documentElement.style.removeProperty("font-size"));
    await page.close();
   }
  }finally{await browser.close();}

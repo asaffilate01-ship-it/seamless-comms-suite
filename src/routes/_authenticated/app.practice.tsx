@@ -7,6 +7,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
+import { filterRequests,requestCounts,requestDeadline,type RequestFilter,type RequestQueueEntry } from "@/modules/practice-delivery/request-workflow";
 import { useTenant } from "@/hooks/useTenant";
 import { getTenantControlPlane } from "@/lib/control-plane.functions";
 import {
@@ -27,7 +29,7 @@ import {
 import { BriefcaseBusiness, Clock3, FileSignature, RefreshCw, Repeat2 } from "lucide-react";
 import { toast } from "sonner";
 import { RequestFiles } from "@/modules/practice-delivery/request-files";
-import { PracticeSectionLinks } from "@/modules/practice-delivery/workspace-ui";
+import { PracticeSectionLinks, PracticeConfirmAction, PracticeRequestControls, PracticeRequestDeadline } from "@/modules/practice-delivery/workspace-ui";
 import { practiceProducts, practiceDate, humanStatus, requestReviewActions } from "@/modules/practice-delivery/presentation";
 
 export const Route = createFileRoute("/_authenticated/app/practice")({
@@ -86,7 +88,7 @@ function TenantPractice({ tenantId }: { tenantId: string }) {
     setCost("");
     setCharge("");
     setProposalRef("PROP-" + Date.now());
-    setRequestTitle("Bank statements and records");
+    setRequestTitle("Bank statements and records");setRequestDescription("");setRequestDue("");setRequestAttempt(crypto.randomUUID());
     setMinutes("30");
     setPeriodKey(String(new Date().getUTCFullYear()));
     setRecurrence("annual");
@@ -102,10 +104,11 @@ function TenantPractice({ tenantId }: { tenantId: string }) {
     [fee, setFee] = useState("0");
   const [periodKey, setPeriodKey] = useState(String(new Date().getUTCFullYear())),
     [requestTitle, setRequestTitle] = useState("Bank statements and records");
+  const [requestDescription,setRequestDescription]=useState(""),[requestDue,setRequestDue]=useState(""),[requestAttempt,setRequestAttempt]=useState("");
   const [minutes, setMinutes] = useState("30"),
     [proposalRef, setProposalRef] = useState("PROP-" + Date.now());
   async function run(fn: () => Promise<unknown>, msg: string) {
-    if (actionLock.current || !q.isSuccess || !productKey || !mayWrite) return;
+    if (actionLock.current || !q.isSuccess || q.isFetching || !tenant.isSuccess || tenant.isFetching || !productKey || !mayWrite) return;
     actionLock.current=true;
     setPending(true);
     try {
@@ -114,6 +117,7 @@ function TenantPractice({ tenantId }: { tenantId: string }) {
       await q.refetch();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
+      await q.refetch();
     } finally {
       actionLock.current=false;
       setPending(false);
@@ -121,7 +125,7 @@ function TenantPractice({ tenantId }: { tenantId: string }) {
   }
   const mayWrite=["owner","admin","agent","platform_admin"].includes(q.data?.role??"");
   const mayAdmin=["owner","admin","platform_admin"].includes(q.data?.role??"");
-  const [requestFilter,setRequestFilter]=useState("action");
+  const [requestFilter,setRequestFilter]=useState<RequestFilter>("action"),[requestSearch,setRequestSearch]=useState(""),[queueScope,setQueueScope]=useState<"all"|"selected">("all"),[requestShown,setRequestShown]=useState(20);
   const clients = (q.data?.clients ?? []).filter((r: any) => r.status === "active"),
     templates = (q.data?.templates ?? []).filter((r: any) => r.status === "active");
   const client = clients.find((r: any) => r.id === clientId),
@@ -151,7 +155,7 @@ function TenantPractice({ tenantId }: { tenantId: string }) {
         <select
           className="h-10 w-full min-w-0 rounded-md border bg-background px-2"
           value={value}
-          disabled={pending || !rows.length}
+          disabled={pending || tenant.isFetching || q.isFetching || !rows.length}
           onChange={(e) => change(e.target.value)}
         >
           <option value="">
@@ -167,8 +171,13 @@ function TenantPractice({ tenantId }: { tenantId: string }) {
     );
   }
   const phases = (q.data?.phases ?? []).filter((p: any) => p.engagement_id === engagement?.id);
-  const scopedRequests=(q.data?.requests??[]).filter((r:any)=>r.client_id===client?.id&&(!engagement||r.engagement_id===engagement.id));
-  const reviewRequests=scopedRequests.filter((r:any)=>requestFilter==="all"|| (requestFilter==="action"?["submitted","rejected","outstanding"].includes(r.status):r.status===requestFilter));
+  // A single server-authorised product queue; selecting a client changes the
+  // creation forms, not the queue until the operator chooses selected scope.
+  const clientNames=new Map<string,{display_name:string;client_ref:string}>((q.data?.clients??[]).map((r:any)=>[r.id,{display_name:r.display_name,client_ref:r.client_ref}] as const));
+  const loadedRequests=(q.data?.requests??[]).map((r:any)=>({...r,clientName:clientNames.get(r.client_id)?.display_name??"Client name unavailable",clientRef:clientNames.get(r.client_id)?.client_ref??""})) as (RequestQueueEntry & {client_id:string;engagement_id:string|null;response_note?:string|null})[];
+  const selectedScope=queueScope==="selected"&&!!client;
+  const scopedRequests=selectedScope?loadedRequests.filter(r=>r.client_id===client?.id&&(!engagement||r.engagement_id===engagement.id)):loadedRequests;
+  const counts=requestCounts(scopedRequests),reviewRequests=filterRequests(scopedRequests,requestFilter,requestSearch);
   const nextSteps=[["practice-documents","Document review"],["practice-jobs","Jobs & recurring work"],["practice-templates","Templates"],["practice-time","Time & WIP"],["practice-proposals","Proposals"],["practice-submissions","Submission review"]] as const;
   return (
     <AppShell
@@ -179,7 +188,7 @@ function TenantPractice({ tenantId }: { tenantId: string }) {
           <Button
             size="sm"
             variant="outline"
-            disabled={pending}
+            disabled={pending||tenant.isFetching||q.isFetching}
             onClick={() => (productKey ? q.refetch() : tenant.refetch())}
           >
             <RefreshCw className="mr-2 h-4 w-4" />
@@ -199,7 +208,7 @@ function TenantPractice({ tenantId }: { tenantId: string }) {
             productKey,
             products.map((id) => ({ id })),
             (id) => {
-              setSelected(id);
+              setSelected(id);setRequestFilter("action");setRequestSearch("");setQueueScope("all");setRequestShown(20);
               setClient("");
               setTemplate("");
               clearWork();
@@ -236,7 +245,7 @@ function TenantPractice({ tenantId }: { tenantId: string }) {
             jobs,
             (id) => {
               setJob(id);
-              setProposal("");
+              setProposal("");setRequestAttempt("");setRequestShown(20);
             },
             (r) => r.engagement_type + " · " + (r.period_key || r.id),
           )}
@@ -266,8 +275,8 @@ function TenantPractice({ tenantId }: { tenantId: string }) {
                       ? "Saving…"
                       : ""}
       </p>
-      {productKey && q.isSuccess && (
-        <fieldset disabled={pending} className="min-w-0">
+      {productKey && q.isSuccess && tenant.isSuccess && (
+        <fieldset disabled={pending||q.isFetching||tenant.isFetching} className="min-w-0">
           {!mayWrite&&<p className="rounded-lg border bg-muted p-3 text-sm" role="status">Read-only workspace access. You can review information and attachments, but cannot change work.</p>}
           <div className="mt-4"><PracticeSectionLinks label="Practice workspace sections" sections={nextSteps}/></div>
           <div className="mt-6 grid gap-4 md:grid-cols-5">
@@ -283,13 +292,20 @@ function TenantPractice({ tenantId }: { tenantId: string }) {
           </div>
           <Card id="practice-documents" className="mt-6 scroll-mt-4">
             <CardContent className="p-5 sm:p-6">
-              <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-lg font-semibold">Document review</h2><p className="text-sm text-muted-foreground">{client?scopedRequests.filter((r:any)=>r.status==="submitted").length+" submitted for review":"Choose a client to see their requests."}</p></div>
-                <label className="grid gap-1 text-sm font-medium">Filter requests<select className="min-h-10 rounded-md border bg-background px-3" value={requestFilter} onChange={e=>setRequestFilter(e.target.value)}><option value="action">Action needed</option><option value="submitted">Submitted</option><option value="all">All statuses</option></select></label></div>
-              <div className="mt-4 space-y-3">{reviewRequests.length===0?<p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">{client?"No requests match this filter.":"Select a client above."}</p>:reviewRequests.map((r:any)=><div key={r.id} className="rounded-lg border p-4">
-                <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><h3 className="break-words font-medium">{r.title}</h3><p className="text-xs text-muted-foreground">Due: {practiceDate(r.due_at)}</p></div><StatusBadge status={r.status}/></div>
-                {r.response_note&&<p className="mt-2 whitespace-pre-wrap break-words text-sm">{r.response_note}</p>}
-                <RequestFiles requestId={r.id} scope={tenantId+":"+productKey+":"+clientId}/>
-                {mayWrite&&requestReviewActions(r.status).length>0&&<div className="mt-3 flex flex-wrap gap-2">{requestReviewActions(r.status).map(decision=><Button key={decision} size="sm" variant={decision==="accepted"?"default":"outline"} onClick={()=>run(async()=>{await reviewFn({data:{tenantId,requestId:r.id,expectedStatus:r.status,decision}});await cache.invalidateQueries({queryKey:["practice-request-files",tenantId+":"+productKey+":"+clientId,r.id]});},"Request "+humanStatus(decision).toLowerCase())}>{decision==="accepted"?"Accept records":decision==="rejected"?"Request correction":"Waive request"}</Button>)}</div>}</div>)}</div>
+              <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><h2 className="text-lg font-semibold">Document review</h2><p className="text-sm text-muted-foreground">{selectedScope?"Selected client and job":"All visible clients in this product"} · {counts.submitted} submitted · {counts.overdue} overdue</p></div>
+                <Button variant="outline" size="sm" disabled={!client} onClick={()=>{setQueueScope(selectedScope?"all":"selected");setRequestShown(20);}}>{selectedScope?"Show all clients":"Limit to selected client/job"}</Button></div>
+              {typeof q.data?.requestTotal==="number"&&q.data.requestTotal>loadedRequests.length&&<p className="mt-3 rounded-md border p-3 text-sm">Only {loadedRequests.length} of {q.data.requestTotal} product requests are loaded. This queue is not a complete historical register.</p>}
+              <div className="mt-4"><PracticeRequestControls search={requestSearch} filter={requestFilter} onSearch={v=>{setRequestSearch(v);setRequestShown(20);}} onFilter={v=>{setRequestFilter(v);setRequestShown(20);}} shown={Math.min(requestShown,reviewRequests.length)} total={scopedRequests.length} disabled={pending||q.isFetching}/></div>
+              <div className="mt-4 space-y-3">{reviewRequests.length===0?<p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">No requests match this search and filter.</p>:reviewRequests.slice(0,requestShown).map(r=><div key={r.id} className="rounded-lg border p-4">
+                <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0 flex-1"><p className="break-words text-xs font-medium text-muted-foreground">{r.clientName}{r.clientRef?" · "+r.clientRef:""}</p><h3 className="break-words font-medium">{r.title}</h3><PracticeRequestDeadline request={r}/></div><StatusBadge status={r.status}/></div>
+                {r.description&&<p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted-foreground">{r.description}</p>}
+                {r.response_note&&<div className="mt-2 rounded-md bg-muted p-3 text-sm"><p className="font-medium">Client response</p><p className="whitespace-pre-wrap break-words">{r.response_note}</p></div>}
+                <RequestFiles requestId={r.id} scope={tenantId+":"+productKey+":"+r.client_id}/>
+                {mayWrite&&requestReviewActions(r.status).length>0&&<div className="mt-3 flex flex-wrap gap-2">{requestReviewActions(r.status).map(decision=>{
+                  const label=decision==="accepted"?"Accept records":decision==="rejected"?"Request correction":"Waive request";
+                  return <PracticeConfirmAction key={decision} label={label} title={label+" for "+r.clientName+"?"} description={r.title+" — this records a "+humanStatus(decision).toLowerCase()+" decision. No reminder or external message will be sent."} primary={decision==="accepted"} disabled={pending||q.isFetching||tenant.isFetching} onConfirm={()=>void run(async()=>{await reviewFn({data:{tenantId,productKey,requestId:r.id,expectedStatus:r.status,decision}});await cache.invalidateQueries({queryKey:["practice-request-files",tenantId+":"+productKey+":"+r.client_id,r.id]});},"Request "+humanStatus(decision).toLowerCase())}/>;
+                })}</div>}</div>)}</div>
+              {reviewRequests.length>requestShown&&<Button className="mt-3" variant="outline" onClick={()=>setRequestShown(v=>v+20)}>Show 20 more requests</Button>}
             </CardContent>
           </Card>
           <div className="mt-6 grid gap-6 xl:grid-cols-2">
@@ -461,29 +477,34 @@ function TenantPractice({ tenantId }: { tenantId: string }) {
                   <Input
                     className="mt-3"
                     value={requestTitle}
-                    onChange={(e) => setRequestTitle(e.target.value)}
+                    maxLength={240}
+                    onChange={(e) => {setRequestTitle(e.target.value);setRequestAttempt("");}}
                   />
                 </label>
+                <label className="mt-3 block text-sm">Instructions for the client<Textarea className="mt-1" maxLength={5000} value={requestDescription} onChange={e=>{setRequestDescription(e.target.value);setRequestAttempt("");}} placeholder="Describe the records needed and the relevant period"/></label>
+                <label className="mt-3 block text-sm">Due date (end of day UTC)<Input className="mt-1" type="date" value={requestDue} onChange={e=>{setRequestDue(e.target.value);setRequestAttempt("");}}/></label>
                 <Button
                   className="mt-3"
-                  disabled={!mayWrite || !client || !engagement}
-                  onClick={() =>
-                    run(
-                      () =>
-                        requestFn({
+                  disabled={!mayWrite || !client || !engagement || !requestTitle.trim()}
+                  onClick={() => {
+                    const attempt=requestAttempt||crypto.randomUUID();setRequestAttempt(attempt);
+                    void run(
+                      async () => {
+                        await requestFn({
                           data: {
                             tenantId,
                             productKey,
                             clientId: client.id,
                             engagementId: engagement.id,
-                            requestKey: "records-" + Date.now(),
-                            title: requestTitle,
-                            description: null,
-                            dueAt: null,
+                            requestKey: "records-" + attempt,
+                            title: requestTitle.trim(),
+                            description: requestDescription.trim()||null,
+                            dueAt: requestDeadline(requestDue),
                           },
-                        }),
+                        });setRequestAttempt(crypto.randomUUID());setRequestDescription("");setRequestDue("");
+                      },
                       "Client document request created",
-                    )
+                    );}
                   }
                 >
                   Request records
