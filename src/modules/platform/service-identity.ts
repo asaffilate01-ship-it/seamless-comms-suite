@@ -69,8 +69,8 @@ export function authoriseServiceScope(
   const match = record.scopes.find((scope) =>
     scope.tenantId === requested.tenantId &&
     scope.productKey === requested.productKey &&
-    (!requested.brandId || !scope.brandIds?.length || scope.brandIds.includes(requested.brandId)) &&
-    (!requested.locationId || !scope.locationIds?.length || scope.locationIds.includes(requested.locationId)) &&
+    (!scope.brandIds?.length || (!!requested.brandId && scope.brandIds.includes(requested.brandId))) &&
+    (!scope.locationIds?.length || (!!requested.locationId && scope.locationIds.includes(requested.locationId))) &&
     scope.capabilities.includes(requested.capability)
   );
   if (!match) throw new Error("Service scope refused");

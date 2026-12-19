@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- Supabase generated types lag the platform kernel migrations. */
+import { matchesReceipt } from "./receipt";
 import { z } from "zod";
 import { createHash } from "node:crypto";
 import {
@@ -280,6 +281,8 @@ async function authenticate(request: Request) {
 }
 
 async function assertActiveProduct(db: any, tenantId: string, productKey: string) {
+  const tenant = await db.from("tenants").select("status").eq("id", tenantId).maybeSingle();
+  if (tenant.error || tenant.data?.status !== "active") throw new Error("Active tenant required");
   const { data, error } = await db
     .from("tenant_products")
     .select("status")
@@ -613,40 +616,42 @@ export async function servePlatformRuntime(request: Request) {
         capability: "events.write",
       });
       await assertActiveProduct(db, event.tenantId, event.productKey);
+      const receipt = {
+        tenant_id: event.tenantId,
+        product_key: event.productKey,
+        brand_id: event.brandId ?? null,
+        location_id: event.locationId ?? null,
+        event_type: event.eventType,
+        event_version: event.eventVersion,
+        occurred_at: event.occurredAt ?? new Date().toISOString(),
+        source_service: event.sourceService ?? null,
+        subject_type: event.subjectType ?? null,
+        subject_id: event.subjectId ?? null,
+        correlation_id: event.correlationId ?? null,
+        causation_id: event.causationId ?? null,
+        idempotency_key: event.idempotencyKey,
+        data_classification: event.dataClassification,
+        payload: event.payload,
+      };
       const existing = await db
         .from("platform_events")
-        .select("id")
+        .select(
+          "id,tenant_id,product_key,brand_id,location_id,event_type,event_version,occurred_at,source_service,subject_type,subject_id,correlation_id,causation_id,idempotency_key,data_classification,payload",
+        )
         .eq("tenant_id", event.tenantId)
         .eq("product_key", event.productKey)
         .eq("idempotency_key", event.idempotencyKey)
         .maybeSingle();
       if (existing.error) throw new Error(existing.error.message);
+      if (existing.data && !matchesReceipt(existing.data, receipt, event.occurredAt)) {
+        return reply({ error: "Idempotency key already used with different input" }, 409);
+      }
       if (existing.data) {
         await projectFleetoraEvent(db, event);
         return reply({ id: existing.data.id, idempotent: true });
       }
 
-      const inserted = await db
-        .from("platform_events")
-        .insert({
-          tenant_id: event.tenantId,
-          product_key: event.productKey,
-          brand_id: event.brandId ?? null,
-          location_id: event.locationId ?? null,
-          event_type: event.eventType,
-          event_version: event.eventVersion,
-          occurred_at: event.occurredAt ?? new Date().toISOString(),
-          source_service: event.sourceService ?? null,
-          subject_type: event.subjectType ?? null,
-          subject_id: event.subjectId ?? null,
-          correlation_id: event.correlationId ?? null,
-          causation_id: event.causationId ?? null,
-          idempotency_key: event.idempotencyKey,
-          data_classification: event.dataClassification,
-          payload: event.payload,
-        })
-        .select("id")
-        .single();
+      const inserted = await db.from("platform_events").insert(receipt).select("id").single();
       if (inserted.error || !inserted.data)
         throw new Error(inserted.error?.message ?? "Event could not be recorded");
 
@@ -690,32 +695,34 @@ export async function servePlatformRuntime(request: Request) {
       capability: "usage.write",
     });
     await assertActiveProduct(db, usage.tenantId, usage.productKey);
+    const receipt = {
+      tenant_id: usage.tenantId,
+      product_key: usage.productKey,
+      service_key: usage.serviceKey ?? null,
+      metric_key: usage.metricKey,
+      quantity: usage.quantity,
+      unit: usage.unit,
+      idempotency_key: usage.idempotencyKey,
+      occurred_at: usage.occurredAt ?? new Date().toISOString(),
+      metadata: usage.metadata,
+    };
     const existing = await db
       .from("usage_events")
-      .select("id")
+      .select(
+        "id,tenant_id,product_key,service_key,metric_key,quantity,unit,idempotency_key,occurred_at,metadata",
+      )
       .eq("tenant_id", usage.tenantId)
       .eq("product_key", usage.productKey)
       .eq("metric_key", usage.metricKey)
       .eq("idempotency_key", usage.idempotencyKey)
       .maybeSingle();
     if (existing.error) throw new Error(existing.error.message);
+    if (existing.data && !matchesReceipt(existing.data, receipt, usage.occurredAt)) {
+      return reply({ error: "Idempotency key already used with different input" }, 409);
+    }
     if (existing.data) return reply({ id: existing.data.id, idempotent: true });
 
-    const inserted = await db
-      .from("usage_events")
-      .insert({
-        tenant_id: usage.tenantId,
-        product_key: usage.productKey,
-        service_key: usage.serviceKey ?? null,
-        metric_key: usage.metricKey,
-        quantity: usage.quantity,
-        unit: usage.unit,
-        idempotency_key: usage.idempotencyKey,
-        occurred_at: usage.occurredAt ?? new Date().toISOString(),
-        metadata: usage.metadata,
-      })
-      .select("id")
-      .single();
+    const inserted = await db.from("usage_events").insert(receipt).select("id").single();
     if (inserted.error || !inserted.data)
       throw new Error(inserted.error?.message ?? "Usage could not be recorded");
     await db
