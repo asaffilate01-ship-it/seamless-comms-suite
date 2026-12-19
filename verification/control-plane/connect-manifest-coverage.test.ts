@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readBindings, available } from "../../src/modules/ecosystem/bridge-core";
-import { CONNECT_PRODUCT_MANIFESTS } from "../../src/modules/connect/product-manifests";
+import { CONNECT_PRODUCT_MANIFESTS, receiptAllowed } from "../../src/modules/connect/product-manifests";
 
 function read(product: string, contracts = ["communication_event"]) {
   return readBindings({ OMNIQORA_BRIDGES_JSON: JSON.stringify([{
@@ -21,8 +21,18 @@ test("all Connect manifests can be registered without activating a provider", ()
 });
 
 test("Connect-only products cannot gain other contracts", () => {
-  for (const product of ["kindelo","dulcis","fleetora","fleetpulse-uae"]) {
+  for (const product of ["mealdeck","kindelo","dulcis","fleetora","fleetpulse-uae"]) {
     assert.throws(() => read(product, ["communication_event","generic_draft"]), /invalid/);
   }
   assert.throws(() => read("undeclared-product"), /invalid/);
+});
+
+test("receipt pilots cannot carry customer content or invoke tools", () => {
+  for (const product of ["mealdeck","lawquo","formationgenie"]) {
+    assert.deepEqual(CONNECT_PRODUCT_MANIFESTS.find(m=>m.product===product)?.tools,[]);
+    assert.equal(receiptAllowed(product,{metadata:{}}),true);
+    for (const extra of [{message:{}},{recipient:{}},{metadata:{name:"fixture"}}]) {
+      assert.equal(receiptAllowed(product,{metadata:{},...extra}),false);
+    }
+  }
 });

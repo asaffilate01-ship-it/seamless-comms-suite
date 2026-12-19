@@ -1,11 +1,16 @@
 export type ConnectProductManifest = {
   product: string;
+  receiptOnly?: boolean;
   name: string;
   events: string[];
   tools: string[];
 };
 
 export const CONNECT_PRODUCT_MANIFESTS: ConnectProductManifest[] = [
+  // Receipt pilots accept only event labels and opaque routing IDs.
+  { product: "lawquo", name: "Lawquo", tools: [], receiptOnly: true, events: ["portal.notice_ready","appointment.reminder"] },
+  { product: "formationgenie", name: "Formation Genie", tools: [], receiptOnly: true, events: ["filing.reminder","portal.notice_ready"] },
+  { product: "mealdeck", name: "MealDeck", tools: [], receiptOnly: true, events: ["order.confirmed","order.ready","order.out_for_delivery","group_order.closed"] },
   { product: "dulcis", name: "Dulcis", tools: [], events: ["cake.enquiry", "quote.ready", "order.confirmed", "collection.ready"] },
   { product: "kindelo", name: "Kindelo", tools: [], events: ["portal.notice_ready", "appointment.reminder"] },
   // Event declarations only. Each deployment requires a separately authorised binding.
@@ -227,3 +232,11 @@ export const CONNECT_PRODUCT_MANIFESTS: ConnectProductManifest[] = [
 
 export const connectManifest = (product: string) =>
   CONNECT_PRODUCT_MANIFESTS.find((m) => m.product === product);
+
+export function receiptAllowed(product: string, event: {
+  message?: unknown; recipient?: unknown; metadata: Record<string,unknown>
+}) {
+  const manifest = connectManifest(product);
+  return !!manifest && (!manifest.receiptOnly ||
+    (event.message === undefined && event.recipient === undefined && !Object.keys(event.metadata).length));
+}
