@@ -1,7 +1,8 @@
+import {assertPracticeScope} from "./scope";
 import {createServerFn} from "@tanstack/react-start";
 import {z} from "zod";
 import {requireSupabaseAuth} from "@/integrations/supabase/auth-middleware";
-import {requireAdminRole,requireService,requireTenantMembership,requireWriteRole} from "@/modules/platform/access";
+import {requireAdminRole,requireService,requireWriteRole} from "@/modules/platform/access";
 
 const uuid=z.string().uuid();
 const product=z.string().min(2).max(80);
@@ -16,7 +17,7 @@ async function admin(context:any,tenantId:string){
 
 export const getPracticeDeliveryWorkspace=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
 .inputValidator((i:z.infer<typeof scope>)=>scope.parse(i)).handler(async({context,data})=>{
- await requireTenantMembership(context,data.tenantId);const db=context.supabase as any;
+ await requireService(context,data.tenantId,"omniqora.practice-delivery");await assertPracticeScope(context.supabase,data);const db=context.supabase as any;
  const rs=await Promise.all([
   db.from("practice_clients").select("*").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("display_name"),
   db.from("practice_service_templates").select("*").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("name"),
@@ -37,15 +38,15 @@ export const getPracticeDeliveryWorkspace=createServerFn({method:"POST"}).middle
 });
 
 const template=scope.extend({
- templateKey:z.string().regex(/^[a-z0-9_.-]{2,100}$/),name:z.string().min(1).max(240),serviceFamily:z.string().min(1).max(120).default("general"),
- currency:z.string().regex(/^[A-Z]{3}$/).default("GBP"),baseFeeMinor:z.number().int().min(0).default(0),unitFeeMinor:z.number().int().min(0).default(0),
+ templateKey:z.string().regex(/^[a-z0-9_.-]{2,100}$/),name:z.string().trim().min(1).max(240),serviceFamily:z.string().min(1).max(120).default("general"),
+ currency:z.string().regex(/^[A-Z]{3}$/).default("GBP"),baseFeeMinor:z.number().int().min(0).max(100000000).default(0),unitFeeMinor:z.number().int().min(0).max(100000000).default(0),
  recurrence:z.enum(["none","monthly","quarterly","annual"]).default("none"),
- phases:z.array(z.object({title:z.string().min(1).max(240),budgetMinutes:z.number().int().min(0).max(100000).default(0)})).min(1).max(50),
+ phases:z.array(z.object({title:z.string().trim().min(1).max(240),budgetMinutes:z.number().int().min(0).max(100000).default(0)})).min(1).max(50),
  terms:z.string().max(20000).nullish()
 });
 export const savePracticeTemplate=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
 .inputValidator((i:z.input<typeof template>)=>template.parse(i)).handler(async({context,data})=>{
- await admin(context,data.tenantId);const db=context.supabase as any;
+ await admin(context,data.tenantId);await assertPracticeScope(context.supabase,data);const db=context.supabase as any;
  const existing=await db.from("practice_service_templates").select("id,version").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).eq("template_key",data.templateKey).maybeSingle();
  if(existing.error)throw new Error(existing.error.message);
  const values={tenant_id:data.tenantId,product_key:data.productKey,template_key:data.templateKey,name:data.name,service_family:data.serviceFamily,
@@ -64,7 +65,7 @@ const managed=scope.extend({
 });
 export const createManagedPracticeEngagement=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
 .inputValidator((i:z.input<typeof managed>)=>managed.parse(i)).handler(async({context,data})=>{
- await write(context,data.tenantId);
+ await write(context,data.tenantId);await assertPracticeScope(context.supabase,data);
  const r=await(context.supabase as any).rpc("practice_create_managed_engagement",{
   _tenant:data.tenantId,_product:data.productKey,_client:data.clientId,_template:data.templateId,_period_key:data.periodKey,
   _period_start:data.periodStart??null,_period_end:data.periodEnd??null,_owner:data.ownerUserId??null,
@@ -73,10 +74,10 @@ export const createManagedPracticeEngagement=createServerFn({method:"POST"}).mid
 });
 
 const request=scope.extend({clientId:uuid,engagementId:uuid.nullish(),requestKey:z.string().regex(/^[a-z0-9_.-]{2,120}$/),
- title:z.string().min(1).max(240),description:z.string().max(5000).nullish(),dueAt:z.string().datetime().nullish()});
+ title:z.string().trim().min(1).max(240),description:z.string().max(5000).nullish(),dueAt:z.string().datetime().nullish()});
 export const createPracticeDocumentRequest=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
 .inputValidator((i:z.input<typeof request>)=>request.parse(i)).handler(async({context,data})=>{
- await write(context,data.tenantId);
+ await write(context,data.tenantId);await assertPracticeScope(context.supabase,data);
  const{data:row,error}=await(context.supabase as any).from("practice_document_requests").insert({
   tenant_id:data.tenantId,product_key:data.productKey,client_id:data.clientId,engagement_id:data.engagementId??null,
   request_key:data.requestKey,title:data.title,description:data.description??null,due_at:data.dueAt??null,status:"outstanding"
@@ -87,7 +88,7 @@ export const reviewPracticeDocumentRequest=createServerFn({method:"POST"}).middl
 .inputValidator((i:{tenantId:string;requestId:string;decision:"accepted"|"rejected"|"waived"})=>
  z.object({tenantId:uuid,requestId:uuid,decision:z.enum(["accepted","rejected","waived"])}).parse(i))
 .handler(async({context,data})=>{
- await write(context,data.tenantId);
+ await write(context,data.tenantId);await assertPracticeScope(context.supabase,data);
  const{data:row,error}=await(context.supabase as any).from("practice_document_requests").update({
   status:data.decision,reviewed_by:context.userId,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()
  }).eq("tenant_id",data.tenantId).eq("id",data.requestId).in("status",["submitted","outstanding","rejected"]).select("*").single();
@@ -95,10 +96,10 @@ export const reviewPracticeDocumentRequest=createServerFn({method:"POST"}).middl
 });
 
 const time=scope.extend({engagementId:uuid,workDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),minutes:z.number().int().min(1).max(1440),
- costRateMinor:z.number().int().min(0),chargeRateMinor:z.number().int().min(0),description:z.string().min(1).max(2000),billable:z.boolean().default(true)});
+ costRateMinor:z.number().int().min(0).max(100000000),chargeRateMinor:z.number().int().min(0).max(100000000),description:z.string().min(1).max(2000),billable:z.boolean().default(true)});
 export const recordPracticeTime=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
 .inputValidator((i:z.input<typeof time>)=>time.parse(i)).handler(async({context,data})=>{
- await write(context,data.tenantId);
+ await write(context,data.tenantId);await assertPracticeScope(context.supabase,data);
  const{data:row,error}=await(context.supabase as any).from("practice_time_entries").insert({
   tenant_id:data.tenantId,product_key:data.productKey,engagement_id:data.engagementId,user_id:context.userId,
   work_date:data.workDate,minutes:data.minutes,cost_rate_minor:data.costRateMinor,charge_rate_minor:data.chargeRateMinor,
@@ -113,11 +114,11 @@ export const getPracticeWip=createServerFn({method:"POST"}).middleware([requireS
 });
 
 const proposal=scope.extend({clientId:uuid,engagementId:uuid.nullish(),templateId:uuid.nullish(),proposalRef:z.string().min(2).max(120),
- totalMinor:z.number().int().min(0),currency:z.string().regex(/^[A-Z]{3}$/),terms:z.string().min(1).max(20000),
+ totalMinor:z.number().int().min(0).max(100000000),currency:z.string().regex(/^[A-Z]{3}$/),terms:z.string().min(1).max(20000),
  validUntil:z.string().datetime().nullish(),serviceSnapshot:z.record(z.string(),z.unknown()),feeSnapshot:z.array(z.unknown()).max(500).default([])});
 export const createPracticeProposal=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
 .inputValidator((i:z.input<typeof proposal>)=>proposal.parse(i)).handler(async({context,data})=>{
- await write(context,data.tenantId);
+ await write(context,data.tenantId);await assertPracticeScope(context.supabase,data);
  const{data:row,error}=await(context.supabase as any).from("practice_proposals").insert({
   tenant_id:data.tenantId,product_key:data.productKey,client_id:data.clientId,engagement_id:data.engagementId??null,
   template_id:data.templateId??null,proposal_ref:data.proposalRef,service_snapshot:data.serviceSnapshot,fee_snapshot:data.feeSnapshot,
@@ -127,7 +128,7 @@ export const createPracticeProposal=createServerFn({method:"POST"}).middleware([
 
 export const issuePracticeProposal=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
 .inputValidator((i:{tenantId:string;proposalId:string})=>z.object({tenantId:uuid,proposalId:uuid}).parse(i)).handler(async({context,data})=>{
- await admin(context,data.tenantId);
+ await admin(context,data.tenantId);await assertPracticeScope(context.supabase,data);
  const r=await(context.supabase as any).rpc("practice_issue_proposal",{_proposal:data.proposalId});
  if(r.error)throw new Error(r.error.message);return{ok:true};
 });
@@ -136,7 +137,7 @@ const signature=scope.extend({clientId:uuid,proposalId:uuid.nullish(),documentId
  signerName:z.string().max(240).nullish(),signerEmail:z.string().email().max(320).nullish(),providerKey:z.string().max(120).nullish()});
 export const createPracticeSignatureRequest=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
 .inputValidator((i:z.input<typeof signature>)=>signature.parse(i)).handler(async({context,data})=>{
- await admin(context,data.tenantId);
+ await admin(context,data.tenantId);await assertPracticeScope(context.supabase,data);
  const{data:row,error}=await(context.supabase as any).from("practice_signature_requests").insert({
   tenant_id:data.tenantId,product_key:data.productKey,client_id:data.clientId,proposal_id:data.proposalId??null,
   document_id:data.documentId??null,signer_ref:data.signerRef,signer_name:data.signerName??null,signer_email:data.signerEmail??null,
@@ -148,7 +149,7 @@ const submission=scope.extend({clientId:uuid,engagementId:uuid.nullish(),deadlin
  authority:z.string().min(1).max(200),providerKey:z.string().max(120).nullish(),payloadRef:z.string().max(1000).nullish()});
 export const createPracticeSubmission=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
 .inputValidator((i:z.input<typeof submission>)=>submission.parse(i)).handler(async({context,data})=>{
- await write(context,data.tenantId);
+ await write(context,data.tenantId);await assertPracticeScope(context.supabase,data);
  const{data:row,error}=await(context.supabase as any).from("practice_submissions").insert({
   tenant_id:data.tenantId,product_key:data.productKey,client_id:data.clientId,engagement_id:data.engagementId??null,
   deadline_id:data.deadlineId??null,submission_type:data.submissionType,authority:data.authority,provider_key:data.providerKey??null,
@@ -158,17 +159,17 @@ export const createPracticeSubmission=createServerFn({method:"POST"}).middleware
 
 export const approvePracticeSubmission=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
 .inputValidator((i:{tenantId:string;submissionId:string})=>z.object({tenantId:uuid,submissionId:uuid}).parse(i)).handler(async({context,data})=>{
- await admin(context,data.tenantId);
+ await admin(context,data.tenantId);await assertPracticeScope(context.supabase,data);
  const r=await(context.supabase as any).rpc("practice_approve_submission",{_submission:data.submissionId});
  if(r.error)throw new Error(r.error.message);return{ok:true};
 });
 
 const recurring=scope.extend({clientId:uuid,templateId:uuid,recurrence:z.enum(["monthly","quarterly","annual"]),
- nextPeriodStart:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),internalDueOffsetDays:z.number().int().min(0).max(366).default(0),
+ nextPeriodStart:z.string().date(),internalDueOffsetDays:z.number().int().min(0).max(366).default(0),
  externalDueOffsetDays:z.number().int().min(0).max(366).default(0)});
 export const savePracticeRecurringWork=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
 .inputValidator((i:z.input<typeof recurring>)=>recurring.parse(i)).handler(async({context,data})=>{
- await admin(context,data.tenantId);
+ await admin(context,data.tenantId);await assertPracticeScope(context.supabase,data);
  const{data:row,error}=await(context.supabase as any).from("practice_recurring_work").upsert({
   tenant_id:data.tenantId,product_key:data.productKey,client_id:data.clientId,template_id:data.templateId,recurrence:data.recurrence,
   next_period_start:data.nextPeriodStart,internal_due_offset_days:data.internalDueOffsetDays,external_due_offset_days:data.externalDueOffsetDays,
@@ -180,7 +181,7 @@ export const savePracticeRecurringWork=createServerFn({method:"POST"}).middlewar
 export const completePracticePhase=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
 .inputValidator((i:{tenantId:string;phaseId:string;expectedVersion:number})=>z.object({tenantId:uuid,phaseId:uuid,expectedVersion:z.number().int().positive()}).parse(i))
 .handler(async({context,data})=>{
- await write(context,data.tenantId);
+ await write(context,data.tenantId);await assertPracticeScope(context.supabase,data);
  const r=await(context.supabase as any).rpc("practice_complete_phase",{_phase:data.phaseId,_expected_version:data.expectedVersion});
  if(r.error)throw new Error(r.error.message);return{workVersion:r.data as number};
 });
@@ -219,7 +220,7 @@ export const acceptPracticeProposalPortal=createServerFn({method:"POST"}).middle
 const portalGrant=scope.extend({clientId:uuid,userId:uuid,portalRole:z.enum(["client_owner","client_contributor","client_viewer"]).default("client_viewer")});
 export const grantPracticePortalAccess=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
 .inputValidator((i:z.input<typeof portalGrant>)=>portalGrant.parse(i)).handler(async({context,data})=>{
- await admin(context,data.tenantId);const db=context.supabase as any;
+ await admin(context,data.tenantId);await assertPracticeScope(context.supabase,data);const db=context.supabase as any;
  const portal=await db.from("customer_portal_users").select("user_id,status").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).eq("user_id",data.userId).eq("status","active").maybeSingle();
  if(portal.error||!portal.data)throw new Error("Active Omniqora customer portal user required");
  const client=await db.from("practice_clients").select("id").eq("id",data.clientId).eq("tenant_id",data.tenantId).eq("product_key",data.productKey).maybeSingle();
