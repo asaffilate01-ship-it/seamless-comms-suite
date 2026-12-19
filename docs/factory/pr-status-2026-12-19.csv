@@ -1,0 +1,63 @@
+pr,tip,in_main_history,disposition
+229,f731a74087,1,History included
+228,4824e83994,1,History included
+218,b53b25521d,1,History included
+217,7a9c516701,1,History included
+216,0dcf1b80e3,1,History included
+215,ed9a065053,1,History included
+214,e21264e7c9,1,History included
+213,ec63212a2c,1,History included
+212,7744a54b6f,1,History included
+187,6022939754,1,History included
+186,3c8646b8bc,1,History included
+185,695974d24d,1,History included
+184,a2b85188a3,1,History included
+183,4cd528afff,1,History included
+182,5b78749573,1,History included
+181,1f9cfeaeef,1,History included
+180,d840306d2a,1,History included
+179,6f28245f94,1,History included
+178,a1d8ba4432,1,History included
+177,2ff2175be7,1,History included
+176,7fa0a0cbd2,1,History included
+175,19ce5a930b,1,History included
+174,129e391718,1,History included
+171,56c76f230a,1,History included
+169,a0e1da59fb,1,History included
+168,a140c82e67,1,History included
+167,68298744fb,1,History included
+166,f89bb96198,1,History included
+165,c1c403fdcf,1,History included
+164,3d5ecb79ab,1,History included
+163,be74a0bb0b,1,History included
+162,bfaa4da0a8,1,History included
+161,20e2be4365,1,History included
+157,bf73b32801,1,History included
+146,3b8e766736,1,History included
+145,2b235ffc51,1,History included
+144,0538d9f7f0,1,History included
+137,b52afaf52c,1,History included
+135,b43536b42e,1,History included
+134,609277d1ee,1,History included
+133,931a828e18,1,History included
+132,bb34e4c308,1,History included
+131,6621f60ab8,1,History included
+119,e772f6e1b0,1,History included
+108,27e2be73d0,0,Superseded. Keep the current 16-node road batches and approval checks. Earlier tiles redefine routing_apply_optimisation against a different schema.
+102,a912797a29,1,History included
+101,798841b314,1,History included
+95,4f06c02077,0,"Superseded. Current planner and registry match. Preserve expanded blueprints, budgeted runs and approvals over the earlier panel."
+85,c5b24a99f5,1,History included
+78,b25047849d,1,History included
+68,a904521920,1,History included
+65,e7617268cf,1,History included
+61,8f6115facc,1,History included
+51,ad667e9c0f,1,History included
+50,36ca970bff,0,Superseded. Keep the newer native engine. All 15 SQL object names overlap and the earlier timestamp collides with the auction runtime.
+49,a5a2ac346a,0,Conflicting auction schema. Compare Japan provider and bid permissions separately.
+37,d0c726b90d,0,Superseded. Preserve the current Dishbee runtime and per-target shadow checks. The legacy bootstrap conflicts with the pilot lockdown.
+11,44cf44140e,0,Superseded. Keep signed Twilio and Meta ingress. The legacy handler accepts form data ahead of its internal check and duplicates three order tables.
+10,2ce6a527bf,0,Recurring worker ported in #256. Portal and engagement differences still require comparison.
+9,1a9cb6410e,0,Conflicting multi-domain definitions. Reconcile by service.
+8,911015f7af,1,History included
+6,4b4679080e,0,Conflicting automotive ownership. Port missing adapters individually.
