@@ -17,7 +17,7 @@ async function admin(context:any,tenantId:string){
 
 export const getPracticeDeliveryWorkspace=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
 .inputValidator((i:z.infer<typeof scope>)=>scope.parse(i)).handler(async({context,data})=>{
- await requireService(context,data.tenantId,"omniqora.practice-delivery");await assertPracticeScope(context.supabase,data);const db=context.supabase as any;
+ const access=await requireService(context,data.tenantId,"omniqora.practice-delivery");await assertPracticeScope(context.supabase,data);const db=context.supabase as any;
  const rs=await Promise.all([
   db.from("practice_clients").select("*").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("display_name"),
   db.from("practice_service_templates").select("*").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("name"),
@@ -32,7 +32,7 @@ export const getPracticeDeliveryWorkspace=createServerFn({method:"POST"}).middle
   db.from("practice_recurring_work").select("*").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("next_period_start").limit(200)
  ]);
  for(const r of rs)if(r.error)throw new Error(r.error.message);
- return{clients:rs[0].data??[],templates:rs[1].data??[],engagements:rs[2].data??[],phases:rs[3].data??[],
+ return{role:access.role,clients:rs[0].data??[],templates:rs[1].data??[],engagements:rs[2].data??[],phases:rs[3].data??[],
   requests:rs[4].data??[],time:rs[5].data??[],fees:rs[6].data??[],proposals:rs[7].data??[],
   signatures:rs[8].data??[],submissions:rs[9].data??[],recurring:rs[10].data??[]};
 });
@@ -85,14 +85,12 @@ export const createPracticeDocumentRequest=createServerFn({method:"POST"}).middl
 });
 
 export const reviewPracticeDocumentRequest=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
-.inputValidator((i:{tenantId:string;requestId:string;decision:"accepted"|"rejected"|"waived"})=>
- z.object({tenantId:uuid,requestId:uuid,decision:z.enum(["accepted","rejected","waived"])}).parse(i))
+.inputValidator((i:{tenantId:string;requestId:string;expectedStatus:string;decision:"accepted"|"rejected"|"waived"})=>
+ z.object({tenantId:uuid,requestId:uuid,expectedStatus:z.enum(["submitted","outstanding","rejected"]),decision:z.enum(["accepted","rejected","waived"])}).parse(i))
 .handler(async({context,data})=>{
  await write(context,data.tenantId);await assertPracticeScope(context.supabase,data);
- const{data:row,error}=await(context.supabase as any).from("practice_document_requests").update({
-  status:data.decision,reviewed_by:context.userId,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()
- }).eq("tenant_id",data.tenantId).eq("id",data.requestId).in("status",["submitted","outstanding","rejected"]).select("*").single();
- if(error)throw new Error(error.message);return row;
+ const r=await(context.supabase as any).rpc("practice_review_document_request",{_request:data.requestId,_expected:data.expectedStatus,_decision:data.decision});
+ if(r.error)throw new Error("Request changed or review is not permitted. Refresh and try again.");return{ok:true};
 });
 
 const time=scope.extend({engagementId:uuid,workDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),minutes:z.number().int().min(1).max(1440),
@@ -189,12 +187,14 @@ export const completePracticePhase=createServerFn({method:"POST"}).middleware([r
 export const getMyPracticePortal=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
 .inputValidator((i:{clientId:string})=>z.object({clientId:uuid}).parse(i)).handler(async({context,data})=>{
  const db=context.supabase as any;
- const access=await db.from("practice_client_portal_access").select("*").eq("client_id",data.clientId).eq("user_id",context.userId).eq("status","active").maybeSingle();
+ const access=await db.from("practice_client_portal_access").select("tenant_id,product_key,client_id,portal_role,status").eq("client_id",data.clientId).eq("user_id",context.userId).eq("status","active").maybeSingle();
  if(access.error||!access.data)throw new Error("Client portal membership required");
+ const member=await db.from("customer_portal_users").select("status").eq("tenant_id",access.data.tenant_id).eq("product_key",access.data.product_key).eq("user_id",context.userId).eq("status","active").maybeSingle();
+ if(member.error||!member.data)throw new Error("Client portal membership required");
  const [client,jobs,requests,proposals,signatures]=await Promise.all([
   db.from("practice_clients").select("id,display_name,status,jurisdiction").eq("id",data.clientId).single(),
   db.from("practice_engagements").select("id,engagement_type,period_start,period_end,status,external_due_at,work_version").eq("client_id",data.clientId).order("updated_at",{ascending:false}),
-  db.from("practice_document_requests").select("*").eq("client_id",data.clientId).order("due_at"),
+  db.from("practice_document_requests").select("id,title,description,due_at,status,response_note,submitted_at,reviewed_at").eq("client_id",data.clientId).eq("tenant_id",access.data.tenant_id).eq("product_key",access.data.product_key).order("due_at"),
   db.from("practice_proposals").select("id,proposal_ref,total_minor,currency,terms,status,valid_until,issued_at,accepted_at").eq("client_id",data.clientId).in("status",["issued","accepted","declined","expired"]).order("created_at",{ascending:false}),
   db.from("practice_signature_requests").select("id,proposal_id,status,signed_at,signer_name").eq("client_id",data.clientId).order("created_at",{ascending:false})
  ]);
@@ -203,7 +203,7 @@ export const getMyPracticePortal=createServerFn({method:"POST"}).middleware([req
 });
 
 export const respondPracticeRequestPortal=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
-.inputValidator((i:{requestId:string;response:string;documentId?:string|null})=>z.object({requestId:uuid,response:z.string().max(10000),documentId:uuid.nullish()}).parse(i))
+.inputValidator((i:{requestId:string;response:string;documentId?:string|null})=>z.object({requestId:uuid,response:z.string().trim().min(1).max(10000),documentId:z.null().optional()}).parse(i))
 .handler(async({context,data})=>{
  const r=await(context.supabase as any).rpc("practice_portal_respond_request",{_request:data.requestId,_response:data.response,_document:data.documentId??null});
  if(r.error)throw new Error(r.error.message);return{ok:true};
@@ -233,6 +233,17 @@ export const grantPracticePortalAccess=createServerFn({method:"POST"}).middlewar
 
 export const listMyPracticePortals=createServerFn({method:"GET"}).middleware([requireSupabaseAuth])
 .handler(async({context})=>{
- const{data,error}=await(context.supabase as any).from("practice_client_portal_access").select("client_id,tenant_id,product_key,portal_role,status").eq("user_id",context.userId).eq("status","active");
- if(error)throw new Error(error.message);return data??[];
+ const db=context.supabase as any;
+ const {data,error}=await db.from("practice_client_portal_access").select("client_id,tenant_id,product_key,portal_role,status").eq("user_id",context.userId).eq("status","active");
+ if(error)throw new Error("Unable to list client portals");
+ const results=await Promise.all(((data??[]) as any[]).map(async(p:any)=>{
+  const [member,client]=await Promise.all([
+   db.from("customer_portal_users").select("status").eq("tenant_id",p.tenant_id).eq("product_key",p.product_key).eq("user_id",context.userId).eq("status","active").maybeSingle(),
+   db.from("practice_clients").select("display_name").eq("id",p.client_id).eq("tenant_id",p.tenant_id).eq("product_key",p.product_key).maybeSingle(),
+  ]);
+  if(member.error||client.error)throw new Error("Unable to verify client portal membership");
+  if(!member.data||!client.data)return null;
+  return{client_id:p.client_id,product_key:p.product_key,portal_role:p.portal_role,display_name:client.data.display_name};
+ }));
+ return results.filter((p):p is NonNullable<typeof p>=>p!==null);
 });

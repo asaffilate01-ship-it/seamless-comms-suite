@@ -1,10 +1,40 @@
 const allowed=new Set(["application/pdf","image/png","image/jpeg","text/csv"]);
+export const PRACTICE_BUCKET="practice-client-documents";
+const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function cleanPracticeFileName(name:string){
+ const clean=name.replace(/[\\/\x00-\x1f\x7f]/g,"_").trim();
+ if(!clean||clean.length>240||clean==="."||clean==="..")throw new Error("Invalid file name");
+ return clean;
+}
 export function validatePracticeUpload(base64:string,mimeType:string){
  if(!allowed.has(mimeType))throw new Error("Unsupported practice file type");
+ if(base64.length>7_000_000||base64.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(base64))throw new Error("Invalid file encoding");
  const bytes=Buffer.from(base64,"base64");
+ if(bytes.toString("base64")!==base64)throw new Error("Invalid file encoding");
  if(!bytes.length||bytes.length>5*1024*1024)throw new Error("Practice file must be between 1 byte and 5 MB");
  if(mimeType==="application/pdf"&&!bytes.subarray(0,5).equals(Buffer.from("%PDF-")))throw new Error("PDF signature mismatch");
  if(mimeType==="image/png"&&!bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))throw new Error("PNG signature mismatch");
  if(mimeType==="image/jpeg"&&!(bytes[0]===0xff&&bytes[1]===0xd8&&bytes[bytes.length-2]===0xff&&bytes[bytes.length-1]===0xd9))throw new Error("JPEG signature mismatch");
+ if(mimeType==="text/csv"){try{const text=new TextDecoder("utf-8",{fatal:true}).decode(bytes);if(text.includes("\u0000"))throw new Error();}catch{throw new Error("CSV must be valid UTF-8 text");}}
  return bytes;
+}
+
+type RequestScope={id:string;tenant_id:string;product_key:string;client_id:string};
+type DocumentScope={id:string;tenant_id:string;product_key:string;subject_type:string;subject_id:string;status:string;current_version:number;title:string;metadata?:unknown};
+type VersionScope={document_id:string;tenant_id:string;version:number;storage_ref:string;mime_type:string;size_bytes:number;checksum_sha256:string;metadata:unknown};
+
+// Never trust record metadata or a client-provided storage key. Existing legacy
+// uploads have an independent random UUID suffix; both formats are allowed.
+export function resolvePracticeDownload(request:RequestScope,doc:DocumentScope,version:VersionScope){
+ if(doc.tenant_id!==request.tenant_id||doc.product_key!==request.product_key||doc.subject_type!=="practice_document_request"||
+ doc.subject_id!==request.id||doc.status!=="active"||version.document_id!==doc.id||version.tenant_id!==request.tenant_id||
+ version.version!==doc.current_version||!allowed.has(version.mime_type)||!Number.isSafeInteger(version.size_bytes)||version.size_bytes<1||version.size_bytes>5242880||
+ !/^[0-9a-f]{64}$/.test(version.checksum_sha256))throw new Error("Practice document scope mismatch");
+ const md=version.metadata as {bucket?:unknown;storagePath?:unknown}|null;
+ const prefix=[request.tenant_id,request.client_id,request.id].join("/")+"/";
+ const path=md?.storagePath;
+ if(md?.bucket!==PRACTICE_BUCKET||typeof path!=="string"||!path.startsWith(prefix)||!uuidPattern.test(path.slice(prefix.length))||version.storage_ref!==PRACTICE_BUCKET+":"+path)
+ throw new Error("Practice document storage reference unavailable");
+ return {path,fileName:cleanPracticeFileName(doc.title),mimeType:version.mime_type,sizeBytes:version.size_bytes};
 }
