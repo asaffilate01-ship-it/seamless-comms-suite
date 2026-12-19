@@ -90,7 +90,7 @@ export async function serveTenantSnapshot(request: Request) {
         .maybeSingle(),
       client
         .from("tenant_products")
-        .select("product_key,status,plan_key,config,activated_at")
+        .select("product_key,external_tenant_id,status,plan_key,config,activated_at")
         .eq("tenant_id", connection.tenant_id)
         .eq("product_key", connection.product_key)
         .maybeSingle(),
@@ -131,6 +131,16 @@ export async function serveTenantSnapshot(request: Request) {
       return json({ error: "Tenant is unavailable" }, 404);
     if (productResult.error || !productResult.data)
       return json({ error: "Product is unavailable" }, 404);
+    if (productResult.data.external_tenant_id !== connection.external_tenant_id)
+      return json({ error: "Assignment binding changed" }, 403);
+    // A provisioning handshake proves possession without releasing workspace data.
+    if (tenantResult.data.status === "active" && productResult.data.status === "provisioning") {
+      if (!body.productKey || !body.externalTenantId)
+        return json({ error: "Explicit product and workspace required" }, 422);
+      if (!(await confirmSnapshotConnection(client, connection, digest)))
+        return json({ error: "Connection changed during verification" }, 409);
+      return json({ verified: true, activationPending: true }, 202);
+    }
     if (!snapshotAssignmentCurrent(tenantResult.data.status, productResult.data.status))
       return json({ error: "Inactive workspace or assignment" }, 403);
     if (roots.error || dependencies.error || !roots.data || !dependencies.data)

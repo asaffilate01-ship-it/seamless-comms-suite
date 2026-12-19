@@ -38,7 +38,7 @@ BEGIN
   IF row.status NOT IN ('configured','connected','degraded') OR NOT EXISTS (
     SELECT FROM public.tenant_products p JOIN public.tenants t ON t.id=p.tenant_id
     WHERE t.status='active' AND p.tenant_id=row.tenant_id AND p.product_key=row.product_key
-      AND p.status IN ('provisioning','active')
+      AND p.external_tenant_id=row.external_tenant_id AND p.status IN ('provisioning','active')
   ) THEN RAISE EXCEPTION 'Connection or assignment unavailable'; END IF;
   UPDATE public.product_connections
   SET credential_hash=_credential_hash,
@@ -263,7 +263,7 @@ CREATE OR REPLACE FUNCTION public.service_report_domain_verification(
 ) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE target public.tenant_domains%rowtype;
 BEGIN
-  IF COALESCE(current_setting('request.jwt.claim.role',true),'')<>'service_role' THEN
+  IF COALESCE(nullif(current_setting('request.jwt.claim.role',true),''),nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'role','')<>'service_role' THEN
     RAISE EXCEPTION 'Platform service required';
   END IF;
   SELECT * INTO target FROM public.tenant_domains
@@ -299,3 +299,96 @@ REVOKE ALL ON FUNCTION public.service_report_domain_verification(uuid,text,boole
   FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.service_report_domain_verification(uuid,text,boolean,boolean,jsonb,integer,text)
   TO service_role;
+
+-- Claim already records the attempt. Finish once without granting entitlements,
+-- reviving suspended workspaces or changing any connection's verification state.
+CREATE FUNCTION public.server_complete_provisioning_job(
+ _job uuid, _succeeded boolean, _detail jsonb DEFAULT '{}'::jsonb, _error text DEFAULT NULL
+) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE j public.provisioning_jobs%rowtype;
+BEGIN
+ SELECT * INTO j FROM public.provisioning_jobs WHERE id=_job FOR UPDATE;
+ IF NOT FOUND OR j.status<>'running' OR _succeeded IS NULL THEN
+   RAISE EXCEPTION 'Running job required';
+ END IF;
+ IF _succeeded AND j.target_kind='domain' AND NOT EXISTS(
+   SELECT FROM public.tenant_domains WHERE tenant_id=j.tenant_id AND domain=j.target_key
+    AND verification_status='verified' AND ssl_status='active'
+ ) THEN RAISE EXCEPTION 'Domain verification pending'; END IF;
+ IF _succeeded AND j.target_kind='integration' AND NOT EXISTS(
+   SELECT FROM public.product_connections c JOIN public.tenant_products p
+    USING(tenant_id,product_key,external_tenant_id)
+   WHERE c.tenant_id=j.tenant_id AND c.product_key||':'||c.external_tenant_id=j.target_key
+    AND c.status='connected' AND c.last_verified_at IS NOT NULL
+    AND p.status IN ('provisioning','active') AND c.credential_expires_at>now()
+ ) THEN RAISE EXCEPTION 'Connection verification pending'; END IF;
+ IF _succeeded AND j.target_kind IN ('product','service') THEN
+   IF (j.target_kind='product' AND NOT EXISTS(SELECT FROM public.tenant_products
+       WHERE tenant_id=j.tenant_id AND product_key=j.target_key
+       AND status=CASE WHEN j.action IN ('suspend','deprovision') THEN 'suspended' ELSE 'active' END))
+    OR (j.target_kind='service' AND NOT EXISTS(SELECT FROM public.tenant_services
+       WHERE tenant_id=j.tenant_id AND service_key=j.target_key
+       AND status=CASE WHEN j.action IN ('suspend','deprovision') THEN 'suspended' ELSE 'active' END))
+   THEN
+     UPDATE public.provisioning_jobs SET status='blocked',last_error='Assignment approval required' WHERE id=_job;
+     INSERT INTO public.provisioning_events(job_id,tenant_id,event,detail)
+       VALUES(_job,j.tenant_id,'blocked','{"reason":"Assignment approval required"}');
+     RETURN false;
+   END IF;
+ END IF;
+ UPDATE public.provisioning_jobs SET status=CASE WHEN _succeeded THEN 'succeeded' ELSE 'failed' END,
+   finished_at=now(),last_error=CASE WHEN NOT _succeeded THEN 'Provisioning failed' END WHERE id=_job;
+ INSERT INTO public.provisioning_events(job_id,tenant_id,event,detail)
+ VALUES(_job,j.tenant_id,CASE WHEN _succeeded THEN 'succeeded' ELSE 'failed' END,
+    jsonb_build_object('targetKind',j.target_kind,'action',j.action));
+ RETURN true;
+END $$;
+REVOKE ALL ON FUNCTION public.server_complete_provisioning_job(uuid,boolean,jsonb,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.server_complete_provisioning_job(uuid,boolean,jsonb,text) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.server_claim_provisioning_jobs(_limit integer DEFAULT 20)
+RETURNS SETOF public.provisioning_jobs
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+BEGIN
+  IF COALESCE(nullif(current_setting('request.jwt.claim.role',true),''),nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'role','') <> 'service_role' THEN
+    RAISE EXCEPTION 'Service role required';
+  END IF;
+  RETURN QUERY
+  WITH claim AS (
+    SELECT id FROM public.provisioning_jobs
+    WHERE status='queued'
+    ORDER BY created_at
+    FOR UPDATE SKIP LOCKED
+    LIMIT GREATEST(1,LEAST(_limit,50))
+  )
+  UPDATE public.provisioning_jobs j
+  SET status='running', attempts=j.attempts+1, started_at=now(), last_error=NULL
+  FROM claim
+  WHERE j.id=claim.id
+  RETURNING j.*;
+END; $$;
+REVOKE ALL ON FUNCTION public.server_claim_provisioning_jobs(integer) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.server_claim_provisioning_jobs(integer) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.server_block_provisioning_job(
+  _job uuid,
+  _reason text,
+  _detail jsonb DEFAULT '{}'::jsonb
+) RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE j public.provisioning_jobs%rowtype;
+BEGIN
+  IF COALESCE(nullif(current_setting('request.jwt.claim.role',true),''),nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'role','') <> 'service_role' THEN
+    RAISE EXCEPTION 'Service role required';
+  END IF;
+  SELECT * INTO j FROM public.provisioning_jobs WHERE id=_job FOR UPDATE;
+  IF NOT FOUND OR j.status<>'running' THEN RAISE EXCEPTION 'Running job required'; END IF;
+  UPDATE public.provisioning_jobs
+  SET status='blocked',last_error=left(COALESCE(_reason,'blocked'),1000)
+  WHERE id=_job;
+  INSERT INTO public.provisioning_events(job_id,tenant_id,event,detail)
+  VALUES(j.id,j.tenant_id,'blocked',COALESCE(_detail,'{}'::jsonb)||jsonb_build_object('reason',left(COALESCE(_reason,'blocked'),1000)));
+  RETURN true;
+END; $$;
+REVOKE ALL ON FUNCTION public.server_block_provisioning_job(uuid,text,jsonb) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.server_block_provisioning_job(uuid,text,jsonb) TO service_role;

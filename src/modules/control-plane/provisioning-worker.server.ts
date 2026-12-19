@@ -630,6 +630,10 @@ export async function serveProvisioningWorker(request: Request, preflight = fals
           _error: null,
         });
         if (complete.error) throw new Error(complete.error.message);
+        if (complete.data !== true) {
+          results.push({ id: job.id, outcome: "block", reason: "Assignment approval required" });
+          continue;
+        }
       } else {
         const blocked = await db.rpc("server_block_provisioning_job", {
           _job: job.id,
