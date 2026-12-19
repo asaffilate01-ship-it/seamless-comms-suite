@@ -519,7 +519,7 @@ BEGIN
  WHERE id=_client AND tenant_id=_tenant AND product_key=_product AND status IN('onboarding','active','on_hold');
  IF tpl.id IS NULL OR cid.id IS NULL THEN RAISE EXCEPTION 'Practice client/template scope mismatch'; END IF;
  IF COALESCE(length(trim(_period_key)),0)=0 THEN RAISE EXCEPTION 'Period key required'; END IF;
- IF _period_start IS NULL OR _period_end IS NULL OR _period_end<_period_start THEN RAISE EXCEPTION 'Invalid practice period'; END IF;
+ IF _period_start IS NOT NULL AND _period_end IS NOT NULL AND _period_end<_period_start THEN RAISE EXCEPTION 'Invalid practice period'; END IF;
 
  INSERT INTO public.practice_engagements(
   tenant_id,product_key,client_id,engagement_type,period_start,period_end,status,owner_user_id,scope,metadata,
@@ -536,7 +536,7 @@ BEGIN
   SELECT id INTO eid FROM public.practice_engagements
   WHERE tenant_id=_tenant AND product_key=_product AND client_id=_client
     AND template_id=_template AND period_key=_period_key
-    AND period_start=_period_start AND period_end=_period_end;
+    AND period_start IS NOT DISTINCT FROM _period_start AND period_end IS NOT DISTINCT FROM _period_end;
   IF eid IS NULL THEN RAISE EXCEPTION 'Practice period retry conflict'; END IF;
   RETURN eid;
  END IF;
