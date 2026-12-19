@@ -1,7 +1,7 @@
 import {createServerFn} from "@tanstack/react-start";
 import {z} from "zod";
 import {requireSupabaseAuth} from "@/integrations/supabase/auth-middleware";
-import {cleanPracticeFileName,PRACTICE_BUCKET,resolvePracticeDownload,validatePracticeUpload} from "@/modules/practice-delivery/files.server";
+import {cleanPracticeFileName,PRACTICE_BUCKET,resolvePracticeDownload,validatePracticeUpload,practiceUploadId,practiceUploadChecksum,matchesPracticeUpload} from "@/modules/practice-delivery/files.server";
 
 const uuid=z.string().uuid();
 const bucket=PRACTICE_BUCKET;
@@ -36,8 +36,9 @@ export const listPracticeRequestDocuments=createServerFn({method:"POST"}).middle
  const {data:rows,error}=await db.from("practice_request_documents").select("id,tenant_id,request_id,document_id,status,created_at").eq("request_id",request.id).eq("tenant_id",request.tenant_id).order("created_at",{ascending:false}).limit(100);
  if(error)throw new Error(unavailable);
  const {supabaseAdmin}=await import("@/integrations/supabase/client.server");const admin=supabaseAdmin as any;
+ let commissioned=false;try{await privateBucket(admin);commissioned=true;}catch{/* Metadata does not make an uncommissioned object downloadable. */}
  const result=await Promise.all(((rows??[]) as any[]).map(async(link:any)=>{
-  try{const info=await fileMetadata(admin,request,link);return{id:link.id,status:link.status,createdAt:link.created_at,fileName:info.fileName,sizeBytes:info.sizeBytes,available:true};}
+  try{if(!commissioned)throw new Error(unavailable);const info=await fileMetadata(admin,request,link);return{id:link.id,status:link.status,createdAt:link.created_at,fileName:info.fileName,sizeBytes:info.sizeBytes,available:true};}
   catch{return{id:link.id,status:link.status,createdAt:link.created_at,fileName:"Unavailable document",sizeBytes:null,available:false};}
  }));
  await getRequest(db,request.id);
@@ -45,7 +46,7 @@ export const listPracticeRequestDocuments=createServerFn({method:"POST"}).middle
 });
 
 const upload=z.object({
- requestId:uuid,fileName:z.string().min(1).max(240),mimeType:z.enum(["application/pdf","image/png","image/jpeg","text/csv"]),
+ requestId:uuid,attemptId:uuid,fileName:z.string().min(1).max(240),mimeType:z.enum(["application/pdf","image/png","image/jpeg","text/csv"]),
  base64:z.string().min(4).max(7_100_000),response:z.string().max(10000).default("")
 });
 export const uploadPracticeRequestDocument=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
@@ -55,22 +56,32 @@ export const uploadPracticeRequestDocument=createServerFn({method:"POST"}).middl
  const {data:portal,error:portalError}=await db.from("practice_client_portal_access").select("portal_role,status").eq("tenant_id",request.tenant_id).eq("product_key",request.product_key).eq("client_id",request.client_id).eq("user_id",context.userId).eq("status","active").maybeSingle();
  const {data:membership,error:membershipError}=await db.from("customer_portal_users").select("status").eq("tenant_id",request.tenant_id).eq("product_key",request.product_key).eq("user_id",context.userId).eq("status","active").maybeSingle();
  if(portalError||membershipError||!membership||!portal||!["client_owner","client_contributor"].includes(portal.portal_role))throw new Error("Client portal upload access required");
- if(!["outstanding","rejected"].includes(request.status))throw new Error("Open practice request required");
  const bytes=validatePracticeUpload(data.base64,data.mimeType),safeName=cleanPracticeFileName(data.fileName);
- const {createHash,randomUUID}=await import("node:crypto");
+ const checksum=practiceUploadChecksum(bytes);
+ const documentId=practiceUploadId({requestId:request.id,actorId:context.userId,attemptId:data.attemptId,fileName:safeName,mimeType:data.mimeType,checksum,response:data.response});
+ const storagePath=[request.tenant_id,request.client_id,request.id,documentId].join("/");
+ const open=["outstanding","rejected"].includes(request.status);
+ // A closed request may only recover its already-visible exact upload receipt.
+ // Do not write storage on a closed request, even if a caller supplies an ID.
+ if(!open){
+  const {data:existing,error}=await db.from("practice_request_documents").select("id").eq("tenant_id",request.tenant_id).eq("request_id",request.id).eq("document_id",documentId).maybeSingle();
+  if(error||!existing)throw new Error("Open practice request required");
+ }
  const {supabaseAdmin}=await import("@/integrations/supabase/client.server");const admin=supabaseAdmin as any;
  await privateBucket(admin);
- const documentId=randomUUID(),storagePath=[request.tenant_id,request.client_id,request.id,documentId].join("/");
- const uploaded=await admin.storage.from(bucket).upload(storagePath,bytes,{contentType:data.mimeType,upsert:false});
- if(uploaded.error)throw new Error("Practice file upload failed");
- const parameters={_request:request.id,_actor:context.userId,_document:documentId,_name:safeName,_mime:data.mimeType,_size:bytes.length,_sha:createHash("sha256").update(bytes).digest("hex"),_response:data.response};
- // A retry of the same metadata is idempotent. Never delete bytes on an
- // ambiguous DB response (the committed record may already reference them).
- const commit=async()=>admin.rpc("practice_commit_portal_document",parameters);
- try{
-  const first=await commit();if(!first.error&&first.data===documentId)return{documentId,fileName:safeName};
-  const retry=await commit();if(!retry.error&&retry.data===documentId)return{documentId,fileName:safeName};
- }catch{/* Outcome may be ambiguous; the private object is retained for reconciliation. */}
+ const storage=admin.storage.from(bucket);
+ let written=false;
+ if(open){try{const result=await storage.upload(storagePath,bytes,{contentType:data.mimeType,upsert:false});written=!result.error;}catch{/* Reconcile an uncertain storage response by checking exact bytes. */}}
+ if(!written){
+  const existing=await storage.download(storagePath);
+  if(existing.error||!existing.data||existing.data.size!==bytes.length||existing.data.type!==data.mimeType||
+   !matchesPracticeUpload(new Uint8Array(await existing.data.arrayBuffer()),bytes.length,checksum))
+   throw new Error("Practice file upload could not be confirmed. Refresh the request before retrying.");
+ }
+ const parameters={_request:request.id,_actor:context.userId,_document:documentId,_name:safeName,_mime:data.mimeType,_size:bytes.length,_sha:checksum,_response:data.response};
+ // Retrying a lost response uses the same ID, scoped key, bytes and SQL receipt.
+ // Never overwrite or delete an object when the outcome may be ambiguous.
+ for(let n=0;n<2;n++){try{const result=await admin.rpc("practice_commit_portal_document",parameters);if(!result.error&&result.data===documentId)return{documentId,fileName:safeName};}catch{/* Retry same immutable operation. */}}
  throw new Error("Document submission could not be confirmed. Refresh before retrying; contact the practice if it is not listed.");
 });
 

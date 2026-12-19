@@ -23,7 +23,7 @@ export const getPracticeDeliveryWorkspace=createServerFn({method:"POST"}).middle
   db.from("practice_service_templates").select("*").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("name"),
   db.from("practice_engagements").select("*").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("updated_at",{ascending:false}).limit(300),
   db.from("practice_job_phases").select("*").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("position"),
-  db.from("practice_document_requests").select("*").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("due_at"),
+  db.from("practice_document_requests").select("*",{count:"exact"}).eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("due_at",{nullsFirst:false}).order("id").limit(1000),
   db.from("practice_time_entries").select("*").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("work_date",{ascending:false}).limit(500),
   db.from("practice_fee_items").select("*").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("created_at",{ascending:false}).limit(300),
   db.from("practice_proposals").select("*").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("created_at",{ascending:false}).limit(100),
@@ -33,7 +33,7 @@ export const getPracticeDeliveryWorkspace=createServerFn({method:"POST"}).middle
  ]);
  for(const r of rs)if(r.error)throw new Error(r.error.message);
  return{role:access.role,clients:rs[0].data??[],templates:rs[1].data??[],engagements:rs[2].data??[],phases:rs[3].data??[],
-  requests:rs[4].data??[],time:rs[5].data??[],fees:rs[6].data??[],proposals:rs[7].data??[],
+  requests:rs[4].data??[],requestTotal:rs[4].count??null,time:rs[5].data??[],fees:rs[6].data??[],proposals:rs[7].data??[],
   signatures:rs[8].data??[],submissions:rs[9].data??[],recurring:rs[10].data??[]};
 });
 
@@ -78,15 +78,26 @@ const request=scope.extend({clientId:uuid,engagementId:uuid.nullish(),requestKey
 export const createPracticeDocumentRequest=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
 .inputValidator((i:z.input<typeof request>)=>request.parse(i)).handler(async({context,data})=>{
  await write(context,data.tenantId);await assertPracticeScope(context.supabase,data);
- const{data:row,error}=await(context.supabase as any).from("practice_document_requests").insert({
-  tenant_id:data.tenantId,product_key:data.productKey,client_id:data.clientId,engagement_id:data.engagementId??null,
-  request_key:data.requestKey,title:data.title,description:data.description??null,due_at:data.dueAt??null,status:"outstanding"
- }).select("*").single();if(error)throw new Error(error.message);return row;
+ const db=context.supabase as any;
+ const values={tenant_id:data.tenantId,product_key:data.productKey,client_id:data.clientId,engagement_id:data.engagementId??null,
+  request_key:data.requestKey,title:data.title,description:data.description??null,due_at:data.dueAt??null,status:"outstanding"};
+ const {data:row,error}=await db.from("practice_document_requests").insert(values).select("*").single();
+ if(!error)return row;
+ // Unique engagement/request key is already enforced by the database. Only
+ // recover a duplicate receipt if every original creation field still matches.
+ if(error.code==="23505"&&data.engagementId){
+  const existing=await db.from("practice_document_requests").select("*").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).eq("client_id",data.clientId).eq("engagement_id",data.engagementId).eq("request_key",data.requestKey).maybeSingle();
+  const r=existing.data;
+  if(!existing.error&&r&&r.title===values.title&&(r.description??null)===values.description&&
+   (r.due_at?Date.parse(r.due_at):null)===(values.due_at?Date.parse(values.due_at):null))return r;
+  throw new Error("This request key is already in use. Refresh before creating a different request.");
+ }
+ throw new Error(error.message);
 });
 
 export const reviewPracticeDocumentRequest=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
-.inputValidator((i:{tenantId:string;requestId:string;expectedStatus:string;decision:"accepted"|"rejected"|"waived"})=>
- z.object({tenantId:uuid,requestId:uuid,expectedStatus:z.enum(["submitted","outstanding","rejected"]),decision:z.enum(["accepted","rejected","waived"])}).parse(i))
+.inputValidator((i:{tenantId:string;productKey:string;requestId:string;expectedStatus:string;decision:"accepted"|"rejected"|"waived"})=>
+ z.object({tenantId:uuid,productKey:product,requestId:uuid,expectedStatus:z.enum(["submitted","outstanding","rejected"]),decision:z.enum(["accepted","rejected","waived"])}).parse(i))
 .handler(async({context,data})=>{
  await write(context,data.tenantId);await assertPracticeScope(context.supabase,data);
  const r=await(context.supabase as any).rpc("practice_review_document_request",{_request:data.requestId,_expected:data.expectedStatus,_decision:data.decision});
@@ -194,12 +205,12 @@ export const getMyPracticePortal=createServerFn({method:"POST"}).middleware([req
  const [client,jobs,requests,proposals,signatures]=await Promise.all([
   db.from("practice_clients").select("id,display_name,status,jurisdiction").eq("id",data.clientId).single(),
   db.from("practice_engagements").select("id,engagement_type,period_start,period_end,status,external_due_at,work_version").eq("client_id",data.clientId).order("updated_at",{ascending:false}),
-  db.from("practice_document_requests").select("id,title,description,due_at,status,response_note,submitted_at,reviewed_at").eq("client_id",data.clientId).eq("tenant_id",access.data.tenant_id).eq("product_key",access.data.product_key).order("due_at"),
+  db.from("practice_document_requests").select("id,title,description,due_at,status,response_note,submitted_at,reviewed_at",{count:"exact"}).eq("client_id",data.clientId).eq("tenant_id",access.data.tenant_id).eq("product_key",access.data.product_key).order("due_at",{nullsFirst:false}).order("id").limit(1000),
   db.from("practice_proposals").select("id,proposal_ref,total_minor,currency,terms,status,valid_until,issued_at,accepted_at").eq("client_id",data.clientId).in("status",["issued","accepted","declined","expired"]).order("created_at",{ascending:false}),
   db.from("practice_signature_requests").select("id,proposal_id,status,signed_at,signer_name").eq("client_id",data.clientId).order("created_at",{ascending:false})
  ]);
  for(const r of[client,jobs,requests,proposals,signatures])if(r.error)throw new Error(r.error.message);
- return{access:access.data,client:client.data,jobs:jobs.data??[],requests:requests.data??[],proposals:proposals.data??[],signatures:signatures.data??[]};
+ return{access:access.data,client:client.data,jobs:jobs.data??[],requests:requests.data??[],requestTotal:requests.count??null,proposals:proposals.data??[],signatures:signatures.data??[]};
 });
 
 export const respondPracticeRequestPortal=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])

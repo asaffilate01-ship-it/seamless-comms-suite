@@ -1,3 +1,4 @@
+import {createHash} from "node:crypto";
 const allowed=new Set(["application/pdf","image/png","image/jpeg","text/csv"]);
 export const PRACTICE_BUCKET="practice-client-documents";
 const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -37,4 +38,15 @@ export function resolvePracticeDownload(request:RequestScope,doc:DocumentScope,v
  if(md?.bucket!==PRACTICE_BUCKET||typeof path!=="string"||!path.startsWith(prefix)||!uuidPattern.test(path.slice(prefix.length))||version.storage_ref!==PRACTICE_BUCKET+":"+path)
  throw new Error("Practice document storage reference unavailable");
  return {path,fileName:cleanPracticeFileName(doc.title),mimeType:version.mime_type,sizeBytes:version.size_bytes};
+}
+
+// Stable within one deliberate upload attempt; not a client-chosen storage key.
+// Bind the identity to the authenticated actor, scoped request and exact payload.
+export function practiceUploadId(input:{requestId:string;actorId:string;attemptId:string;fileName:string;mimeType:string;checksum:string;response:string}){
+ const hex=createHash("sha256").update(JSON.stringify([input.requestId,input.actorId,input.attemptId,input.fileName,input.mimeType,input.checksum,input.response])).digest("hex");
+ return hex.slice(0,8)+"-"+hex.slice(8,12)+"-4"+hex.slice(13,16)+"-8"+hex.slice(17,20)+"-"+hex.slice(20,32);
+}
+export function practiceUploadChecksum(bytes:Uint8Array){return createHash("sha256").update(bytes).digest("hex");}
+export function matchesPracticeUpload(bytes:Uint8Array,size:number,checksum:string){
+ return bytes.length===size&&practiceUploadChecksum(bytes)===checksum;
 }

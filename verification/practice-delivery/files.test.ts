@@ -1,5 +1,5 @@
 import {describe,expect,test} from "bun:test";
-import {validatePracticeUpload,resolvePracticeDownload,cleanPracticeFileName,PRACTICE_BUCKET} from "../../src/modules/practice-delivery/files.server";
+import {validatePracticeUpload,resolvePracticeDownload,cleanPracticeFileName,PRACTICE_BUCKET,practiceUploadId,practiceUploadChecksum,matchesPracticeUpload} from "../../src/modules/practice-delivery/files.server";
 
 describe("Practice portal file validation",()=>{
  test("accepts a minimal PDF signature",()=>{
@@ -29,4 +29,17 @@ test("reject noncanonical base64 and non-text CSV, sanitize filenames",()=>{
  expect(()=>validatePracticeUpload("!!!!","text/csv")).toThrow("Invalid file encoding");
  expect(()=>validatePracticeUpload(Buffer.from([0]).toString("base64"),"text/csv")).toThrow("CSV must be valid UTF-8 text");
  expect(cleanPracticeFileName("a/b\\c\n.pdf")).toBe("a_b_c_.pdf");
+});
+
+test("stable scoped attempt IDs and byte recovery refuse changed inputs",()=>{
+ const bytes=Buffer.from("%PDF-1.4 fixture");
+ const checksum=practiceUploadChecksum(bytes);
+ const input={requestId:scope.id,actorId:"actor-a",attemptId:"attempt-a",fileName:"Records.pdf",mimeType:"application/pdf",checksum,response:"December"};
+ const first=practiceUploadId(input);
+ expect(first).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-8[a-f0-9]{3}-[a-f0-9]{12}$/);
+ expect(practiceUploadId({...input})).toBe(first);
+ for(const changed of [{actorId:"actor-b"},{requestId:"other"},{attemptId:"new"},{fileName:"other.pdf"},{response:"Other"},{checksum:"b".repeat(64)}])expect(practiceUploadId({...input,...changed})).not.toBe(first);
+ expect(matchesPracticeUpload(bytes,bytes.length,checksum)).toBe(true);
+ expect(matchesPracticeUpload(Buffer.from("different content"),bytes.length,checksum)).toBe(false);
+ expect(matchesPracticeUpload(bytes,bytes.length+1,checksum)).toBe(false);
 });
