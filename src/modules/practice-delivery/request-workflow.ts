@@ -40,3 +40,18 @@ export function checkFileSelection(file:{name:string;type:string;size:number}):P
  if(/\.csv$/i.test(file.name)&&["","application/vnd.ms-excel"].includes(file.type))return "text/csv";
  throw new Error("Use PDF, PNG, JPEG or CSV.");
 }
+
+export const PRACTICE_PAGE_SIZE=20;
+export const PRACTICE_MAX_FILES=5;
+export const PRACTICE_MAX_BATCH_BYTES=5*1024*1024;
+export type PracticeHistoryRow=RequestQueueEntry & {client_id:string;engagement_id:string|null;response_note:string|null;submitted_at:string|null;reviewed_at:string|null;clientName:string;clientRef:string};
+export type PracticeHistoryPage={rows:PracticeHistoryRow[];total:number;matched:number;counts:{action:number;open:number;submitted:number;overdue:number}};
+export function historyRange(offset:number,returned:number,matched:number){
+ return {first:returned?offset+1:0,last:returned?offset+returned:0,previous:offset>0,next:offset+returned<matched&&offset+PRACTICE_PAGE_SIZE<=1000000};
+}
+export function checkBatchSelection(files:readonly {name:string;type:string;size:number}[]){
+ if(files.length<1||files.length>PRACTICE_MAX_FILES)throw new Error("Choose between one and five documents.");
+ const types=files.map(checkFileSelection);
+ if(files.reduce((sum,f)=>sum+f.size,0)>PRACTICE_MAX_BATCH_BYTES)throw new Error("The combined document size must not exceed 5 MB.");
+ return types;
+}

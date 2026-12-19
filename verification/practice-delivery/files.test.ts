@@ -1,5 +1,5 @@
 import {describe,expect,test} from "bun:test";
-import {validatePracticeUpload,resolvePracticeDownload,cleanPracticeFileName,PRACTICE_BUCKET,practiceUploadId,practiceUploadChecksum,matchesPracticeUpload} from "../../src/modules/practice-delivery/files.server";
+import {validatePracticeUpload,resolvePracticeDownload,cleanPracticeFileName,PRACTICE_BUCKET,practiceUploadId,practiceUploadChecksum,matchesPracticeUpload,preparePracticeBatch} from "../../src/modules/practice-delivery/files.server";
 
 describe("Practice portal file validation",()=>{
  test("accepts a minimal PDF signature",()=>{
@@ -42,4 +42,19 @@ test("stable scoped attempt IDs and byte recovery refuse changed inputs",()=>{
  expect(matchesPracticeUpload(bytes,bytes.length,checksum)).toBe(true);
  expect(matchesPracticeUpload(Buffer.from("different content"),bytes.length,checksum)).toBe(false);
  expect(matchesPracticeUpload(bytes,bytes.length+1,checksum)).toBe(false);
+});
+
+test("batch identity binds the complete ordered manifest and note",()=>{
+ const pdf={fileName:"Records.pdf",mimeType:"application/pdf",base64:Buffer.from("%PDF-1.4 fixture").toString("base64")};
+ const csv={fileName:"Transactions.csv",mimeType:"text/csv",base64:Buffer.from("date,value\n").toString("base64")};
+ const input={requestId:scope.id,actorId:"actor-a",attemptId:"attempt-a",response:"December",files:[pdf,csv]};
+ const first=preparePracticeBatch(input);
+ expect(first.manifest).toHaveLength(2);
+ expect(first.files[0].document_id).not.toBe(first.files[1].document_id);
+ expect(preparePracticeBatch({...input}).manifest).toEqual(first.manifest);
+ for(const changed of [{actorId:"actor-b"},{response:"Other"},{files:[csv,pdf]},{files:[pdf,{...csv,fileName:"Other.csv"}]}])expect(preparePracticeBatch({...input,...changed}).batchId).not.toBe(first.batchId);
+ expect(()=>preparePracticeBatch({...input,files:[pdf]})).toThrow();
+ expect(()=>preparePracticeBatch({...input,files:[pdf,{...pdf,base64:csv.base64}]})).toThrow("PDF signature mismatch");
+ const large={...csv,base64:Buffer.alloc(3*1024*1024,65).toString("base64")};
+ expect(()=>preparePracticeBatch({...input,files:[large,large]})).toThrow();
 });
