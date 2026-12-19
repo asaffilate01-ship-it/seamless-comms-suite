@@ -271,7 +271,7 @@ async function requestHistory(db:any,tenantId:string,productKey:string,clientId:
 const staffHistory=scope.merge(historyQuery).extend({clientId:uuid.nullish(),engagementId:uuid.nullish()});
 export const getPracticeRequestHistory=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
 .inputValidator((i:z.input<typeof staffHistory>)=>staffHistory.parse(i)).handler(async({context,data})=>{
- await requireService(context,data.tenantId,"omniqora.practice-delivery");await assertPracticeScope(context.supabase,data);
+ await requireService(context,data.tenantId,"omniqora.practice-delivery");await assertPracticeScope(context.supabase,{tenantId:data.tenantId,productKey:data.productKey});
  return requestHistory(context.supabase,data.tenantId,data.productKey,data.clientId??null,data.engagementId??null,data);
 });
 const portalHistory=historyQuery.extend({clientId:uuid});
