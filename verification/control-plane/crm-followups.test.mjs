@@ -26,3 +26,20 @@ test('missing/invalid/cross-tenant links remain unavailable; query errors fail c
  await assert.rejects(()=>readDealFollowUps(database(rows,[],'crm_tasks'),'a','all',0,now),/Follow-ups could not/);
  await assert.rejects(()=>readDealFollowUps(database(rows,[],'crm_opportunities'),'a','all',0,now),/Linked deals could not/);
 });
+
+import {requireCrmSource} from "../../src/modules/crm/entitlement.ts";
+test("CRM source requires active product, tenant and a current service grant",async()=>{
+ const grant={tenant_id:"a",service_key:"omniqora.crm",status:"trial",valid_from:now.toISOString(),valid_until:null};
+ const product={tenant_id:"a",product_key:"p",status:"active"};
+ const fixture=(overrides={})=>({from(table){
+   let data={tenants:{id:"a",status:"active"},tenant_products:product,tenant_services:grant,...overrides}[table];
+   return {select(){return this},eq(k,v){if(data?.[k]!==v)data=null;return this},maybeSingle(){return {data}}};
+ }});
+ const check=(change)=>requireCrmSource(fixture(change),"a","p",now.getTime());
+ await check({});
+ for(const patch of [{valid_until:now.toISOString()},{valid_until:"bad"},{valid_from:"2027-01-01"},{status:"suspended"}]){
+   await assert.rejects(check({tenant_services:{...grant,...patch}}));
+ }
+ await assert.rejects(check({tenants:{id:"a",status:"suspended"}}));
+ await assert.rejects(check({tenant_products:{...product,product_key:"other"}}));
+});

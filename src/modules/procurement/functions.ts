@@ -131,9 +131,10 @@ export const procurementRequest = createServerFn({ method: "POST" })
     } else if (data.operation === "export") {
       const assessment = await checkedAssessment(data.assessment);
       const items = await rows<Requirement>("procurement_requirements", data.assessment);
+      const dossier = buildDossier(assessment, items);
       const result = await db.rpc("record_procurement_export", { _assessment: data.assessment });
       if (result.error) throw new Error(result.error.message);
-      payload = buildDossier(assessment, items);
+      payload = dossier;
     } else {
       if (data.operation === "save" || data.operation === "review") {
         const result = await db

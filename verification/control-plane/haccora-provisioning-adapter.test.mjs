@@ -53,3 +53,15 @@ for (const expected of [
 assert(worker.includes('mode === "standalone"'));
 assert(worker.includes('mode === "dishbee-addon"'));
 console.log("Haccora/Dishbee product-owned provisioning decisions and Haccora worker wiring verified");
+
+{
+  const connection={product_key:"dishbee",external_tenant_id:"branch:001",status:"connected"};
+  const job={target_kind:"integration",target_key:"dishbee:branch:001",action:"verify"};
+  assert.equal(decideProvisioning({job,connection}).outcome,"succeed");
+  for(const change of [{external_tenant_id:"branch:002"},{product_key:"other"},{external_tenant_id:""}])
+    assert.equal(decideProvisioning({job,connection:{...connection,...change}}).outcome,"block");
+  const product={product_key:"brand",deployment_mode:"external"};
+  const scoped={job:{...job,target_kind:"product",target_key:"brand"},product,connection};
+  assert.equal(decideProvisioning(scoped).outcome,"block");
+  assert.equal(decideProvisioning({...scoped,runtimeProductKey:"dishbee"}).outcome,"succeed");
+}

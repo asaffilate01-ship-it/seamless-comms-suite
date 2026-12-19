@@ -25,7 +25,7 @@ export async function provisionMerqanoFactory(db:any,job:any){
  const [tenantResult,stateResult,connectionResult]=await Promise.all([
   db.from("tenants").select("id,name,slug,country_code,currency,timezone,metadata").eq("id",job.tenant_id).maybeSingle(),
   db.from("tenant_products").select("status,external_tenant_id,config").eq("tenant_id",job.tenant_id).eq("product_key","merqano").maybeSingle(),
-  db.from("product_connections").select("*").eq("tenant_id",job.tenant_id).eq("product_key","merqano").order("updated_at",{ascending:false}).limit(1).maybeSingle()
+  db.from("product_connections").select("*").eq("tenant_id",job.tenant_id).eq("product_key","merqano").order("updated_at",{ascending:false}).limit(2).maybeSingle()
  ]);
  if(tenantResult.error||!tenantResult.data)throw new Error("Tenant is unavailable");
  if(stateResult.error||!stateResult.data||connectionResult.error)throw new Error("Merqano tenant state is unavailable");

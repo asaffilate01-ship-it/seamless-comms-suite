@@ -7,7 +7,7 @@ import {
 import { PACKS } from "../../src/modules/procurement/catalog.ts";
 import { editSchema } from "../../src/modules/procurement/contracts.ts";
 const base = {
-  id: "one",
+  id: "one", assessment_id: "a", workspace_id: "w",
   template: {
     title: "CCC+",
     kind: "certification",
@@ -32,7 +32,7 @@ assert.equal(summarise([{ ...base, valid_until: "2026-10-01" }], "2026-09-16").r
 assert.equal(summarise([{ ...base, valid_until: "2026-09-16" }], "2026-09-16").percent, 100);
 const dossier = buildDossier(
   {
-    legal_entity: "Test Ltd",
+    id: "a", workspace_id: "w", legal_entity: "Test Ltd",
     buyer: "Aramco",
     country: "UK",
     scope: "Defined systems",
@@ -71,3 +71,7 @@ for (const url of ["javascript:alert(1)", "http://vault.test", "https://user:pas
 console.log(
   "Readiness: expiry, scope, no false certification, private export, CCC+ gates and URL validation passed.",
 );
+
+for (const patch of [{assessment_id:"other"}, {workspace_id:"other"}]) {
+  assert.throws(() => buildDossier({id:"a",workspace_id:"w"}, [{...base,...patch}]), /selected assessment/);
+}
