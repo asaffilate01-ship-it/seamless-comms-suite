@@ -170,4 +170,59 @@ export async function verifyHostedPractice(db) {
  await service(()=>subCall('accepted',subEvidence));await service(()=>subCall('accepted',subEvidence));
  assert.equal(await scalar("select status from practice_submissions where id=$1",[sub]),'accepted');
  console.log('Practice lifecycle: privilege hardening, atomic file metadata, role checks, review conflicts and evidence transitions verified.');
+ // 0012 is forward-only. Exercise rollback, exact batch receipts, revoked access
+ // and request history beyond the former 1000-record browser ceiling.
+ const batchMigration=await readFile(new URL('../drizzle/migrations/0012_practice_batch_and_history.sql',import.meta.url),'utf8');
+ await db.exec('begin;'+batchMigration+'\nrollback;');
+ assert.equal(await scalar("select to_regclass('public.practice_document_upload_receipts')"),null);
+ await db.exec('begin;'+batchMigration+'\ncommit;');
+ await assert.rejects(db.exec(batchMigration),/Check Practice batch and history baseline/);
+ const batchRpc='public.practice_commit_portal_batch(uuid,uuid,uuid,jsonb,text)',preflightRpc='public.practice_preflight_portal_batch(uuid,uuid,uuid,jsonb,text)',historyRpc='public.practice_request_page(uuid,text,uuid,uuid,text,text,integer,integer)';
+ for(const role of ['anon','authenticated']){
+  assert.equal(await scalar("select has_function_privilege($1,$2,'execute')",[role,batchRpc]),false);
+  assert.equal(await scalar("select has_function_privilege($1,$2,'execute')",[role,preflightRpc]),false);
+  assert.equal(await scalar("select has_table_privilege($1,'public.practice_document_upload_receipts','select')",[role]),false);
+ }
+ assert.equal(await scalar("select has_function_privilege('service_role',$1,'execute')",[batchRpc]),true);
+ assert.equal(await scalar("select has_function_privilege('anon',$1,'execute')",[historyRpc]),false);
+ assert.equal(await scalar("select has_function_privilege('authenticated',$1,'execute')",[historyRpc]),true);
+ assert.equal(await scalar("select has_table_privilege('service_role','public.practice_document_upload_receipts','select')"),false);
+ await db.query("update customer_portal_users set status='active' where tenant_id=$1 and product_key=$2 and user_id=$3",[a,product,portalUser]);
+ const portal=fn=>asRole('authenticated',portalUser,fn);
+ const batchReq=await member(()=>scalar("insert into practice_document_requests(tenant_id,product_key,client_id,engagement_id,request_key,title) values($1,$2,$3,$4,'batch-records','Batch fixture records') returning id",[a,product,monthly.client,e]));
+ const batchId=crypto.randomUUID(),files=[{document_id:crypto.randomUUID(),name:'Accounts.pdf',mime_type:'application/pdf',size_bytes:101,checksum:'a'.repeat(64)},{document_id:crypto.randomUUID(),name:'Statement.csv',mime_type:'text/csv',size_bytes:89,checksum:'b'.repeat(64)}];
+ const batchCall=(name='commit',actor=portalUser,id=batchId,manifest=files,note='Complete records')=>scalar("select public.practice_"+name+"_portal_batch($1,$2,$3,$4::jsonb,$5)",[batchReq,actor,id,JSON.stringify(manifest),note]);
+ await assert.rejects(()=>portal(()=>batchCall()),/permission denied/i);
+ await assert.rejects(()=>service(()=>batchCall('preflight',outsider)),/Client portal write access required/);
+ await assert.rejects(()=>service(()=>batchCall('commit',portalUser,batchId,[files[0],{...files[1],document_id:files[0].document_id}])),/Invalid batch file metadata/);
+ await assert.rejects(()=>service(()=>batchCall('commit',portalUser,batchId,[files[0],{...files[1],size_bytes:5242880}])),/Invalid batch file metadata/);
+ assert.equal(await service(()=>batchCall('preflight')),'open');
+ assert.equal(await scalar("select count(*)::int from public.practice_request_documents where request_id=$1",[batchReq]),0);
+ assert.deepEqual(await service(()=>batchCall()),{status:'committed',documentIds:files.map(f=>f.document_id)});
+ assert.deepEqual(await service(()=>batchCall()),{status:'existing',documentIds:files.map(f=>f.document_id)});
+ assert.equal(await service(()=>batchCall('preflight')),'existing');
+ await assert.rejects(()=>service(()=>batchCall('commit',portalUser,batchId,files,'Changed note')),/retry conflict/);
+ await assert.rejects(()=>service(()=>batchCall('commit',portalUser,batchId,[files[0],{...files[1],checksum:'c'.repeat(64)}])),/retry conflict/);
+ await assert.rejects(()=>service(()=>batchCall('preflight',portalUser,crypto.randomUUID())),/Open practice request required/);
+ assert.equal(await scalar("select count(*)::int from practice_request_documents where request_id=$1",[batchReq]),2);
+ assert.equal(await scalar("select count(*)::int from practice_work_audit where entity_id=$1 and operation='request.submit'",[batchReq]),1);
+ await member(()=>db.query("select public.practice_review_document_request($1,'submitted','accepted')",[batchReq]));
+ assert.equal(await scalar("select count(*)::int from practice_request_documents where request_id=$1 and status='accepted'",[batchReq]),2);
+ assert.deepEqual(await service(()=>batchCall()),{status:'existing',documentIds:files.map(f=>f.document_id)});
+ const history=(client,filter,search,offset=0,limit=20)=>scalar("select public.practice_request_page($1,$2,$3,null,$4,$5,$6,$7)",[a,product,client,filter,search,offset,limit]);
+ await db.query("insert into practice_document_requests(tenant_id,product_key,client_id,engagement_id,request_key,title,status) select $1,$2,$3,$4,'archive-'||i,'Archive token '||lpad(i::text,4,'0'),'accepted' from generate_series(1,1005) i",[a,product,monthly.client,e]);
+ const otherReq=await scalar("insert into practice_document_requests(tenant_id,product_key,client_id,request_key,title) values($1,$2,$3,'hidden-history','Other client private fixture') returning id",[a,product,broken.client]);
+ const lastPage=await member(()=>history(null,'accepted','archive token',1000,20));
+ assert.equal(lastPage.matched,1005);assert.equal(lastPage.rows.length,5);assert.equal(lastPage.rows[0].title,'Archive token 1001');
+ const portalPage=await portal(()=>history(monthly.client,'accepted','archive token',1000,20));assert.equal(portalPage.matched,1005);
+ assert.equal((await member(()=>history(null,'all','%'))).matched,0);
+ assert.equal((await member(()=>history(null,'all','Other client private fixture'))).rows[0].id,otherReq);
+ await assert.rejects(()=>portal(()=>history(null,'all','')),/Practice history unavailable/);
+ await assert.rejects(()=>portal(()=>history(broken.client,'all','')),/Practice history unavailable/);
+ await assert.rejects(()=>foreign(()=>history(null,'all','')),/Practice history unavailable/);
+ await db.query("update customer_portal_users set status='revoked' where tenant_id=$1 and product_key=$2 and user_id=$3",[a,product,portalUser]);
+ await assert.rejects(()=>portal(()=>history(monthly.client,'all','')),/Practice history unavailable/);
+ await assert.rejects(()=>service(()=>batchCall('preflight')),/Client portal write access required/);
+ console.log('Practice batch/history: atomic multi-file receipts, exact recovery, scope, revoked access and server pagination beyond 1000 rows verified.');
+
 }

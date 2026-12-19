@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { filterRequests,requestCounts,requestDeadline,type RequestFilter,type RequestQueueEntry } from "@/modules/practice-delivery/request-workflow";
+import { PRACTICE_PAGE_SIZE,requestDeadline,type RequestFilter } from "@/modules/practice-delivery/request-workflow";
 import { useTenant } from "@/hooks/useTenant";
 import { getTenantControlPlane } from "@/lib/control-plane.functions";
 import {
@@ -19,6 +19,7 @@ import {
   createPracticeSignatureRequest,
   createPracticeSubmission,
   getPracticeDeliveryWorkspace,
+  getPracticeRequestHistory,
   issuePracticeProposal,
   recordPracticeTime,
   reviewPracticeDocumentRequest,
@@ -29,7 +30,7 @@ import {
 import { BriefcaseBusiness, Clock3, FileSignature, RefreshCw, Repeat2 } from "lucide-react";
 import { toast } from "sonner";
 import { RequestFiles } from "@/modules/practice-delivery/request-files";
-import { PracticeSectionLinks, PracticeConfirmAction, PracticeRequestControls, PracticeRequestDeadline } from "@/modules/practice-delivery/workspace-ui";
+import { PracticeSectionLinks, PracticeConfirmAction, PracticeRequestControls, PracticeRequestDeadline, PracticeHistoryPager } from "@/modules/practice-delivery/workspace-ui";
 import { practiceProducts, practiceDate, humanStatus, requestReviewActions } from "@/modules/practice-delivery/presentation";
 
 export const Route = createFileRoute("/_authenticated/app/practice")({
@@ -46,6 +47,7 @@ function PracticeWorkspace() {
 function TenantPractice({ tenantId }: { tenantId: string }) {
   const tenantFn = useServerFn(getTenantControlPlane),
     getFn = useServerFn(getPracticeDeliveryWorkspace),
+    historyFn = useServerFn(getPracticeRequestHistory),
     templateFn = useServerFn(savePracticeTemplate),
     jobFn = useServerFn(createManagedPracticeEngagement),
     requestFn = useServerFn(createPracticeDocumentRequest),
@@ -95,7 +97,7 @@ function TenantPractice({ tenantId }: { tenantId: string }) {
   }
   const q = useQuery({
     queryKey: ["practice-delivery", tenantId, productKey],
-    queryFn: () => getFn({ data: { tenantId, productKey } }),
+    queryFn: () => getFn({ data: { tenantId, productKey, includeRequests:false } }),
     enabled: !!tenantId && !!productKey,
     retry: false,
   });
@@ -114,10 +116,10 @@ function TenantPractice({ tenantId }: { tenantId: string }) {
     try {
       await fn();
       toast.success(msg);
-      await q.refetch();
+      await Promise.all([q.refetch(),history.refetch()]);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e));
-      await q.refetch();
+      await Promise.all([q.refetch(),history.refetch()]);
     } finally {
       actionLock.current=false;
       setPending(false);
@@ -125,7 +127,7 @@ function TenantPractice({ tenantId }: { tenantId: string }) {
   }
   const mayWrite=["owner","admin","agent","platform_admin"].includes(q.data?.role??"");
   const mayAdmin=["owner","admin","platform_admin"].includes(q.data?.role??"");
-  const [requestFilter,setRequestFilter]=useState<RequestFilter>("action"),[requestSearch,setRequestSearch]=useState(""),[queueScope,setQueueScope]=useState<"all"|"selected">("all"),[requestShown,setRequestShown]=useState(20);
+  const [requestFilter,setRequestFilter]=useState<RequestFilter>("action"),[requestSearch,setRequestSearch]=useState(""),[queueScope,setQueueScope]=useState<"all"|"selected">("all"),[requestOffset,setRequestOffset]=useState(0);
   const clients = (q.data?.clients ?? []).filter((r: any) => r.status === "active"),
     templates = (q.data?.templates ?? []).filter((r: any) => r.status === "active");
   const client = clients.find((r: any) => r.id === clientId),
@@ -171,13 +173,15 @@ function TenantPractice({ tenantId }: { tenantId: string }) {
     );
   }
   const phases = (q.data?.phases ?? []).filter((p: any) => p.engagement_id === engagement?.id);
-  // A single server-authorised product queue; selecting a client changes the
-  // creation forms, not the queue until the operator chooses selected scope.
-  const clientNames=new Map<string,{display_name:string;client_ref:string}>((q.data?.clients??[]).map((r:any)=>[r.id,{display_name:r.display_name,client_ref:r.client_ref}] as const));
-  const loadedRequests=(q.data?.requests??[]).map((r:any)=>({...r,clientName:clientNames.get(r.client_id)?.display_name??"Client name unavailable",clientRef:clientNames.get(r.client_id)?.client_ref??""})) as (RequestQueueEntry & {client_id:string;engagement_id:string|null;response_note?:string|null})[];
+  // Query only the authorised page, never use a partial client-side register.
   const selectedScope=queueScope==="selected"&&!!client;
-  const scopedRequests=selectedScope?loadedRequests.filter(r=>r.client_id===client?.id&&(!engagement||r.engagement_id===engagement.id)):loadedRequests;
-  const counts=requestCounts(scopedRequests),reviewRequests=filterRequests(scopedRequests,requestFilter,requestSearch);
+  const queueClient=selectedScope?client.id:null,queueJob=selectedScope?engagement?.id??null:null;
+  const history=useQuery({
+   queryKey:["practice-request-history",tenantId,productKey,queueClient,queueJob,requestFilter,requestSearch,requestOffset],
+   queryFn:()=>historyFn({data:{tenantId,productKey,clientId:queueClient,engagementId:queueJob,filter:requestFilter,search:requestSearch,offset:requestOffset,limit:PRACTICE_PAGE_SIZE}}),
+   enabled:!!tenantId&&!!productKey&&q.isSuccess,retry:false,gcTime:0,refetchOnMount:"always",refetchOnWindowFocus:false,
+  });
+  const page=history.isSuccess?history.data:undefined,counts=page?.counts,reviewRequests=page?.rows??[];
   const nextSteps=[["practice-documents","Document review"],["practice-jobs","Jobs & recurring work"],["practice-templates","Templates"],["practice-time","Time & WIP"],["practice-proposals","Proposals"],["practice-submissions","Submission review"]] as const;
   return (
     <AppShell
@@ -189,7 +193,7 @@ function TenantPractice({ tenantId }: { tenantId: string }) {
             size="sm"
             variant="outline"
             disabled={pending||tenant.isFetching||q.isFetching}
-            onClick={() => (productKey ? q.refetch() : tenant.refetch())}
+            onClick={() => {if(productKey){void q.refetch();void history.refetch();}else void tenant.refetch();}}
           >
             <RefreshCw className="mr-2 h-4 w-4" />
             Refresh
@@ -208,7 +212,7 @@ function TenantPractice({ tenantId }: { tenantId: string }) {
             productKey,
             products.map((id) => ({ id })),
             (id) => {
-              setSelected(id);setRequestFilter("action");setRequestSearch("");setQueueScope("all");setRequestShown(20);
+              setSelected(id);setRequestFilter("action");setRequestSearch("");setQueueScope("all");setRequestOffset(0);
               setClient("");
               setTemplate("");
               clearWork();
@@ -223,7 +227,7 @@ function TenantPractice({ tenantId }: { tenantId: string }) {
             clientId,
             clients,
             (id) => {
-              setClient(id);
+              setClient(id);setRequestOffset(0);
               clearWork();
             },
             (r) => r.display_name + " · " + r.client_ref,
@@ -233,7 +237,7 @@ function TenantPractice({ tenantId }: { tenantId: string }) {
             templateId,
             templates,
             (id) => {
-              setTemplate(id);
+              setTemplate(id);setRequestOffset(0);
               clearWork();
               setFee(String(templates.find((t: any) => t.id === id)?.base_fee_minor ?? 0));
             },
@@ -245,7 +249,7 @@ function TenantPractice({ tenantId }: { tenantId: string }) {
             jobs,
             (id) => {
               setJob(id);
-              setProposal("");setRequestAttempt("");setRequestShown(20);
+              setProposal("");setRequestAttempt("");setRequestOffset(0);
             },
             (r) => r.engagement_type + " · " + (r.period_key || r.id),
           )}
@@ -292,20 +296,19 @@ function TenantPractice({ tenantId }: { tenantId: string }) {
           </div>
           <Card id="practice-documents" className="mt-6 scroll-mt-4">
             <CardContent className="p-5 sm:p-6">
-              <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><h2 className="text-lg font-semibold">Document review</h2><p className="text-sm text-muted-foreground">{selectedScope?"Selected client and job":"All visible clients in this product"} · {counts.submitted} submitted · {counts.overdue} overdue</p></div>
-                <Button variant="outline" size="sm" disabled={!client} onClick={()=>{setQueueScope(selectedScope?"all":"selected");setRequestShown(20);}}>{selectedScope?"Show all clients":"Limit to selected client/job"}</Button></div>
-              {typeof q.data?.requestTotal==="number"&&q.data.requestTotal>loadedRequests.length&&<p className="mt-3 rounded-md border p-3 text-sm">Only {loadedRequests.length} of {q.data.requestTotal} product requests are loaded. This queue is not a complete historical register.</p>}
-              <div className="mt-4"><PracticeRequestControls search={requestSearch} filter={requestFilter} onSearch={v=>{setRequestSearch(v);setRequestShown(20);}} onFilter={v=>{setRequestFilter(v);setRequestShown(20);}} shown={Math.min(requestShown,reviewRequests.length)} total={scopedRequests.length} disabled={pending||q.isFetching}/></div>
-              <div className="mt-4 space-y-3">{reviewRequests.length===0?<p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">No requests match this search and filter.</p>:reviewRequests.slice(0,requestShown).map(r=><div key={r.id} className="rounded-lg border p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><h2 className="text-lg font-semibold">Document review</h2><p className="text-sm text-muted-foreground">{selectedScope?"Selected client and job":"All visible clients in this product"} · {counts?.submitted??"—"} submitted · {counts?.overdue??"—"} overdue</p></div>
+                <Button variant="outline" size="sm" disabled={!client} onClick={()=>{setQueueScope(selectedScope?"all":"selected");setRequestOffset(0);}}>{selectedScope?"Show all clients":"Limit to selected client/job"}</Button></div>
+              <div className="mt-4"><PracticeRequestControls history search={requestSearch} filter={requestFilter} onSearch={v=>{setRequestSearch(v);setRequestOffset(0);}} onFilter={v=>{setRequestFilter(v);setRequestOffset(0);}} shown={reviewRequests.length} total={page?.matched??null} disabled={pending||q.isFetching}/></div>
+              <div className="mt-4 space-y-3">{history.isFetching&&!page?<p role="status" className="rounded-md border p-4 text-sm">Loading request history…</p>:history.isError?<div role="alert" className="rounded-md border p-4 text-sm"><p>Request history is unavailable. Check access and database commissioning.</p><Button className="mt-2" size="sm" variant="outline" onClick={()=>history.refetch()}>Retry history</Button></div>:reviewRequests.length===0?<p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">No requests match this page and filter.</p>:reviewRequests.map(r=><div key={r.id} className="rounded-lg border p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0 flex-1"><p className="break-words text-xs font-medium text-muted-foreground">{r.clientName}{r.clientRef?" · "+r.clientRef:""}</p><h3 className="break-words font-medium">{r.title}</h3><PracticeRequestDeadline request={r}/></div><StatusBadge status={r.status}/></div>
                 {r.description&&<p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted-foreground">{r.description}</p>}
                 {r.response_note&&<div className="mt-2 rounded-md bg-muted p-3 text-sm"><p className="font-medium">Client response</p><p className="whitespace-pre-wrap break-words">{r.response_note}</p></div>}
                 <RequestFiles requestId={r.id} scope={tenantId+":"+productKey+":"+r.client_id}/>
                 {mayWrite&&requestReviewActions(r.status).length>0&&<div className="mt-3 flex flex-wrap gap-2">{requestReviewActions(r.status).map(decision=>{
                   const label=decision==="accepted"?"Accept records":decision==="rejected"?"Request correction":"Waive request";
-                  return <PracticeConfirmAction key={decision} label={label} title={label+" for "+r.clientName+"?"} description={r.title+" — this records a "+humanStatus(decision).toLowerCase()+" decision. No reminder or external message will be sent."} primary={decision==="accepted"} disabled={pending||q.isFetching||tenant.isFetching} onConfirm={()=>void run(async()=>{await reviewFn({data:{tenantId,productKey,requestId:r.id,expectedStatus:r.status,decision}});await cache.invalidateQueries({queryKey:["practice-request-files",tenantId+":"+productKey+":"+r.client_id,r.id]});},"Request "+humanStatus(decision).toLowerCase())}/>;
+                  return <PracticeConfirmAction key={decision} label={label} title={label+" for "+r.clientName+"?"} description={r.title+" — this records a "+humanStatus(decision).toLowerCase()+" decision. No reminder or external message will be sent."} primary={decision==="accepted"} disabled={pending||q.isFetching||tenant.isFetching||history.isFetching} onConfirm={()=>void run(async()=>{await reviewFn({data:{tenantId,productKey,requestId:r.id,expectedStatus:r.status,decision}});await cache.invalidateQueries({queryKey:["practice-request-files",tenantId+":"+productKey+":"+r.client_id,r.id]});},"Request "+humanStatus(decision).toLowerCase())}/>;
                 })}</div>}</div>)}</div>
-              {reviewRequests.length>requestShown&&<Button className="mt-3" variant="outline" onClick={()=>setRequestShown(v=>v+20)}>Show 20 more requests</Button>}
+              {page&&<div className="mt-3"><PracticeHistoryPager offset={requestOffset} returned={reviewRequests.length} matched={page.matched} onPage={setRequestOffset} disabled={pending||history.isFetching}/></div>}
             </CardContent>
           </Card>
           <div className="mt-6 grid gap-6 xl:grid-cols-2">

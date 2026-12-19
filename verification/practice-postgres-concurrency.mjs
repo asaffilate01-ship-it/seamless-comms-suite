@@ -90,6 +90,25 @@ try {
  assert.equal(await scalar('select count(*)::int from practice_worker_receipts where request_id=$1',[z]),1);
  assert.equal(await scalar("select count(*)::int from practice_engagements where tenant_id=$1 and period_key is not null",[t]),4);
  console.log('Real PostgreSQL concurrency: blocking same-key retry, distinct-key SKIP LOCKED, rolled-back owner takeover and exact receipt/engagement counts passed.');
+
+ // Verify real PostgreSQL request-row locking serialises simultaneous complete
+ // batch commits. The competing attempt recovers the same manifest receipt.
+ for(const item of journal.entries.filter(x=>x.idx===11||x.idx===12))psql('BEGIN;\n'+await read('../drizzle/migrations/'+item.tag+'.sql')+'\nCOMMIT;');
+ const portalUser=crypto.randomUUID();
+ await pool.unsafe("insert into auth.users(id,email) values($1,'batch@example.invalid')",[portalUser]);
+ await pool.unsafe("insert into customer_portal_users(tenant_id,product_key,user_id,status) values($1,$2,$3,'active')",[t,product,portalUser]);
+ await pool.unsafe("insert into practice_client_portal_access(tenant_id,product_key,client_id,user_id,portal_role) values($1,$2,$3,$4,'client_contributor')",[t,product,a.c,portalUser]);
+ const batchId=crypto.randomUUID(),manifest=[{document_id:crypto.randomUUID(),name:'Fixture.pdf',mime_type:'application/pdf',size_bytes:50,checksum:'a'.repeat(64)},{document_id:crypto.randomUUID(),name:'Fixture.csv',mime_type:'text/csv',size_bytes:25,checksum:'b'.repeat(64)}];
+ const batch=async(c)=>(await c.unsafe('select public.practice_commit_portal_batch($1,$2,$3,$4::text::jsonb,$5) as result',[req,portalUser,batchId,JSON.stringify(manifest),'Fixture only']))[0].result;
+ await begin(first);await begin(second);
+ const committed=await batch(first);assert.equal(committed.status,'committed');
+ const competing=batch(second);competing.catch(()=>{});
+ await waitBlocked();await first.unsafe('commit');
+ const recovered=await competing;assert.equal(recovered.status,'existing');assert.deepEqual(recovered.documentIds,committed.documentIds);await second.unsafe('commit');
+ assert.equal(await scalar("select count(*)::int from practice_request_documents where request_id=$1",[req]),2);
+ assert.equal(await scalar("select count(*)::int from practice_document_upload_receipts where batch_id=$1",[batchId]),1);
+ assert.equal(await scalar("select count(*)::int from practice_work_audit where entity_id=$1 and operation='request.submit'",[req]),1);
+ console.log('Real PostgreSQL concurrent multi-document commit: one receipt, one audit, exact two attachments and no replay side effects passed.');
 }finally{
  for(const c of [first,second])if(c){try{await c.unsafe('rollback')}catch{}c.release()}
  await pool.end({timeout:5});

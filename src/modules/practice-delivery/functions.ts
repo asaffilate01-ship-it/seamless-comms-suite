@@ -1,4 +1,5 @@
 import {assertPracticeScope} from "./scope";
+import {type PracticeHistoryPage} from "./request-workflow";
 import {createServerFn} from "@tanstack/react-start";
 import {z} from "zod";
 import {requireSupabaseAuth} from "@/integrations/supabase/auth-middleware";
@@ -16,14 +17,14 @@ async function admin(context:any,tenantId:string){
 }
 
 export const getPracticeDeliveryWorkspace=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
-.inputValidator((i:z.infer<typeof scope>)=>scope.parse(i)).handler(async({context,data})=>{
+.inputValidator((i:z.infer<typeof scope>&{includeRequests?:boolean})=>scope.extend({includeRequests:z.boolean().default(true)}).parse(i)).handler(async({context,data})=>{
  const access=await requireService(context,data.tenantId,"omniqora.practice-delivery");await assertPracticeScope(context.supabase,data);const db=context.supabase as any;
  const rs=await Promise.all([
   db.from("practice_clients").select("*").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("display_name"),
   db.from("practice_service_templates").select("*").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("name"),
   db.from("practice_engagements").select("*").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("updated_at",{ascending:false}).limit(300),
   db.from("practice_job_phases").select("*").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("position"),
-  db.from("practice_document_requests").select("*",{count:"exact"}).eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("due_at",{nullsFirst:false}).order("id").limit(1000),
+  data.includeRequests?db.from("practice_document_requests").select("*",{count:"exact"}).eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("due_at",{nullsFirst:false}).order("id").limit(1000):Promise.resolve({data:[],count:null,error:null}),
   db.from("practice_time_entries").select("*").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("work_date",{ascending:false}).limit(500),
   db.from("practice_fee_items").select("*").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("created_at",{ascending:false}).limit(300),
   db.from("practice_proposals").select("*").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("created_at",{ascending:false}).limit(100),
@@ -196,7 +197,7 @@ export const completePracticePhase=createServerFn({method:"POST"}).middleware([r
 });
 
 export const getMyPracticePortal=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
-.inputValidator((i:{clientId:string})=>z.object({clientId:uuid}).parse(i)).handler(async({context,data})=>{
+.inputValidator((i:{clientId:string;includeRequests?:boolean})=>z.object({clientId:uuid,includeRequests:z.boolean().default(true)}).parse(i)).handler(async({context,data})=>{
  const db=context.supabase as any;
  const access=await db.from("practice_client_portal_access").select("tenant_id,product_key,client_id,portal_role,status").eq("client_id",data.clientId).eq("user_id",context.userId).eq("status","active").maybeSingle();
  if(access.error||!access.data)throw new Error("Client portal membership required");
@@ -205,7 +206,7 @@ export const getMyPracticePortal=createServerFn({method:"POST"}).middleware([req
  const [client,jobs,requests,proposals,signatures]=await Promise.all([
   db.from("practice_clients").select("id,display_name,status,jurisdiction").eq("id",data.clientId).single(),
   db.from("practice_engagements").select("id,engagement_type,period_start,period_end,status,external_due_at,work_version").eq("client_id",data.clientId).order("updated_at",{ascending:false}),
-  db.from("practice_document_requests").select("id,title,description,due_at,status,response_note,submitted_at,reviewed_at",{count:"exact"}).eq("client_id",data.clientId).eq("tenant_id",access.data.tenant_id).eq("product_key",access.data.product_key).order("due_at",{nullsFirst:false}).order("id").limit(1000),
+  data.includeRequests?db.from("practice_document_requests").select("id,title,description,due_at,status,response_note,submitted_at,reviewed_at",{count:"exact"}).eq("client_id",data.clientId).eq("tenant_id",access.data.tenant_id).eq("product_key",access.data.product_key).order("due_at",{nullsFirst:false}).order("id").limit(1000):Promise.resolve({data:[],count:null,error:null}),
   db.from("practice_proposals").select("id,proposal_ref,total_minor,currency,terms,status,valid_until,issued_at,accepted_at").eq("client_id",data.clientId).in("status",["issued","accepted","declined","expired"]).order("created_at",{ascending:false}),
   db.from("practice_signature_requests").select("id,proposal_id,status,signed_at,signer_name").eq("client_id",data.clientId).order("created_at",{ascending:false})
  ]);
@@ -257,4 +258,29 @@ export const listMyPracticePortals=createServerFn({method:"GET"}).middleware([re
   return{client_id:p.client_id,product_key:p.product_key,portal_role:p.portal_role,display_name:client.data.display_name};
  }));
  return results.filter((p):p is NonNullable<typeof p>=>p!==null);
+});
+
+const historyQuery=z.object({filter:z.enum(["action","submitted","outstanding","rejected","overdue","accepted","waived","all"]),search:z.string().trim().max(200),offset:z.number().int().min(0).max(1000000),limit:z.number().int().min(1).max(100)});
+const count=z.number().int().nonnegative();
+const historyResult=z.object({rows:z.array(z.object({id:uuid,client_id:uuid,engagement_id:uuid.nullable(),title:z.string(),description:z.string().nullable(),status:z.string(),due_at:z.string().nullable(),response_note:z.string().nullable(),submitted_at:z.string().nullable(),reviewed_at:z.string().nullable(),clientName:z.string(),clientRef:z.string()})),total:count,matched:count,counts:z.object({action:count,open:count,submitted:count,overdue:count})});
+async function requestHistory(db:any,tenantId:string,productKey:string,clientId:string|null,engagementId:string|null,options:z.infer<typeof historyQuery>):Promise<PracticeHistoryPage>{
+ const r=await db.rpc("practice_request_page",{_tenant:tenantId,_product:productKey,_client:clientId,_engagement:engagementId,_filter:options.filter,_search:options.search,_offset:options.offset,_limit:options.limit});
+ if(r.error)throw new Error("Request history is unavailable. Check access and database commissioning.");
+ return historyResult.parse(r.data);
+}
+const staffHistory=scope.merge(historyQuery).extend({clientId:uuid.nullish(),engagementId:uuid.nullish()});
+export const getPracticeRequestHistory=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
+.inputValidator((i:z.input<typeof staffHistory>)=>staffHistory.parse(i)).handler(async({context,data})=>{
+ await requireService(context,data.tenantId,"omniqora.practice-delivery");await assertPracticeScope(context.supabase,{tenantId:data.tenantId,productKey:data.productKey,clientId:data.clientId??undefined,engagementId:data.engagementId??null});
+ return requestHistory(context.supabase,data.tenantId,data.productKey,data.clientId??null,data.engagementId??null,data);
+});
+const portalHistory=historyQuery.extend({clientId:uuid});
+export const getMyPracticeRequestHistory=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
+.inputValidator((i:z.input<typeof portalHistory>)=>portalHistory.parse(i)).handler(async({context,data})=>{
+ const db=context.supabase as any;
+ const access=await db.from("practice_client_portal_access").select("tenant_id,product_key,client_id").eq("client_id",data.clientId).eq("user_id",context.userId).eq("status","active").maybeSingle();
+ if(access.error||!access.data)throw new Error("Client portal membership required");
+ const membership=await db.from("customer_portal_users").select("status").eq("tenant_id",access.data.tenant_id).eq("product_key",access.data.product_key).eq("user_id",context.userId).eq("status","active").maybeSingle();
+ if(membership.error||!membership.data)throw new Error("Client portal membership required");
+ return requestHistory(db,access.data.tenant_id,access.data.product_key,data.clientId,null,data);
 });

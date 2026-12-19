@@ -1,7 +1,7 @@
 import {createServerFn} from "@tanstack/react-start";
 import {z} from "zod";
 import {requireSupabaseAuth} from "@/integrations/supabase/auth-middleware";
-import {cleanPracticeFileName,PRACTICE_BUCKET,resolvePracticeDownload,validatePracticeUpload,practiceUploadId,practiceUploadChecksum,matchesPracticeUpload} from "@/modules/practice-delivery/files.server";
+import {cleanPracticeFileName,PRACTICE_BUCKET,resolvePracticeDownload,validatePracticeUpload,practiceUploadId,practiceUploadChecksum,matchesPracticeUpload,preparePracticeBatch} from "@/modules/practice-delivery/files.server";
 
 const uuid=z.string().uuid();
 const bucket=PRACTICE_BUCKET;
@@ -97,4 +97,36 @@ export const getPracticeRequestDocumentDownload=createServerFn({method:"POST"}).
  const signed=await admin.storage.from(bucket).createSignedUrl(info.path,60,{download:info.fileName});
  if(signed.error||!signed.data?.signedUrl)throw new Error(unavailable);
  return{url:signed.data.signedUrl,fileName:info.fileName};
+});
+
+const batchUpload=z.object({requestId:uuid,attemptId:uuid,response:z.string().max(10000).default(""),
+ files:z.array(z.object({fileName:z.string().min(1).max(240),mimeType:z.enum(["application/pdf","image/png","image/jpeg","text/csv"]),base64:z.string().min(4).max(7_000_000)})).min(2).max(5)
+}).refine(v=>v.files.reduce((sum,f)=>sum+f.base64.length,0)<=7_000_100,"Combined upload exceeds 5 MB");
+export const uploadPracticeRequestBatch=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
+.inputValidator((i:z.input<typeof batchUpload>)=>batchUpload.parse(i)).handler(async({context,data})=>{
+ const db=context.supabase as any,request=await getRequest(db,data.requestId);
+ const prepared=preparePracticeBatch({requestId:request.id,actorId:context.userId,attemptId:data.attemptId,response:data.response,files:data.files});
+ const {supabaseAdmin}=await import("@/integrations/supabase/client.server"),admin=supabaseAdmin as any;
+ const params={_request:request.id,_actor:context.userId,_batch:prepared.batchId,_files:prepared.manifest,_response:data.response};
+ // Fail closed before storing any bytes if 0012 is missing, membership was
+ // revoked, request closed, or this is not the exact prior receipt.
+ const preflight=await admin.rpc("practice_preflight_portal_batch",params);
+ if(preflight.error||!["open","existing"].includes(preflight.data))throw new Error("Batch upload is unavailable. Check request access and database commissioning.");
+ await privateBucket(admin);const storage=admin.storage.from(bucket);
+ for(const file of prepared.files){
+  const path=[request.tenant_id,request.client_id,request.id,file.document_id].join("/");
+  let written=false;
+  if(preflight.data==="open"){try{const result=await storage.upload(path,file.bytes,{contentType:file.mime_type,upsert:false});written=!result.error;}catch{/* Recover only exact bytes. */}}
+  if(!written){
+   const existing=await storage.download(path);
+   if(existing.error||!existing.data||existing.data.size!==file.size_bytes||existing.data.type!==file.mime_type||
+    !matchesPracticeUpload(new Uint8Array(await existing.data.arrayBuffer()),file.size_bytes,file.checksum))
+    throw new Error("The complete document set could not be confirmed. Refresh request status before retrying.");
+  }
+ }
+ const expected=prepared.files.map(f=>f.document_id);
+ for(let n=0;n<2;n++){try{const result=await admin.rpc("practice_commit_portal_batch",params);
+  if(!result.error&&["committed","existing"].includes(result.data?.status)&&JSON.stringify(result.data.documentIds)===JSON.stringify(expected))return {documentIds:expected,recovered:result.data.status==="existing"};
+ }catch{/* Never overwrite or delete an uncertain object. */}}
+ throw new Error("The document set could not be confirmed. Refresh request status before retrying.");
 });

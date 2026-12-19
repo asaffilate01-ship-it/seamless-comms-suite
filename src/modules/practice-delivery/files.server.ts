@@ -50,3 +50,15 @@ export function practiceUploadChecksum(bytes:Uint8Array){return createHash("sha2
 export function matchesPracticeUpload(bytes:Uint8Array,size:number,checksum:string){
  return bytes.length===size&&practiceUploadChecksum(bytes)===checksum;
 }
+
+// All files are validated before any storage write. The entire ordered
+// payload participates in the batch ID, including the optional response note.
+export function preparePracticeBatch(input:{requestId:string;actorId:string;attemptId:string;response:string;files:{fileName:string;mimeType:string;base64:string}[]}){
+ if(input.files.length<2||input.files.length>5||input.files.reduce((s,f)=>s+f.base64.length,0)>7_000_100)throw new Error("Choose two to five files, up to 5 MB combined.");
+ const prepared=input.files.map(f=>{const bytes=validatePracticeUpload(f.base64,f.mimeType);return {bytes,name:cleanPracticeFileName(f.fileName),mime_type:f.mimeType,size_bytes:bytes.length,checksum:practiceUploadChecksum(bytes)};});
+ if(prepared.reduce((sum,f)=>sum+f.size_bytes,0)>5*1024*1024)throw new Error("The combined document size must not exceed 5 MB.");
+ const digest=practiceUploadChecksum(Buffer.from(JSON.stringify(prepared.map(({bytes,...metadata})=>metadata))));
+ const batchId=practiceUploadId({requestId:input.requestId,actorId:input.actorId,attemptId:input.attemptId,fileName:"batch",mimeType:"application/json",checksum:digest,response:input.response});
+ const files=prepared.map((f,i)=>({...f,document_id:practiceUploadId({requestId:input.requestId,actorId:input.actorId,attemptId:batchId+":"+i,fileName:f.name,mimeType:f.mime_type,checksum:f.checksum,response:input.response})}));
+ return {batchId,files,manifest:files.map(({bytes,...metadata})=>metadata)};
+}

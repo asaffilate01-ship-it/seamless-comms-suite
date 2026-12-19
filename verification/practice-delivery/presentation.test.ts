@@ -16,7 +16,7 @@ test("proper minor unit and date display and proposal expiry",()=>{
  expect(proposalOpen("issued",null)).toBe(true);
 });
 
-import {filterRequests,requestCounts,requestDeadline,checkFileSelection,isOverdue} from "../../src/modules/practice-delivery/request-workflow";
+import {filterRequests,requestCounts,requestDeadline,checkFileSelection,isOverdue,checkBatchSelection,historyRange} from "../../src/modules/practice-delivery/request-workflow";
 test("queue prioritises review, overdue and correction with explicit status filters",()=>{
  const rows=[{id:"1",title:"Bank statements",status:"outstanding",clientName:"North Ltd",due_at:"2026-12-20"},{id:"2",title:"Annual report",status:"submitted",clientName:"South Ltd"},{id:"3",title:"VAT return",status:"rejected",clientName:"North Ltd",due_at:"2026-12-18"},{id:"4",title:"Archive",status:"accepted",due_at:"2026-12-01"},{id:"5",title:"Payroll",status:"outstanding",description:"December records",due_at:null}];
  const now=Date.parse("2026-12-19");
@@ -34,4 +34,14 @@ test("date boundaries and file selection are strict before server submission",()
  expect(checkFileSelection({name:"records.csv",size:100,type:"application/vnd.ms-excel"})).toBe("text/csv");
  expect(()=>checkFileSelection({name:"records.xls",size:100,type:"application/vnd.ms-excel"})).toThrow();
  expect(()=>checkFileSelection({name:"records.pdf",size:5*1024*1024+1,type:"application/pdf"})).toThrow();
+});
+
+test("bounded selection and exact page navigation",()=>{
+ const file={name:"records.pdf",size:100,type:"application/pdf"};
+ expect(checkBatchSelection([file,{name:"data.csv",size:120,type:""}])).toEqual(["application/pdf","text/csv"]);
+ expect(()=>checkBatchSelection(Array(6).fill(file))).toThrow();
+ expect(()=>checkBatchSelection([{...file,size:3*1024*1024},{...file,size:3*1024*1024}])).toThrow("combined");
+ expect(historyRange(0,20,43)).toEqual({first:1,last:20,previous:false,next:true});
+ expect(historyRange(40,3,43)).toEqual({first:41,last:43,previous:true,next:false});
+ expect(historyRange(40,0,20)).toEqual({first:0,last:0,previous:true,next:false});
 });
