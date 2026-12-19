@@ -22,7 +22,25 @@ const {chromium}=createRequire(pw)("playwright");
    await download.focus();await page.keyboard.press("Enter");
    assert.equal(await page.getByRole("status").innerText(),"Selected fixture");
    assert.equal(await page.getByRole("button",{name:"Download Unavailable document"}).isDisabled(),true);
-   await page.screenshot({path:"practice-ui-screenshots/"+width+".png",fullPage:true});
+   assert.equal(await page.getByText("Unavailable document",{exact:true}).isVisible(),true);
+   // Measure the actual rendered text/background contrast; canvas converts CSS
+   // OKLCH and RGB colors into sRGB without assuming the theme palette.
+   for(const theme of ["light","dark"]){
+    await page.evaluate(theme=>document.documentElement.classList.toggle("dark",theme==="dark"),theme);
+    const ratios=await page.evaluate(()=>{
+     const ctx=document.createElement("canvas").getContext("2d",{willReadFrequently:true});
+     function rgba(color){ctx.clearRect(0,0,1,1);ctx.fillStyle=color;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data];}
+     function lum(c){return c.slice(0,3).map(v=>{v/=255;return v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4;}).reduce((sum,v,i)=>sum+v*[0.2126,0.7152,0.0722][i],0);}
+     return [...document.querySelectorAll("nav a,#records p")].map(el=>{
+      const fg=rgba(getComputedStyle(el).color);let bg=[255,255,255,255];
+      for(let p=el;p;p=p.parentElement){const candidate=rgba(getComputedStyle(p).backgroundColor);if(candidate[3]===255){bg=candidate;break;}}
+      const a=lum(fg),b=lum(bg);return{label:el.textContent,ratio:(Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)};
+     });
+    });
+    for(const {label,ratio} of ratios)assert.ok(ratio>=4.5,`${theme} ${width}: ${label} contrast ${ratio.toFixed(2)} < 4.5`);
+    await page.screenshot({path:"practice-ui-screenshots/"+width+"-"+theme+".png",fullPage:true});
+   }
+   await page.evaluate(()=>document.documentElement.classList.remove("dark"));
    await page.close();
   }
  }finally{await browser.close();}
