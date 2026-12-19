@@ -99,7 +99,7 @@ try {
  await pool.unsafe("insert into customer_portal_users(tenant_id,product_key,user_id,status) values($1,$2,$3,'active')",[t,product,portalUser]);
  await pool.unsafe("insert into practice_client_portal_access(tenant_id,product_key,client_id,user_id,portal_role) values($1,$2,$3,$4,'client_contributor')",[t,product,a.c,portalUser]);
  const batchId=crypto.randomUUID(),manifest=[{document_id:crypto.randomUUID(),name:'Fixture.pdf',mime_type:'application/pdf',size_bytes:50,checksum:'a'.repeat(64)},{document_id:crypto.randomUUID(),name:'Fixture.csv',mime_type:'text/csv',size_bytes:25,checksum:'b'.repeat(64)}];
- const batch=async(c)=>(await c.unsafe('select public.practice_commit_portal_batch($1,$2,$3,$4::jsonb,$5) as result',[req,portalUser,batchId,JSON.stringify(manifest),'Fixture only']))[0].result;
+ const batch=async(c)=>(await c.unsafe('select public.practice_commit_portal_batch($1,$2,$3,$4::text::jsonb,$5) as result',[req,portalUser,batchId,JSON.stringify(manifest),'Fixture only']))[0].result;
  await begin(first);await begin(second);
  const committed=await batch(first);assert.equal(committed.status,'committed');
  const competing=batch(second);competing.catch(()=>{});
