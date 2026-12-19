@@ -155,6 +155,13 @@ await db.query("update tenant_services set status='trial',valid_from=now() where
 assert.equal(await entitled(),false);
 await db.query("update tenant_services set valid_until=now()+interval '1 day' where tenant_id=$1",[tenant]);
 assert.equal(await entitled(),true);
+const qmCandidate=await readFile(new URL("../docs/factory/quantminster-connect-candidate.sql",import.meta.url),"utf8");
+const beforeQm=await activation();
+await db.exec("begin;"+qmCandidate+"\nrollback;");
+assert.deepEqual(await activation(),beforeQm);
+await db.exec("begin;"+qmCandidate+"\ncommit;");
+assert.deepEqual((await activation()).slice(0,4),beforeQm.slice(0,4));
+assert.equal(await scalar("select default_enabled or required from product_services where product_key='quantminster' and service_key='omniqora.connect'"),false);
 for (const {product} of CONNECT_PRODUCT_MANIFESTS) {
   const key = aliases[product] ?? product;
   assert.equal(await scalar("select exists(select 1 from product_services where product_key=$1 and service_key='omniqora.connect')",[key]),true,key);

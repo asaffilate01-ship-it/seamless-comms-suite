@@ -21,14 +21,14 @@ test("all Connect manifests can be registered without activating a provider", ()
 });
 
 test("Connect-only products cannot gain other contracts", () => {
-  for (const product of ["mealdeck","kindelo","dulcis","fleetora","fleetpulse-uae"]) {
+  for (const product of ["mealdeck","kindelo","dulcis","fleetora","fleetpulse-uae","quantminster"]) {
     assert.throws(() => read(product, ["communication_event","generic_draft"]), /invalid/);
   }
   assert.throws(() => read("undeclared-product"), /invalid/);
 });
 
 test("receipt pilots cannot carry customer content or invoke tools", () => {
-  for (const product of ["mealdeck","lawquo","formationgenie"]) {
+  for (const product of ["mealdeck","lawquo","formationgenie","quantminster"]) {
     assert.deepEqual(CONNECT_PRODUCT_MANIFESTS.find(m=>m.product===product)?.tools,[]);
     assert.equal(receiptAllowed(product,{metadata:{}}),true);
     for (const extra of [{message:{}},{recipient:{}},{metadata:{name:"fixture"}}]) {

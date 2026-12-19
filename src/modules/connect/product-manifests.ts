@@ -7,6 +7,8 @@ export type ConnectProductManifest = {
 };
 
 export const CONNECT_PRODUCT_MANIFESTS: ConnectProductManifest[] = [
+  // Teaching notifications only. No user, portfolio or broker payloads.
+  { product: "quantminster", name: "Quantminster Academy", tools: [], receiptOnly: true, events: ["academy.session_released", "academy.review_ready"] },
   // Receipt pilots accept only event labels and opaque routing IDs.
   { product: "lawquo", name: "Lawquo", tools: [], receiptOnly: true, events: ["portal.notice_ready","appointment.reminder"] },
   { product: "formationgenie", name: "Formation Genie", tools: [], receiptOnly: true, events: ["filing.reminder","portal.notice_ready"] },

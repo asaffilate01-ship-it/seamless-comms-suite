@@ -26,7 +26,7 @@ export function readBindings(env: NodeJS.ProcessEnv = process.env): Binding[] {
     for (const b of values) {
       const secret = env[b.secretEnv];
       if (ids.has(b.id) || (secret && secrets.has(secret))) throw new Error('Duplicate connection');
-      const factoryConnectOnly = ['mealdeck','kindelo','dulcis','fleetora','fleetpulse-uae'].includes(b.product) &&
+      const factoryConnectOnly = ['mealdeck','kindelo','dulcis','fleetora','fleetpulse-uae','quantminster'].includes(b.product) &&
         b.protocol === 'bearer' && b.contracts.every(contract => contract === 'communication_event');
       if (!factoryConnectOnly && !catalogue.some(p => p.product === b.product)) throw new Error('Unknown product');
       if (b.protocol === 'haccora' && b.product !== 'haccora') throw new Error('Invalid protocol');
