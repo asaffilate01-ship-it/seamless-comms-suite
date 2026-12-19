@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "test:finance": "node verification/control-plane/finance-connectors.test.mjs && node adapters/finance-connectors/client.test.mjs",
-    "test:practice-delivery": "node verification/control-plane/practice-delivery.test.mjs && bun test verification/practice-delivery/files.test.ts",
+    "test:practice-delivery": "node verification/control-plane/practice-delivery.test.mjs && bun test verification/practice-delivery/files.test.ts verification/practice-delivery/scope.test.ts",
     "test:verticals": "node verification/control-plane/syndriva-marketplace-engine.test.mjs && node verification/control-plane/property-intelligence-factory.test.mjs && bun run test:practice-delivery",
     "dev": "vite dev",
     "build": "vite build",
