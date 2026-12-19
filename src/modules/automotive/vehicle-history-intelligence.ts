@@ -14,6 +14,7 @@ export type VehicleHistoryObservation = {
   dataRightsConfirmed: boolean;
   evidenceId?: string;
 };
+type ReviewState = "review" | "unknown" | "checked";
 export type VehicleHistorySummary = {
   region: VehicleHistoryRegion;
   status: "needs_review" | "incomplete" | "checked_without_flags";
@@ -21,6 +22,7 @@ export type VehicleHistorySummary = {
   unknownAreas: VehicleHistoryArea[];
   flaggedAreas: VehicleHistoryArea[];
   coverage: number;
+  review: Record<"provenance" | "mileage" | "condition", ReviewState>;
   statement: string;
 };
 
@@ -40,7 +42,7 @@ export function assessVehicleHistory(
   const unknownAreas: VehicleHistoryArea[] = [];
   const flaggedAreas: VehicleHistoryArea[] = [];
   const cutoff = now.getTime() - 30 * 24 * 60 * 60 * 1000;
-  for (const area of HISTORY_REQUIRED_AREAS[region]) {
+  for (const area of new Set([...HISTORY_REQUIRED_AREAS[region], ...observations.map(item => item.area)])) {
     const trusted = observations.filter((item) =>
       item.area === area && item.verified === true &&
       item.dataRightsConfirmed === true &&
@@ -51,6 +53,8 @@ export function assessVehicleHistory(
     // Any verified adverse marker blocks clear reporting, even when old.
     if (trusted.some((item) => item.finding === "flagged")) {
       flaggedAreas.push(area);
+    } else if (!HISTORY_REQUIRED_AREAS[region].includes(area)) {
+      continue;
     } else if (
       trusted.some((item) => item.finding === "clear" && Date.parse(item.checkedAt) >= cutoff)
     ) {
@@ -63,7 +67,17 @@ export function assessVehicleHistory(
     ? "needs_review" as const
     : unknownAreas.length ? "incomplete" as const
     : "checked_without_flags" as const;
+  function group(areas: VehicleHistoryArea[]): ReviewState {
+    const required = areas.filter(area => HISTORY_REQUIRED_AREAS[region].includes(area));
+    if (areas.some(area => flaggedAreas.includes(area))) return "review";
+    return required.length && required.every(area => checkedAreas.includes(area)) ? "checked" : "unknown";
+  }
   return {
+    review: {
+      provenance: group(["identity", "finance", "stolen", "writeoff"]),
+      mileage: group(["mileage", "auction_mileage"]),
+      condition: group(["inspection", "mot", "accident", "auction_sheet", "repair"]),
+    },
     region, status, checkedAreas, unknownAreas, flaggedAreas,
     coverage: Number((checkedAreas.length / HISTORY_REQUIRED_AREAS[region].length).toFixed(3)),
     statement: status === "needs_review"

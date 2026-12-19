@@ -174,10 +174,22 @@ function isoDate(value: unknown): string | null {
   const date=new Date(raw); return Number.isNaN(date.getTime())?null:date.toISOString();
 }
 
+// Numeric provider IDs may already have lost precision during JSON decoding.
+function auctionIdentity(...values: unknown[]) {
+  for (const value of values) {
+    if (typeof value === "string" && value.trim()) return value.trim();
+    if (typeof value === "number") {
+      if (!Number.isSafeInteger(value)) throw new Error("Auction id requires a lossless string");
+      return String(value);
+    }
+  }
+  return null;
+}
+
 export function normaliseTheCarApiLot(input: unknown): NormalizedAuctionLot {
   const row=record(input), vehicle=record(row.vehicle_details), identification=record(row.car_identification);
-  const gallery=imageUrls(row.vault_gallery);
-  const external=firstText(row.auction_id_str,row.source_auction_id,row.auction_id,row.id);
+  const gallery=imageUrls(Array.isArray(row.vault_gallery) ? row.vault_gallery : record(row.vault_gallery).images);
+  const external=auctionIdentity(row.auction_id_str,row.source_auction_id,row.auction_id,row.id);
   if(!external) throw new Error("TheCarAPI result is missing auction_id_str/source id");
   const sourceSite=firstText(row.site_name,row.site,"japan") ?? "japan";
   const origin=firstText(row.country,row.origin,vehicle.country,"JP") ?? "JP";
@@ -191,12 +203,12 @@ export function normaliseTheCarApiLot(input: unknown): NormalizedAuctionLot {
     sourceSite,
     sourceVehicleId:firstText(row.car_id,row.vehicle_id,identification.car_id),
     auctionHouse:firstText(row.auction_house,row.auction_name,row.auction,identification.auction_house),
-    auctionAt:isoDate(firstText(row.auction_date,row.auction_at,row.end_date,row.end_at,row.date)),
+    auctionAt:isoDate(firstText(row.auction_date,row.auction_at,row.auction_end_at,row.end_date,row.end_at,row.date)),
     status:firstText(row.status,row.auction_status,row.is_active===false?"ended":"open") ?? "open",
     make:firstText(row.clean_make,row.make,row.brand,vehicle.make,"Unknown") ?? "Unknown",
-    model:firstText(row.clean_model,row.model,vehicle.model,"Unknown") ?? "Unknown",
+    model:firstText(row.clean_model,row.model_display,row.model,vehicle.model,"Unknown") ?? "Unknown",
     year:int(firstNumber(row.production_year,row.year,row.registration_year,vehicle.year)),
-    chassisNumber:firstText(row.chassis_number,row.vin_ocr,row.vin,vehicle.vin,identification.chassis_number),
+    chassisNumber:firstText(row.chassis_number,row.vin_ocr,row.vin,vehicle.vin,identification.chassis_number,identification.ChassisNumber),
     modelCode:firstText(row.model_code,row.chassis_code,vehicle.model_code),
     grade:firstText(row.auction_grade,row.grade,vehicle.auction_grade),
     odometerKm:int(firstNumber(row.mileage,row.kilometers,row.odometer_km,vehicle.mileage)),
@@ -214,7 +226,7 @@ export function normaliseTheCarApiLot(input: unknown): NormalizedAuctionLot {
 
 export function normaliseCarStackLot(input: unknown): NormalizedAuctionLot {
   const row=record(input), auction=record(row.auction), price=record(row.price), specs=record(row.specs), images=record(row.images);
-  const external=firstText(row.id,row.vehicle_id,row.lot_number);
+  const external=auctionIdentity(row.id,row.vehicle_id,row.lot_number);
   if(!external) throw new Error("CarStack result is missing id");
   const allImages=Array.isArray(images.items)?images.items.map((item:any)=>firstText(item?.url)).filter((url):url is string=>!!url):[];
   const primary=firstText(images.primary_url);
