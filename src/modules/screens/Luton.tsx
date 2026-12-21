@@ -20,6 +20,19 @@ export function isMenu(
 }
 export function Luton({ offline }: { offline: boolean }) {
   const get = useServerFn(loadLutonSides);
+  const [connectedSince, setConnectedSince] = useState(() =>
+    typeof navigator !== "undefined" && navigator.onLine ? 0 : Infinity,
+  );
+  useEffect(() => {
+    const disconnect = () => setConnectedSince(Infinity);
+    const reconnect = () => setConnectedSince(Date.now());
+    window.addEventListener("offline", disconnect);
+    window.addEventListener("online", reconnect);
+    return () => {
+      window.removeEventListener("offline", disconnect);
+      window.removeEventListener("online", reconnect);
+    };
+  }, []);
   const [now, tick] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => tick(Date.now()), 1000);
@@ -28,14 +41,15 @@ export function Luton({ offline }: { offline: boolean }) {
   const feed = useQuery({
     queryKey: ["luton-public-sides"],
     queryFn: () => get(),
-    enabled: !offline,
+    enabled: !offline && Number.isFinite(connectedSince),
     retry: false,
     refetchInterval: 25000,
-    staleTime: 10000,
+    staleTime: 0,
     gcTime: 30000,
   });
   const live =
     !offline &&
+    feed.dataUpdatedAt >= connectedSince &&
     !feed.error &&
     feed.fetchStatus !== "paused" &&
     feed.data &&

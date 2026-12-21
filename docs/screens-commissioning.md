@@ -10,6 +10,12 @@ Deploy the paired player and editor together with both tracked Screens migration
 4. Review the number of devices reporting a visible browser render. This is a device assertion. It cannot establish physical display health, human attention or sales. Check the actual screen, media, contrast and fonts at viewing distance. Disconnect the test device when finished. To disable distribution, switch off the plan, withdraw notices and revoke affected devices.
 5. Rehearse network loss, licence expiry, cross-tenant denial, daylight saving time changes, approval separation and disconnection before a pilot. Use only approved physical screens. Keep teaching, KDS, order, dispatch and payment systems isolated.
 
+## MealDeck Luton first pilot
+
+Use the dedicated mealdeck-luton workspace and a single display in a Luton-only audience. Keep the kitchen and collection screens on their existing players. Use two separately authorised accounts to create and review a notice. Choose **Use live MealDeck Luton menu**. The reviewed template combines the exact headline and message with no priority or media. Changing these values returns to static text. An approval covers the changing public prices, so inspect the preview before approving.
+
+The board reads the MealDeck public menu every 25 seconds while visible. It shows up to four fixed-price Load’d sides. It excludes promotions and configurable options. Disconnect the network and verify prices disappear. A feed older than one minute or a failed request also removes prices. Confirm a scan opens the MealDeck menus page with the luton_pilot campaign tag. This tag alone cannot prove an order or conversion. Withdraw the notice if the source changes location or includes other sites. Verify the withdrawal on the physical screen before ending the trial.
+
 ## Product connections
 
 Connect suggestions read up to 200 recent incoming event labels through the current user's RLS scope. No recipient, contact information, order ID, free text or source payload is used. Product installations must already have an approved Connect binding and produce authorised events. There is no automatic backfill or publication. A suggestion becomes an operator draft only after selection. A withdrawn product assignment does not automatically withdraw operator text.

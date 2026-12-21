@@ -1,4 +1,5 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { screenPreset } from "@/modules/screens/sources";
+import { createFileRoute, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
@@ -21,6 +22,8 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const navigate = useNavigate();
+  const hash = useLocation({ select: (location) => location.hash });
+  const launch = screenPreset("#" + hash) ? hash : "";
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -28,9 +31,9 @@ function AuthPage() {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/app" });
+      if (data.session) navigate(launch ? { to: "/app/connected-operations", hash: launch } : { to: "/app" });
     });
-  }, [navigate]);
+  }, [navigate, launch]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,7 +51,7 @@ function AuthPage() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       }
-      navigate({ to: "/app" });
+      navigate(launch ? { to: "/app/connected-operations", hash: launch } : { to: "/app" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Auth failed");
     } finally {
@@ -61,7 +64,7 @@ function AuthPage() {
       redirect_uri: window.location.origin,
     });
     if (res.error) toast.error(res.error.message ?? "Google sign-in failed");
-    else if (!res.redirected) navigate({ to: "/app" });
+    else if (!res.redirected) navigate(launch ? { to: "/app/connected-operations", hash: launch } : { to: "/app" });
   };
 
   return (
