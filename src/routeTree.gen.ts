@@ -26,6 +26,7 @@ import { Route as WorkflowPacksRouteImport } from './routes/workflow-packs'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedLandlordRouteImport } from './routes/_authenticated/landlord'
 import { Route as AuthenticatedPracticePortalRouteImport } from './routes/_authenticated/practice-portal'
+import { Route as ScreensPlayerRouteImport } from './routes/screens-player'
 import { Route as TrackTokenRouteImport } from './routes/track.$token'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppAccessControlRouteImport } from './routes/_authenticated/app.access-control'
@@ -205,6 +206,11 @@ const AuthenticatedPracticePortalRoute =
     path: '/practice-portal',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ScreensPlayerRoute = ScreensPlayerRouteImport.update({
+  id: '/screens-player',
+  path: '/screens-player',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TrackTokenRoute = TrackTokenRouteImport.update({
   id: '/track/$token',
   path: '/track/$token',
@@ -756,6 +762,7 @@ export interface FileRoutesByFullPath {
   '/app': typeof AuthenticatedAppRouteWithChildren
   '/landlord': typeof AuthenticatedLandlordRoute
   '/practice-portal': typeof AuthenticatedPracticePortalRoute
+  '/screens-player': typeof ScreensPlayerRoute
   '/track/$token': typeof TrackTokenRoute
   '/app/access-control': typeof AuthenticatedAppAccessControlRoute
   '/app/aegis': typeof AuthenticatedAppAegisRoute
@@ -866,6 +873,7 @@ export interface FileRoutesByTo {
   '/workflow-packs': typeof WorkflowPacksRoute
   '/landlord': typeof AuthenticatedLandlordRoute
   '/practice-portal': typeof AuthenticatedPracticePortalRoute
+  '/screens-player': typeof ScreensPlayerRoute
   '/track/$token': typeof TrackTokenRoute
   '/app/access-control': typeof AuthenticatedAppAccessControlRoute
   '/app/aegis': typeof AuthenticatedAppAegisRoute
@@ -978,6 +986,7 @@ export interface FileRoutesById {
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/landlord': typeof AuthenticatedLandlordRoute
   '/_authenticated/practice-portal': typeof AuthenticatedPracticePortalRoute
+  '/screens-player': typeof ScreensPlayerRoute
   '/track/$token': typeof TrackTokenRoute
   '/_authenticated/app/access-control': typeof AuthenticatedAppAccessControlRoute
   '/_authenticated/app/aegis': typeof AuthenticatedAppAegisRoute
@@ -1091,6 +1100,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/landlord'
     | '/practice-portal'
+    | '/screens-player'
     | '/track/$token'
     | '/app/access-control'
     | '/app/aegis'
@@ -1201,6 +1211,7 @@ export interface FileRouteTypes {
     | '/workflow-packs'
     | '/landlord'
     | '/practice-portal'
+    | '/screens-player'
     | '/track/$token'
     | '/app/access-control'
     | '/app/aegis'
@@ -1312,6 +1323,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app'
     | '/_authenticated/landlord'
     | '/_authenticated/practice-portal'
+    | '/screens-player'
     | '/track/$token'
     | '/_authenticated/app/access-control'
     | '/_authenticated/app/aegis'
@@ -1422,6 +1434,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   WebsiteRoute: typeof WebsiteRoute
   WorkflowPacksRoute: typeof WorkflowPacksRoute
+  ScreensPlayerRoute: typeof ScreensPlayerRoute
   TrackTokenRoute: typeof TrackTokenRoute
   ApiControlPlaneTenantSnapshotRoute: typeof ApiControlPlaneTenantSnapshotRoute
   ApiFinanceCatalogueRoute: typeof ApiFinanceCatalogueRoute
@@ -1579,6 +1592,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/practice-portal'
       preLoaderRoute: typeof AuthenticatedPracticePortalRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/screens-player': {
+      id: '/screens-player'
+      path: '/screens-player'
+      fullPath: '/screens-player'
+      preLoaderRoute: typeof ScreensPlayerRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/track/$token': {
       id: '/track/$token'
@@ -2419,6 +2439,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   WebsiteRoute: WebsiteRoute,
   WorkflowPacksRoute: WorkflowPacksRoute,
+  ScreensPlayerRoute: ScreensPlayerRoute,
   TrackTokenRoute: TrackTokenRoute,
   ApiControlPlaneTenantSnapshotRoute: ApiControlPlaneTenantSnapshotRoute,
   ApiFinanceCatalogueRoute: ApiFinanceCatalogueRoute,

@@ -105,7 +105,10 @@ export const createConnectedDisplayAssignment=createServerFn({method:"POST"}).mi
   metadata:z.record(z.string(),z.unknown()).default({}),
 }).parse(input))
 .handler(async({context,data})=>{
-  const{db}=await access(context,data.tenantId,true);
+  const{db,role}=await access(context,data.tenantId,true);
+  if(!["owner","admin","platform_admin"].includes(role))throw new Error("Display publishing requires an administrator");
+  if(data.startsAt && data.endsAt && Date.parse(data.endsAt)<=Date.parse(data.startsAt))throw new Error("End time must follow start time");
+  if(data.endsAt && Date.parse(data.endsAt)<=Date.now())throw new Error("Assignment has already expired");
   const inserted=await db.from("display_orchestration_links").insert({
     tenant_id:data.tenantId,product_key:data.productKey,external_profile_ref:data.externalProfileRef,
     external_location_ref:data.externalLocationRef??null,campaign_ref:data.campaignRef??null,content_ref:data.contentRef??null,
