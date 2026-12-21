@@ -27,6 +27,12 @@ type Post = Slide & {
   origin: string;
 };
 type Snapshot = {
+  plan?: {
+    active: boolean;
+    edition: string | null;
+    capacity: number | null;
+    until: string | null;
+  };
   role: string;
   user: string;
   devices: Device[];
@@ -96,6 +102,8 @@ export function ScreensConsole({ tenantId }: { tenantId: string }) {
     );
   if (!q.data) return <p role="status">Checking screen access…</p>;
   const { devices, posts, user, role, art = [], history = [] } = q.data;
+  const plan = q.data.plan,
+    enabled = !!plan?.active;
   const admin = ["admin", "owner"].includes(role),
     audiences = [...new Set(devices.map((d) => d.audience))];
   const online = (d: Device) =>
@@ -151,6 +159,18 @@ export function ScreensConsole({ tenantId }: { tenantId: string }) {
           Open player ↗
         </a>
       </header>
+      {enabled ? (
+        <p>
+          {plan?.edition?.replaceAll("_", " ")} · {plan?.capacity} display
+          allowance
+        </p>
+      ) : (
+        <p className="oq-note" role="status">
+          Screens is inactive. Ask your platform administrator to verify this
+          workspace’s plan. You can still disconnect displays and withdraw
+          notices.
+        </p>
+      )}
       <div className="oq-counts">
         <span>
           <Monitor size={18} />
@@ -174,7 +194,7 @@ export function ScreensConsole({ tenantId }: { tenantId: string }) {
         <div>
           <section>
             <h3>Displays</h3>
-            {admin && (
+            {admin && enabled && (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -285,7 +305,7 @@ export function ScreensConsole({ tenantId }: { tenantId: string }) {
                 </p>
                 {admin && (
                   <div className="oq-row">
-                    {!p.approved_by && p.author !== user && (
+                    {enabled && !p.approved_by && p.author !== user && (
                       <button
                         className="oq-primary"
                         disabled={busy}
@@ -511,7 +531,10 @@ export function ScreensConsole({ tenantId }: { tenantId: string }) {
               details. Offline displays can retain normal notices for five
               minutes.
             </p>
-            <button disabled={busy || !audiences.length} className="oq-primary">
+            <button
+              disabled={busy || !enabled || !audiences.length}
+              className="oq-primary"
+            >
               Submit for review
             </button>
           </form>
