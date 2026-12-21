@@ -1,0 +1,242 @@
+.oq-console {
+  container-type: inline-size;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.oq-console :is(h2, h3, h4) {
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.oq-console h2 {
+  font-size: 1.5rem;
+}
+.oq-console h3 {
+  font-size: 1.15rem;
+  margin-bottom: 0.65rem;
+}
+.oq-console p,
+.oq-console small {
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+  margin: 0.3rem 0;
+}
+.oq-row,
+.oq-counts,
+.oq-counts span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+.oq-row {
+  justify-content: space-between;
+}
+.oq-counts {
+  margin: 1rem 0;
+}
+.oq-counts span,
+.oq-note {
+  padding: 0.7rem 1rem;
+  border-radius: 0.7rem;
+  background: var(--muted);
+  font-size: 0.9rem;
+}
+.oq-columns,
+.oq-columns > div,
+.oq-console form,
+.oq-pair {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.oq-columns {
+  align-items: start;
+}
+@container (min-width:49rem) {
+  .oq-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+}
+.oq-console section {
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: clamp(0.85rem, 2cqw, 1.6rem);
+  background: var(--card);
+}
+.oq-console label,
+.oq-pair label {
+  font-size: 0.9rem;
+  font-weight: 550;
+  min-width: 0;
+}
+.oq-console :is(input:not([type="checkbox"]), textarea, select),
+.oq-pair input {
+  box-sizing: border-box;
+  display: block;
+  min-height: 44px;
+  background: var(--background, white);
+  color: var(--foreground, #141521);
+  min-width: 0;
+  width: 100%;
+  margin-top: 0.3rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--input, #d3d5dd);
+  padding: 0.55rem;
+  font-size: 1rem;
+}
+.oq-console :is(button, a),
+.oq-pair button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 0.65rem;
+  padding: 0.5rem 0.85rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.oq-console .oq-primary,
+.oq-console a,
+.oq-pair button {
+  background: var(--primary, #4237b8);
+  color: var(--primary-foreground, white);
+}
+.oq-console .oq-danger {
+  background: #a4192e;
+  color: white;
+}
+.oq-console button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.oq-console :focus-visible,
+.oq-pair :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px #628bff;
+}
+.oq-item {
+  padding-top: 1rem;
+  margin-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+.oq-player,
+.oq-preview {
+  container-type: size;
+  background: #11142b;
+  color: white;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.oq-preview {
+  width: 100%;
+  aspect-ratio: 16/9;
+  overflow: hidden;
+  border-radius: 0.65rem;
+  margin: 1rem 0;
+}
+.oq-player {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: auto;
+}
+.oq-player small {
+  position: absolute;
+  bottom: 1rem;
+  right: 1rem;
+}
+.oq-pair {
+  width: min(26rem, 90vw);
+  padding: 1.5rem;
+}
+.oq-pair h1 {
+  font-size: 2rem;
+  font-weight: 650;
+}
+.oq-art {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 3cqmin;
+  padding: 6cqmin 7cqw;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  color: white;
+  overflow-wrap: anywhere;
+  background:
+    radial-gradient(ellipse at right top, #4540b4, transparent 74%), #111336;
+}
+.oq-forest {
+  background:
+    radial-gradient(ellipse at right top, #126b62, transparent 74%), #062926;
+}
+.oq-ember {
+  background:
+    radial-gradient(ellipse at right top, #923b18, transparent 74%), #30182e;
+}
+.oq-art > * {
+  max-width: 100%;
+  margin: 0;
+  white-space: normal;
+}
+.oq-art div {
+  font-size: 3cqmin;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  border-left: 0.6cqmin solid #8ff8eb;
+  padding-left: 2cqmin;
+}
+.oq-art h2 {
+  font-size: 7cqmin;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.09;
+}
+.oq-art p {
+  color: white;
+  font-size: 3.9cqmin;
+  line-height: 1.22;
+}
+.oq-preview .oq-art h2 {
+  font-size: 7cqmin;
+}
+.oq-preview .oq-art p {
+  color: white;
+  font-size: 3.9cqmin;
+  margin: 0;
+}
+.oq-art {
+  position: relative;
+  isolation: isolate;
+}
+.oq-art .oq-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.32;
+  z-index: -1;
+  filter: brightness(0.55);
+}
+.oq-console summary {
+  cursor: pointer;
+  padding: 0.75rem 0;
+  font-weight: 600;
+}
+.oq-console details {
+  margin: 0.5rem 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .oq-art video {
+    display: none;
+  }
+}

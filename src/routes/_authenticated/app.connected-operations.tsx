@@ -13,6 +13,7 @@ import {
   createConnectedDisplayAssignment,decideConnectedPricingRecommendation,getConnectedOperations,
 } from "@/modules/connected-ops/functions";
 import {BadgePoundSterling,MonitorSmartphone,RefreshCw,ScreenShare,ShieldCheck,Wifi,WifiOff} from "lucide-react";
+import {ScreensConsole} from "@/modules/screens/Console";
 import {toast} from "sonner";
 
 export const Route=createFileRoute("/_authenticated/app/connected-operations")({
@@ -57,7 +58,8 @@ function ConnectedOperations(){
       <TabsList className="mb-5 flex h-auto flex-wrap justify-start">
         <TabsTrigger value="fleet">Fleet health</TabsTrigger>
         <TabsTrigger value="pricing">Pricing approvals</TabsTrigger>
-        <TabsTrigger value="signage">Signage orchestration</TabsTrigger>
+        <TabsTrigger value="screens">Omniqora Screens</TabsTrigger>
+        <TabsTrigger value="signage">Product assignments</TabsTrigger>
       </TabsList>
 
       <TabsContent value="fleet">
@@ -76,6 +78,7 @@ function ConnectedOperations(){
         </table></div></CardContent></Card>
       </TabsContent>
 
+      <TabsContent value="screens"><ScreensConsole key={tenantId} tenantId={tenantId}/></TabsContent>
       <TabsContent value="signage">
         <div className="grid gap-5 xl:grid-cols-[380px_1fr]">
           <Card><CardContent className="p-5"><div className="flex items-center gap-2"><ScreenShare className="h-5 w-5 text-primary"/><h2 className="font-semibold">Assign connected content</h2></div><p className="mt-1 text-xs text-muted-foreground">Create a reference assignment. The connected product keeps the actual screen playlist and media assets.</p>
@@ -87,7 +90,7 @@ function ConnectedOperations(){
               <Field label="Content ref" value={assignment.content} set={v=>setAssignment(x=>({...x,content:v}))}/>
               <label className="block text-xs font-medium">Assignment type<select className="mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm" value={assignment.type} onChange={e=>setAssignment(x=>({...x,type:e.target.value}))}><option value="campaign">Campaign</option><option value="promotion">Promotion</option><option value="emergency">Emergency</option><option value="daypart">Daypart</option><option value="sponsor">Sponsor</option></select></label>
               <div className="grid grid-cols-2 gap-2"><label className="text-xs font-medium">Starts<input type="datetime-local" className="mt-1 h-10 w-full rounded-md border bg-background px-2 text-sm" value={assignment.starts} onChange={e=>setAssignment(x=>({...x,starts:e.target.value}))}/></label><label className="text-xs font-medium">Ends<input type="datetime-local" className="mt-1 h-10 w-full rounded-md border bg-background px-2 text-sm" value={assignment.ends} onChange={e=>setAssignment(x=>({...x,ends:e.target.value}))}/></label></div>
-              <Button className="w-full" disabled={!assignment.profile||!!busy} onClick={()=>run("assignment",async()=>{await assignFn({data:{tenantId,productKey:assignment.productKey,externalProfileRef:assignment.profile,externalLocationRef:assignment.location||null,campaignRef:assignment.campaign||null,contentRef:assignment.content||null,assignmentType:assignment.type as any,startsAt:assignment.starts?new Date(assignment.starts).toISOString():null,endsAt:assignment.ends?new Date(assignment.ends).toISOString():null,targeting:{},metadata:{source:"connected-operations"}}});setAssignment(x=>({...x,campaign:"",content:"",starts:"",ends:""}))},"Display assignment sent")}>Send assignment</Button>
+              <Button className="w-full" disabled={!assignment.profile||!!busy} onClick={()=>run("assignment",async()=>{await assignFn({data:{tenantId,productKey:assignment.productKey,externalProfileRef:assignment.profile,externalLocationRef:assignment.location||null,campaignRef:assignment.campaign||null,contentRef:assignment.content||null,assignmentType:assignment.type as any,startsAt:assignment.starts?new Date(assignment.starts).toISOString():null,endsAt:assignment.ends?new Date(assignment.ends).toISOString():null,targeting:{},metadata:{source:"connected-operations"}}});setAssignment(x=>({...x,campaign:"",content:"",starts:"",ends:""}))},"Assignment recorded. Playback is unconfirmed.")}>Send assignment</Button>
             </div>
           </CardContent></Card>
           <Card><CardContent className="p-0"><div className="divide-y">{links.map(l=><div key={l.id} className="flex flex-wrap items-center justify-between gap-3 p-4"><div><b>{l.external_profile_ref}</b><p className="text-xs text-muted-foreground">{l.assignment_type} · {l.product_key}{l.campaign_ref?" · campaign "+l.campaign_ref:""}{l.content_ref?" · content "+l.content_ref:""}</p></div><StatusBadge status={l.status}/></div>)}{!links.length&&<p className="p-6 text-center text-sm text-muted-foreground">No display assignments yet.</p>}</div></CardContent></Card>

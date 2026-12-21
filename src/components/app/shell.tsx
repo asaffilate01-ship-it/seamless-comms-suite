@@ -38,7 +38,7 @@ const nav: NavItem[] = [
   { to: "/app/routing", labelKey: "", label: "Native Routing & VRP", icon: GitBranch },
   { to: "/app/agent", labelKey: "", label: "Field Agent", icon: Users },
   { to: "/app/commerce", labelKey: "", label: "Syndriva Commerce", icon: Store },
-  { to: "/app/connected-operations", labelKey: "", label: "Connected Operations", icon: Wrench },
+  { to: "/app/connected-operations", labelKey: "", label: "Operations & Screens", icon: Wrench },
   { to: "/app/inbox", labelKey: "app.nav.inbox", icon: Inbox },
   { to: "/app/service-desk", labelKey: "", label: "Service Desk", icon: MessageCircle },
   { to: "/app/cases", labelKey: "app.nav.cases", icon: MessageCircle },
@@ -338,4 +338,3 @@ export function StatusBadge({ status }: { status: string }) {
     <Badge variant="outline" className={cn("capitalize", map[status] ?? "")}>{label}</Badge>
   );
 }
-
