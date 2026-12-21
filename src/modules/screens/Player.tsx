@@ -1,3 +1,4 @@
+import { Luton, isMenu } from "./Luton";
 import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { choose, type Playlist, type Slide } from "./rotation";
@@ -5,11 +6,14 @@ import "./screens.css";
 
 export function Artwork({
   item,
+  offline = false,
   brand,
 }: {
+  offline?: boolean;
   brand?: string | null;
   item: Pick<Slide, "media" | "theme" | "priority" | "title" | "body">;
 }) {
+  if (isMenu(item)) return <Luton offline={offline} />;
   return (
     <article className={"oq-art oq-" + item.theme}>
       {item.media &&
@@ -199,7 +203,7 @@ export function ScreenPlayer() {
           <p role="status">{message}</p>
         </form>
       ) : current ? (
-        <Artwork item={current} brand={list?.brand} />
+        <Artwork offline={offline} item={current} brand={list?.brand} />
       ) : (
         <p role="status">
           {offline

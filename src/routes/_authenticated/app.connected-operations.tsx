@@ -13,6 +13,7 @@ import {
   createConnectedDisplayAssignment,decideConnectedPricingRecommendation,getConnectedOperations,
 } from "@/modules/connected-ops/functions";
 import {BadgePoundSterling,MonitorSmartphone,RefreshCw,ScreenShare,ShieldCheck,Wifi,WifiOff} from "lucide-react";
+import {listInboxWorkspaces} from "@/lib/tenant.functions";
 import {ScreensConsole} from "@/modules/screens/Console";
 import {toast} from "sonner";
 
@@ -48,7 +49,13 @@ function ConnectedOperations(){
   const money=(minor:number,currency="GBP")=>new Intl.NumberFormat("en-GB",{style:"currency",currency}).format(Number(minor??0)/100);
 
   if(tenant.loading)return <AppShell title="Connected Operations"><p className="text-sm text-muted-foreground">Loading…</p></AppShell>;
-  if(q.error)return <AppShell title="Connected Operations"><Card><CardContent className="p-6 text-sm text-destructive">{q.error instanceof Error?q.error.message:"Unable to load connected operations"}</CardContent></Card></AppShell>;
+  if(q.error || !tenantId)return <AppShell title="Omniqora Screens">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 text-sm">
+      Fleet and pricing data are unavailable. You can still open Screens.
+      {tenantId && <Button variant="outline" onClick={()=>q.refetch()}>Retry fleet</Button>}
+    </div>
+    <ScreenWorkspace/>
+  </AppShell>;
 
   return <AppShell title="Connected Operations" subtitle="Cross-product health, pricing approvals and digital-display orchestration. Vertical operational data stays in the connected product."
     actions={<Button variant="outline" onClick={()=>q.refetch()}><RefreshCw className="mr-2 h-4 w-4"/>Refresh</Button>}>
@@ -84,7 +91,7 @@ function ConnectedOperations(){
         </table></div></CardContent></Card>
       </TabsContent>
 
-      <TabsContent value="screens"><ScreensConsole key={tenantId} tenantId={tenantId}/></TabsContent>
+      <TabsContent value="screens"><ScreenWorkspace/></TabsContent>
       <TabsContent value="signage">
         <div className="grid gap-5 xl:grid-cols-[380px_1fr]">
           <Card><CardContent className="p-5"><div className="flex items-center gap-2"><ScreenShare className="h-5 w-5 text-primary"/><h2 className="font-semibold">Assign connected content</h2></div><p className="mt-1 text-xs text-muted-foreground">Create a reference assignment. The connected product keeps the actual screen playlist and media assets.</p>
@@ -107,3 +114,22 @@ function ConnectedOperations(){
 }
 function Metric({icon:Icon,label,value}:{icon:typeof ShieldCheck;label:string;value:number|string}){return <Card><CardContent className="p-5"><div className="flex items-center justify-between"><span className="text-xs uppercase tracking-wide text-muted-foreground">{label}</span><Icon className="h-4 w-4 text-primary"/></div><div className="mt-2 font-display text-2xl font-semibold">{value}</div></CardContent></Card>}
 function Field({label,value,set}:{label:string;value:string;set:(v:string)=>void}){return <label className="block text-xs font-medium">{label}<Input className="mt-1" value={value} onChange={e=>set(e.target.value)}/></label>}
+
+function ScreenWorkspace(){
+  const list=useServerFn(listInboxWorkspaces);
+  const [id,select]=useState("");
+  const memberships=useQuery({queryKey:["screen-workspaces"],queryFn:()=>list(),retry:false,gcTime:0});
+  if(memberships.error)return <div role="alert">Unable to check your workspaces. <Button onClick={()=>memberships.refetch()}>Retry</Button></div>;
+  if(!memberships.data)return <p role="status">Checking workspace access…</p>;
+  const choices=memberships.data.filter(w=>["owner","admin","agent"].includes(w.role));
+  const active=choices.find(w=>w.id===id);
+  return <div className="grid min-w-0 gap-5">
+    <label className="grid gap-2 text-sm font-medium">Screens workspace
+      <select className="min-h-12 w-full min-w-0 rounded-lg border bg-background px-3 text-base" value={active?.id??""} onChange={e=>select(e.target.value)}>
+        <option value="">Choose where to manage displays</option>
+        {choices.map(w=><option key={w.id} value={w.id}>{w.name} · {w.slug} · {w.role}</option>)}
+      </select>
+    </label>
+    {active?<ScreensConsole key={active.id} tenantId={active.id} luton={active.slug==="mealdeck-luton"}/>:<p>Only authorised workspaces appear here. If yours is missing, contact your workspace owner.</p>}
+  </div>;
+}
