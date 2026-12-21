@@ -1,3 +1,4 @@
+import { AuthorTools } from "./AuthorTools";
 import { Sources } from "./ConnectSuggestions";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -15,6 +16,9 @@ type Device = {
   expires: string;
 };
 type Post = Slide & {
+  day_start: string | null;
+  day_end: string | null;
+  zone: string;
   audience: string;
   author: string;
   approved_by: string | null;
@@ -27,6 +31,14 @@ type Snapshot = {
   user: string;
   devices: Device[];
   posts: Post[];
+  art: { id: string; uri: string; kind: string }[];
+  history: {
+    title: string;
+    audience: string;
+    withdrawn_at: string | null;
+    ends: string;
+    renders: number;
+  }[];
 };
 const time = (value: string) =>
   new Date(value).toLocaleString(undefined, {
@@ -37,7 +49,13 @@ const local = (n: number) =>
   new Date(n - new Date(n).getTimezoneOffset() * 60000)
     .toISOString()
     .slice(0, 16);
-const blank = { title: "", body: "", theme: "indigo", priority: false };
+const blank = {
+  asset: "",
+  title: "",
+  body: "",
+  theme: "indigo",
+  priority: false,
+};
 export function ScreensConsole({ tenantId }: { tenantId: string }) {
   const [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(""),
@@ -77,7 +95,7 @@ export function ScreensConsole({ tenantId }: { tenantId: string }) {
       </div>
     );
   if (!q.data) return <p role="status">Checking screen access…</p>;
-  const { devices, posts, user, role } = q.data;
+  const { devices, posts, user, role, art = [], history = [] } = q.data;
   const admin = ["admin", "owner"].includes(role),
     audiences = [...new Set(devices.map((d) => d.audience))];
   const online = (d: Device) =>
@@ -246,7 +264,17 @@ export function ScreensConsole({ tenantId }: { tenantId: string }) {
                     : "Pending review"}{" "}
                   · {p.audience}
                 </small>
+                {p.media && (
+                  <div className="oq-preview">
+                    <Artwork item={p} />
+                  </div>
+                )}
                 <h4 dir="auto">{p.title}</h4>
+                {p.day_start && (
+                  <p>
+                    Daily {p.day_start} – {p.day_end} ({p.zone})
+                  </p>
+                )}
                 <div dir="auto">{p.body}</div>
                 <p>
                   {time(p.starts)} – {time(p.ends)}
@@ -278,6 +306,21 @@ export function ScreensConsole({ tenantId }: { tenantId: string }) {
               </div>
             ))}
           </section>
+          <section>
+            <details>
+              <summary>Recent history ({history.length})</summary>
+              {history.map((p, i) => (
+                <div className="oq-item" key={i}>
+                  <b>{p.title}</b>
+                  <p>
+                    {p.audience} · {p.withdrawn_at ? "Withdrawn" : "Ended"}{" "}
+                    {time(p.withdrawn_at || p.ends)} · {p.renders} devices
+                    reported rendering
+                  </p>
+                </div>
+              ))}
+            </details>
+          </section>
         </div>
         <section>
           <h3>New notice</h3>
@@ -297,6 +340,7 @@ export function ScreensConsole({ tenantId }: { tenantId: string }) {
             <Artwork
               item={{
                 ...draft,
+                media: art.find((a) => a.id === draft.asset)?.uri,
                 title: draft.title || "Your headline",
                 body: draft.body || "Preview your message here.",
               }}
@@ -320,6 +364,17 @@ export function ScreensConsole({ tenantId }: { tenantId: string }) {
                 );
                 return;
               }
+              if (
+                (data.day_start || data.day_end) &&
+                (!data.day_start ||
+                  !data.day_end ||
+                  String(data.day_start) >= String(data.day_end))
+              ) {
+                setNotice(
+                  "Choose both daily times, ending later the same day.",
+                );
+                return;
+              }
               const id = request || crypto.randomUUID();
               setRequest(id);
               void run(
@@ -327,6 +382,9 @@ export function ScreensConsole({ tenantId }: { tenantId: string }) {
                 {
                   ...draft,
                   audience: data.audience,
+                  zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                  day_start: data.day_start,
+                  day_end: data.day_end,
                   starts: start.toISOString(),
                   ends: end.toISOString(),
                   request: id,
@@ -369,6 +427,29 @@ export function ScreensConsole({ tenantId }: { tenantId: string }) {
               />
             </label>
             <label>
+              Approved Creative Studio media
+              <select
+                value={draft.asset}
+                onChange={(e) => setDraft({ ...draft, asset: e.target.value })}
+              >
+                <option value="">Text only</option>
+                {art.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.kind} · {a.uri.split("/").pop()}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <AuthorTools
+              tenantId={tenantId}
+              title={draft.title}
+              body={draft.body}
+              apply={(copy) => {
+                setRequest("");
+                setDraft({ ...draft, ...copy });
+              }}
+            />
+            <label>
               Colour theme
               <select
                 value={draft.theme}
@@ -397,6 +478,22 @@ export function ScreensConsole({ tenantId }: { tenantId: string }) {
                 defaultValue={local(Date.now() + 86400000)}
               />
             </label>
+            <details>
+              <summary>Limit to daily hours</summary>
+              <p>
+                Optional same-day window in{" "}
+                {Intl.DateTimeFormat().resolvedOptions().timeZone}. Leave both
+                fields empty for continuous playback.
+              </p>
+              <label>
+                From
+                <input type="time" name="day_start" />
+              </label>
+              <label>
+                Until
+                <input type="time" name="day_end" />
+              </label>
+            </details>
             {admin && (
               <label>
                 <input

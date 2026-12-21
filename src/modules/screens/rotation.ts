@@ -12,6 +12,7 @@ export function cacheTimeValid(
 }
 export type Slide = {
   id: string;
+  media?: string | null;
   title: string;
   body: string;
   theme: string;

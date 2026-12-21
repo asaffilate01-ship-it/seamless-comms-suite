@@ -16,6 +16,9 @@ create table public.oq_bulletins (
  theme text not null check(theme in ('indigo','forest','ember')),
  priority boolean not null default false, starts timestamptz not null, ends timestamptz not null,
  author uuid not null, approved_by uuid, withdrawn_by uuid,
+ asset_id uuid,asset_uri text,
+ day_start time,day_end time,zone text not null default 'UTC',
+ check((day_start is null and day_end is null) or (day_start is not null and day_end is not null and day_start<day_end)),
  origin text not null default 'operator', request_id uuid not null,
  created_at timestamptz not null default now(),approved_at timestamptz,withdrawn_at timestamptz,
  check(approved_by is distinct from author), check(ends>starts and ends<=starts+interval '90 days'),
@@ -33,6 +36,14 @@ alter table public.oq_bulletins enable row level security;
 alter table public.oq_screen_receipts enable row level security;
 revoke all on public.oq_displays,public.oq_bulletins,public.oq_screen_receipts from public,anon,authenticated;
 
+-- Asset rights remain in Creative Studio. Only reviewed public files in this tenant's folder qualify.
+create view public.oq_public_art with (security_invoker=true) as
+ select id,tenant_id,uri,asset_type from public.creative_assets
+ where channel='screens' and status='approved'
+ and asset_type in ('image','video')
+ and uri ~ ('^https://[a-z0-9]+[.]supabase[.]co/storage/v1/object/public/screens-public/'||tenant_id::text||'/[A-Za-z0-9_-]+[.](png|jpg|jpeg|webp|mp4|webm)$');
+revoke all on public.oq_public_art from public,anon,authenticated;
+
 create function public.oq_screens(t uuid,action text,p jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare
@@ -42,11 +53,15 @@ begin
  if u is null or r is null or r not in ('owner','admin','agent') then raise exception 'Screen access denied'; end if;
  if action='read' then
  return jsonb_build_object('role',r,'user',u,
+ 'art',coalesce((select jsonb_agg(jsonb_build_object('id',id,'uri',uri,'kind',asset_type)) from public.oq_public_art where tenant_id=t),'[]'::jsonb),
+ 'history',coalesce((select jsonb_agg(to_jsonb(h)) from (select b.title,b.audience,b.ends,b.withdrawn_at,
+ (select count(*) from public.oq_screen_receipts where tenant_id=t and bulletin=b.id) as renders
+ from public.oq_bulletins b where tenant_id=t and (withdrawn_at is not null or ends<=now()) order by coalesce(withdrawn_at,ends) desc limit 50) h),'[]'::jsonb),
  'devices',coalesce((select jsonb_agg(jsonb_build_object('id',id,'label',label,'audience',audience,
  'paired',credential is not null,'expires',expires,'seen',last_seen) order by created_at desc)
  from public.oq_displays where tenant_id=t and revoked_at is null),'[]'::jsonb),
  'posts',coalesce((select jsonb_agg(to_jsonb(s) order by s.created_at desc) from
- (select b.id,b.title,b.body,b.audience,b.starts,b.ends,b.priority,b.theme,b.origin,b.author,b.approved_by,b.created_at,
+ (select b.id,b.title,b.body,b.audience,b.starts,b.ends,b.priority,b.theme,b.asset_uri as media,b.day_start,b.day_end,b.zone,b.origin,b.author,b.approved_by,b.created_at,
  (select count(*) from public.oq_screen_receipts where bulletin=b.id and tenant_id=t) as renders,
  (select max(last_render) from public.oq_screen_receipts where bulletin=b.id and tenant_id=t) as latest
  from public.oq_bulletins b where b.tenant_id=t and b.withdrawn_by is null and b.ends>now()
@@ -55,9 +70,13 @@ begin
  if not exists(select 1 from public.oq_displays where tenant_id=t and audience=a and revoked_at is null) then raise exception 'Choose an existing audience'; end if;
  if (p->>'ends')::timestamptz<=now() then raise exception 'Choose a future expiry'; end if;
  if coalesce((p->>'priority')::boolean,false) and r not in ('owner','admin') then raise exception 'Priority requires an administrator'; end if;
- insert into public.oq_bulletins(tenant_id,audience,title,body,theme,priority,starts,ends,author,request_id)
+ if nullif(p->>'asset','') is not null and not exists(select 1 from public.oq_public_art where tenant_id=t and id=(p->>'asset')::uuid) then raise exception 'Image or video unavailable'; end if;
+ if not exists(select 1 from pg_catalog.pg_timezone_names where name=coalesce(p->>'zone','UTC')) then raise exception 'Invalid time zone'; end if;
+ insert into public.oq_bulletins(tenant_id,audience,title,body,theme,priority,starts,ends,author,request_id,asset_id,asset_uri,day_start,day_end,zone)
  values(t,a,trim(p->>'title'),trim(p->>'body'),p->>'theme',coalesce((p->>'priority')::boolean,false),
- (p->>'starts')::timestamptz,(p->>'ends')::timestamptz,u,(p->>'request')::uuid)
+ (p->>'starts')::timestamptz,(p->>'ends')::timestamptz,u,(p->>'request')::uuid,
+ nullif(p->>'asset','')::uuid,(select uri from public.oq_public_art where tenant_id=t and id=nullif(p->>'asset','')::uuid),
+ nullif(p->>'day_start','')::time,nullif(p->>'day_end','')::time,coalesce(p->>'zone','UTC'))
  on conflict(tenant_id,request_id) do nothing;
  return jsonb_build_object('saved',found);
  end if;
@@ -92,8 +111,10 @@ begin
  update public.oq_displays set last_seen=now() where credential=sha256(convert_to(secret,'UTF8')) and revoked_at is null returning * into d;
  end if;
  if d.id is null then return '{"denied":true}'::jsonb; end if;
- select coalesce(jsonb_agg(jsonb_build_object('id',id,'title',title,'body',body,'theme',theme,'priority',priority,'starts',starts,'ends',ends) order by priority desc,created_at desc,id),'[]'::jsonb) into items
- from public.oq_bulletins where tenant_id=d.tenant_id and audience=d.audience and approved_by is not null and withdrawn_by is null and starts<=now() and ends>now();
+ select coalesce(jsonb_agg(jsonb_build_object('id',id,'title',title,'body',body,'theme',theme,'media',asset_uri,'priority',priority,'starts',starts,'ends',case when day_end is null then ends else least(ends,(((now() at time zone zone)::date+day_end) at time zone zone)) end) order by priority desc,created_at desc,id),'[]'::jsonb) into items
+ from public.oq_bulletins where tenant_id=d.tenant_id and audience=d.audience and approved_by is not null and withdrawn_by is null and starts<=now() and ends>now()
+ and (day_start is null or ((now() at time zone zone)::time>=day_start and (now() at time zone zone)::time<day_end))
+ and (asset_id is null or exists(select 1 from public.oq_public_art art where art.tenant_id=d.tenant_id and art.id=asset_id and art.uri=asset_uri));
  if rendered is not null and items @> jsonb_build_array(jsonb_build_object('id',rendered)) then
  insert into public.oq_screen_receipts(tenant_id,device,bulletin) values(d.tenant_id,d.id,rendered)
  on conflict(tenant_id,device,bulletin) do update set last_render=now();

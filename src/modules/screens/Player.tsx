@@ -6,10 +6,29 @@ import "./screens.css";
 export function Artwork({
   item,
 }: {
-  item: Pick<Slide, "theme" | "priority" | "title" | "body">;
+  item: Pick<Slide, "media" | "theme" | "priority" | "title" | "body">;
 }) {
   return (
     <article className={"oq-art oq-" + item.theme}>
+      {item.media &&
+        (/\.(mp4|webm)$/.test(item.media) ? (
+          <video
+            className="oq-bg"
+            key={item.media}
+            src={item.media}
+            muted
+            autoPlay
+            playsInline
+            loop
+          />
+        ) : (
+          <img
+            className="oq-bg"
+            referrerPolicy="no-referrer"
+            src={item.media}
+            alt=""
+          />
+        ))}
       <div>{item.priority ? "Priority notice" : "Announcement"}</div>
       <h2 dir="auto">{item.title}</h2>
       <p dir="auto">{item.body}</p>
@@ -26,6 +45,28 @@ export function ScreenPlayer() {
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
   const painted = useRef<string | null>(null);
+  useEffect(() => {
+    if (!secret || !navigator.wakeLock) return;
+    let cancelled = false,
+      lock: WakeLockSentinel | undefined;
+    async function acquire() {
+      if (document.visibilityState !== "visible" || cancelled) return;
+      try {
+        const next = await navigator.wakeLock.request("screen");
+        if (cancelled) await next.release();
+        else lock = next;
+      } catch {
+        /* Kiosk policy may disallow screen wake locks. */
+      }
+    }
+    void acquire();
+    document.addEventListener("visibilitychange", acquire);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", acquire);
+      void lock?.release();
+    };
+  }, [secret]);
   const current = choose(list, now, offline);
   useEffect(() => {
     try {
@@ -125,6 +166,20 @@ export function ScreenPlayer() {
         >
           <strong>Omniqora Screens</strong>
           <h1>Pair this display</h1>
+          <button
+            type="button"
+            onClick={() =>
+              document.documentElement
+                .requestFullscreen?.()
+                .catch(() =>
+                  setMessage(
+                    "Full screen unavailable. Use the device display settings.",
+                  ),
+                )
+            }
+          >
+            Enter full screen
+          </button>
           <label>
             One-time code
             <input

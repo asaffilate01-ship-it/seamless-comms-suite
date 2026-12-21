@@ -13,6 +13,7 @@ const id = () => crypto.randomUUID(),
   guest = id();
 await db.exec(`create role anon;create role authenticated; create schema auth;
 create function auth.uid() returns uuid language sql as $$select current_setting('test.uid')::uuid$$;
+create table creative_assets(id uuid,tenant_id uuid,uri text,asset_type text,status text,channel text);
 create table tenant_members(user_id uuid,tenant_id uuid,role text);
 insert into tenant_members values ('${admin}','${tenant}','owner'),('${editor}','${tenant}','agent'),('${second}','${tenant}','admin'),('${guest}','${other}','owner');`);
 await db.exec(
@@ -83,6 +84,37 @@ await play(null, post.id);
 assert.equal((await rpc(admin, "read")).posts[0].renders, 1);
 await rpc(admin, "withdraw", post);
 assert.deepEqual((await play()).items, []);
+const asset = id();
+const uri =
+  "https://project.supabase.co/storage/v1/object/public/screens-public/" +
+  tenant +
+  "/poster.jpg";
+await db.exec(
+  `reset role; insert into creative_assets values('${asset}','${tenant}','${uri}','image','approved','screens')`,
+);
+await assert.rejects(
+  rpc(admin, "draft", { ...item, request: id(), asset: id() }),
+);
+await assert.rejects(
+  rpc(admin, "draft", {
+    ...item,
+    request: id(),
+    day_start: "18:00",
+    day_end: "09:00",
+  }),
+);
+await rpc(admin, "draft", {
+  ...item,
+  asset,
+  request: id(),
+  zone: "Europe/London",
+});
+const mediaPost = (await rpc(admin, "read")).posts[0];
+await rpc(second, "approve", { id: mediaPost.id });
+assert.equal((await play()).items[0].media, uri);
+await db.exec("reset role;update creative_assets set status='rejected'");
+assert.deepEqual((await play()).items, []);
+assert.equal((await rpc(admin, "read")).history[0].renders, 1);
 await rpc(admin, "revoke", devices[0]);
 assert.ok((await play()).denied);
 await db.close();
