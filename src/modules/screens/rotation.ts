@@ -20,10 +20,18 @@ export type Slide = {
   starts: string;
   ends: string;
 };
-export type Playlist = { generatedAt: string; items: Slide[] };
+export type Playlist = {
+  brand?: string | null;
+  paused?: boolean;
+  until?: string;
+  generatedAt: string;
+  items: Slide[];
+};
 export function choose(list: Playlist | null, now: number, offline: boolean) {
   if (
     !list ||
+    list.paused ||
+    (list.until !== undefined && !(Date.parse(list.until) > now)) ||
     !cacheTimeValid(list.generatedAt, now) ||
     !Array.isArray(list.items)
   )

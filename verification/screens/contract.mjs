@@ -22,6 +22,12 @@ await db.exec(
     "utf8",
   ),
 );
+await db.exec(
+  `create role service_role;create table tenants(id uuid primary key);insert into tenants values('${tenant}'),('${other}');create table tenant_branding(tenant_id uuid,brand_name text);insert into tenant_branding values('${tenant}','Campus');`,
+);
+await db.exec(
+  readFileSync("supabase/migrations/20261221143600_screens_plans.sql", "utf8"),
+);
 const rpc = async (user, action, p = {}, t = tenant) => {
   await db.exec(`set role authenticated;set test.uid='${user}'`);
   return (
@@ -43,9 +49,21 @@ const audience = "Reception",
   device = { label: "Entrance", audience };
 await assert.rejects(rpc(guest, "read"));
 await assert.rejects(rpc(editor, "register", device));
+await assert.rejects(rpc(admin, "register", device));
+await assert.rejects(
+  db.query("select oq_screen_editor_internal($1,'read','{}')", [tenant]),
+);
+await db.exec(
+  `reset role;insert into oq_screen_plans(tenant_id,edition,capacity,enabled,valid_until) values('${tenant}','white_label',1,true,now()+interval '1 hour')`,
+);
 const { code } = await rpc(admin, "register", device);
 await assert.rejects(db.query("select * from oq_displays"));
+await assert.rejects(rpc(admin, "register", device));
 assert.deepEqual((await play(code)).items, []);
+assert.equal((await play()).brand, "Campus");
+await db.exec("reset role;update oq_screen_plans set enabled=false");
+assert.ok((await play()).paused);
+await db.exec("reset role;update oq_screen_plans set enabled=true");
 assert.ok((await play(code, null, "b".repeat(64))).denied);
 await assert.rejects(db.query("select * from oq_bulletins"));
 const now = Date.now(),

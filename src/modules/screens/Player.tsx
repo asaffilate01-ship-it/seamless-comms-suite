@@ -5,7 +5,9 @@ import "./screens.css";
 
 export function Artwork({
   item,
+  brand,
 }: {
+  brand?: string | null;
   item: Pick<Slide, "media" | "theme" | "priority" | "title" | "body">;
 }) {
   return (
@@ -29,7 +31,7 @@ export function Artwork({
             alt=""
           />
         ))}
-      <div>{item.priority ? "Priority notice" : "Announcement"}</div>
+      <div>{item.priority ? "Priority notice" : brand || "Announcement"}</div>
       <h2 dir="auto">{item.title}</h2>
       <p dir="auto">{item.body}</p>
     </article>
@@ -197,14 +199,16 @@ export function ScreenPlayer() {
           <p role="status">{message}</p>
         </form>
       ) : current ? (
-        <Artwork item={current} />
+        <Artwork item={current} brand={list?.brand} />
       ) : (
         <p role="status">
           {offline
             ? "Reconnecting…"
-            : list
-              ? "Waiting for scheduled content"
-              : "Connecting…"}
+            : list?.paused
+              ? "Display paused"
+              : list
+                ? "Waiting for scheduled content"
+                : "Connecting…"}
         </p>
       )}
       {secret && offline && current && <small>Offline</small>}
