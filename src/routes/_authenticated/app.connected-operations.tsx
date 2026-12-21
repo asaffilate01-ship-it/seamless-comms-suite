@@ -1,5 +1,5 @@
 import {createFileRoute} from "@tanstack/react-router";
-import {useMemo,useState} from "react";
+import {useEffect,useMemo,useState} from "react";
 import {useQuery,useQueryClient} from "@tanstack/react-query";
 import {useServerFn} from "@tanstack/react-start";
 import {AppShell,StatusBadge} from "@/components/app/shell";
@@ -22,6 +22,12 @@ export const Route=createFileRoute("/_authenticated/app/connected-operations")({
 });
 
 function ConnectedOperations(){
+  const [tab,setTab]=useState("fleet");
+  useEffect(()=>{
+    const open=()=>{if(window.location.hash.startsWith("#screens/"))setTab("screens")};
+    open();window.addEventListener("hashchange",open);
+    return ()=>window.removeEventListener("hashchange",open);
+  },[]);
   const tenant=useTenant();const tenantId=tenant.tenantId??"";const qc=useQueryClient();
   const getFn=useServerFn(getConnectedOperations),decideFn=useServerFn(decideConnectedPricingRecommendation),assignFn=useServerFn(createConnectedDisplayAssignment);
   const q=useQuery({queryKey:["connected-operations",tenantId],queryFn:()=>getFn({data:{tenantId}}),enabled:!!tenantId&&!tenant.loading,retry:false});
@@ -54,7 +60,7 @@ function ConnectedOperations(){
       <Metric icon={BadgePoundSterling} label="Pricing approvals" value={pending}/>
     </div>
 
-    <Tabs defaultValue="fleet" className="mt-6">
+    <Tabs value={tab} onValueChange={setTab} className="mt-6">
       <TabsList className="mb-5 flex h-auto flex-wrap justify-start">
         <TabsTrigger value="fleet">Fleet health</TabsTrigger>
         <TabsTrigger value="pricing">Pricing approvals</TabsTrigger>

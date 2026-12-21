@@ -1,3 +1,4 @@
+import { screenPreset } from "./sources";
 import { AuthorTools } from "./AuthorTools";
 import { Sources } from "./ConnectSuggestions";
 import { useState } from "react";
@@ -66,7 +67,12 @@ export function ScreensConsole({ tenantId }: { tenantId: string }) {
   const [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(""),
     [code, setCode] = useState(""),
-    [draft, setDraft] = useState(blank),
+    [draft, setDraft] = useState(() => ({
+      ...blank,
+      ...(typeof window === "undefined"
+        ? null
+        : screenPreset(window.location.hash)),
+    })),
     [confirm, setConfirm] = useState(""),
     [request, setRequest] = useState("");
   const rpc = async (action: string, p: object = {}) => {
