@@ -1,3 +1,4 @@
+import { menuCopy, isMenu } from "./Luton";
 import { screenPreset } from "./sources";
 import { AuthorTools } from "./AuthorTools";
 import { Sources } from "./ConnectSuggestions";
@@ -63,7 +64,13 @@ const blank = {
   theme: "indigo",
   priority: false,
 };
-export function ScreensConsole({ tenantId }: { tenantId: string }) {
+export function ScreensConsole({
+  tenantId,
+  luton = false,
+}: {
+  tenantId: string;
+  luton?: boolean;
+}) {
   const [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(""),
     [code, setCode] = useState(""),
@@ -290,10 +297,16 @@ export function ScreensConsole({ tenantId }: { tenantId: string }) {
                     : "Pending review"}{" "}
                   · {p.audience}
                 </small>
-                {p.media && (
+                {(p.media || isMenu(p)) && (
                   <div className="oq-preview">
                     <Artwork item={p} />
                   </div>
+                )}
+                {isMenu(p) && (
+                  <p>
+                    Approval includes changing public menu prices and the
+                    MealDeck ordering QR code.
+                  </p>
                 )}
                 <h4 dir="auto">{p.title}</h4>
                 {p.day_start && (
@@ -350,6 +363,31 @@ export function ScreensConsole({ tenantId }: { tenantId: string }) {
         </div>
         <section>
           <h3>New notice</h3>
+          {luton && (
+            <button
+              type="button"
+              onClick={() => {
+                if (
+                  (draft.title || draft.body || draft.asset) &&
+                  !window.confirm(
+                    "Replace this draft with the Luton menu board?",
+                  )
+                )
+                  return;
+                setRequest("");
+                setDraft({ ...blank, ...menuCopy });
+              }}
+            >
+              Use live MealDeck Luton menu
+            </button>
+          )}
+          {isMenu({ ...draft, media: draft.asset }) && (
+            <p>
+              Live board · Public Load’d prices refresh automatically. Editing
+              the text, adding media or marking this as priority switches to a
+              static notice.
+            </p>
+          )}
           <Sources
             tenantId={tenantId}
             onChoose={(title, body) => {
