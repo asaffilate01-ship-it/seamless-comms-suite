@@ -57,3 +57,68 @@ export function suggest(product: string, event: string) {
   const [title, body] = copy[event];
   return { title, body, source: manifest.name + " · " + event };
 }
+
+// Cross-app links carry a fixed template key only. Never hydrate text, audience,
+// device IDs, roles or approval decisions from URLs.
+export function screenPreset(hash: string) {
+  const values = new Map([
+    [
+      "#screens/collection",
+      [
+        "Collecting your order?",
+        "Please have your order number ready. Our team will let you know when it is ready to collect.",
+      ],
+    ],
+    [
+      "#screens/venue",
+      [
+        "Welcome to our venue",
+        "Please ask a member of our team about today’s menu and tell us about any allergies before ordering.",
+      ],
+    ],
+    [
+      "#screens/classroom",
+      [
+        "Before your lesson",
+        "Check your timetable and have your learning materials ready. Please ask at reception if you need help finding your room.",
+      ],
+    ],
+    [
+      "#screens/training",
+      [
+        "Ready to learn?",
+        "Open your learner dashboard to check the start time and materials for your next session.",
+      ],
+    ],
+    [
+      "#screens/reception",
+      [
+        "Welcome to reception",
+        "Please check in with our team and have your appointment confirmation ready.",
+      ],
+    ],
+    [
+      "#screens/staff",
+      [
+        "Team briefing",
+        "Check your staff portal for the latest notices before starting your shift.",
+      ],
+    ],
+    [
+      "#screens/event",
+      [
+        "Event check-in",
+        "Please have your booking confirmation ready for our team.",
+      ],
+    ],
+    [
+      "#screens/dispatch",
+      [
+        "Operations update",
+        "Check your assigned jobs in the secure operations dashboard.",
+      ],
+    ],
+  ] as const as readonly (readonly [string, readonly [string, string]])[]);
+  const item = values.get(hash);
+  return item ? { title: item[0], body: item[1] } : null;
+}
