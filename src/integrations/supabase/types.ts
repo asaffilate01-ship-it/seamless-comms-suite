@@ -6655,6 +6655,48 @@ export type Database = {
           },
         ]
       }
+      practice_document_upload_receipts: {
+        Row: {
+          actor_id: string
+          batch_id: string
+          created_at: string
+          manifest: NonNullable<Json>
+          product_key: string
+          request_id: string
+          response_sha256: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          batch_id: string
+          created_at?: string
+          manifest: NonNullable<Json>
+          product_key: string
+          request_id: string
+          response_sha256: string
+          tenant_id: string
+        }
+        Update: {
+          actor_id?: string
+          batch_id?: string
+          created_at?: string
+          manifest?: NonNullable<Json>
+          product_key?: string
+          request_id?: string
+          response_sha256?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_document_upload_receipts_request_id_tenant_id_fkey"
+            columns: ["request_id", "tenant_id"]
+            isOneToOne: false
+            referencedRelation: "practice_document_requests"
+            referencedColumns: ["id", "tenant_id"]
+          },
+        ]
+      }
       practice_engagements: {
         Row: {
           client_id: string
@@ -12181,6 +12223,17 @@ export type Database = {
         }
         Returns: string
       }
+      omni_course_space_v1: { Args: { p_institution: string }; Returns: string }
+      omni_course_v1: {
+        Args: {
+          p_action: string
+          p_data: Json
+          p_space: string
+          p_subject: string
+        }
+        Returns: Json
+      }
+      omni_delivery_v1: { Args: { p_space: string }; Returns: Json }
       order_create_manual_session: {
         Args: {
           _brand: string
@@ -12381,6 +12434,29 @@ export type Database = {
         Args: { _submission: string }
         Returns: undefined
       }
+      practice_commit_portal_batch: {
+        Args: {
+          _actor: string
+          _batch: string
+          _files: Json
+          _request: string
+          _response: string
+        }
+        Returns: Json
+      }
+      practice_commit_portal_document: {
+        Args: {
+          _actor: string
+          _document: string
+          _mime: string
+          _name: string
+          _request: string
+          _response: string
+          _sha: string
+          _size: number
+        }
+        Returns: string
+      }
       practice_complete_phase: {
         Args: { _expected_version: number; _phase: string }
         Returns: number
@@ -12412,6 +12488,16 @@ export type Database = {
         Args: { _document?: string; _request: string; _response: string }
         Returns: undefined
       }
+      practice_preflight_portal_batch: {
+        Args: {
+          _actor: string
+          _batch: string
+          _files: Json
+          _request: string
+          _response: string
+        }
+        Returns: string
+      }
       practice_record_provider_signature: {
         Args: {
           _evidence_document?: string
@@ -12431,6 +12517,23 @@ export type Database = {
           _status: string
           _submission: string
         }
+        Returns: undefined
+      }
+      practice_request_page: {
+        Args: {
+          _client: string
+          _engagement: string
+          _filter: string
+          _limit: number
+          _offset: number
+          _product: string
+          _search: string
+          _tenant: string
+        }
+        Returns: Json
+      }
+      practice_review_document_request: {
+        Args: { _decision: string; _expected: string; _request: string }
         Returns: undefined
       }
       practice_wip_summary: { Args: { _engagement: string }; Returns: Json }

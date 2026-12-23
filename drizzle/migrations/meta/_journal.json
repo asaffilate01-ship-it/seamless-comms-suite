@@ -92,6 +92,13 @@
       "when": 1797723900000,
       "tag": "0012_practice_batch_and_history",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798069718914,
+      "tag": "0013_education_course_studio",
+      "breakpoints": true
     }
   ]
 }
