@@ -1,0 +1,294 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f3f6f7;
+  color: #173047;
+  font: 16px/1.55 system-ui;
+  overflow-wrap: anywhere;
+}
+header,
+footer,
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+header {
+  background: #112e42;
+  color: white;
+  padding: 16px 5%;
+}
+header strong {
+  font-size: 1.25rem;
+}
+header button {
+  margin-left: auto;
+}
+main,
+#status {
+  width: min(1160px, 92%);
+  margin: auto;
+}
+main {
+  padding: 12px 0 64px;
+}
+#status:not(:empty) {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: #fff4d6;
+  color: #623b00;
+  padding: 12px;
+  border-bottom: 1px solid #c39449;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+}
+h1 {
+  font-size: clamp(1.8rem, 4vw, 3rem);
+}
+h2 {
+  margin-top: 8px;
+}
+small,
+label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+input,
+textarea,
+select,
+button,
+a {
+  font: inherit;
+  min-height: 44px;
+  border-radius: 8px;
+  padding: 9px 13px;
+}
+input,
+textarea,
+select {
+  width: 100%;
+  margin: 5px 0 12px;
+  border: 1px solid #9cafba;
+  color: inherit;
+  background: white;
+}
+textarea {
+  min-height: 104px;
+  resize: vertical;
+}
+button,
+a {
+  cursor: pointer;
+  background: #fff;
+  color: #124357;
+  border: 1px solid #aac0ca;
+  font-size: 0.93rem;
+  font-weight: 650;
+}
+button:hover,
+a:hover {
+  background: #ddede9;
+}
+button.primary,
+button[aria-pressed="true"] {
+  background: #096758;
+  color: white;
+  border-color: transparent;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+:focus-visible {
+  outline: 3px solid #d27d20;
+  outline-offset: 2px;
+}
+section,
+article,
+details {
+  background: white;
+  border: 1px solid #d7e1e5;
+  border-radius: 14px;
+  padding: clamp(14px, 2vw, 26px);
+  margin: 14px 0;
+  min-width: 0;
+}
+summary {
+  font-weight: bold;
+  cursor: pointer;
+  padding: 6px 0;
+}
+.grid,
+.split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(225px, 100%), 1fr));
+  gap: 12px;
+}
+.split {
+  grid-template-columns: minmax(210px, 1fr) minmax(0, 3fr);
+  align-items: start;
+}
+aside {
+  max-height: 75vh;
+  overflow: auto;
+  position: sticky;
+  top: 60px;
+  padding: 6px;
+}
+aside button {
+  width: 100%;
+  text-align: left;
+  margin: 3px 0;
+}
+.preview {
+  background: #123348;
+  color: white;
+  border-top: 6px solid #61c9b7;
+  padding: 5%;
+  white-space: pre-wrap;
+}
+.preview p {
+  font-size: 1.28rem;
+}
+.preview strong {
+  color: #a8f2de;
+}
+dialog[open] {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-height: none;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: #123348;
+  color: white;
+}
+#stage {
+  padding: 4vw 6vw;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: clamp(20px, min(3vw, 4vh), 46px);
+}
+#stage h2 {
+  font-size: 1.6em;
+}
+#stage small {
+  font-size: 0.76em;
+  color: #9fe4d3;
+}
+canvas {
+  position: absolute;
+  pointer-events: none;
+}
+canvas.draw {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: crosshair;
+}
+footer {
+  padding: 12px;
+  background: #0d2637;
+  max-height: 32vh;
+  overflow: auto;
+}
+video {
+  width: 100%;
+}
+.print {
+  display: none;
+}
+@media (max-width: 700px) {
+  .split {
+    display: block;
+  }
+  aside {
+    position: static;
+    max-height: 175px;
+  }
+  header span {
+    display: none;
+  }
+  footer {
+    gap: 5px;
+  }
+  footer button {
+    padding: 6px;
+  }
+}
+@media print {
+  body > * {
+    display: none !important;
+  }
+  body > .print {
+    display: block !important;
+    white-space: pre-wrap;
+  }
+  .print div {
+    break-before: page;
+  }
+}
+#work details canvas {
+  position: static;
+  pointer-events: auto;
+  touch-action: none;
+  width: 100%;
+  border-radius: 10px;
+}
+#work details:fullscreen {
+  overflow: auto;
+  padding: 3vw;
+  background: white;
+}
+#work details article {
+  white-space: pre-wrap;
+}
+[hidden] {
+  display: none !important;
+}
+#login {
+  max-width: 520px;
+  margin: 7vh auto;
+  border-top: 5px solid #096758;
+  box-shadow: 0 18px 40px #17304712;
+}
+#login form {
+  margin-top: 24px;
+}
+#login form button.primary {
+  width: 100%;
+}
+#login h1 {
+  font-size: clamp(28px, 5vw, 38px);
+  margin: 12px 0;
+}
+#work {
+  margin-top: 24px;
+}
+#work h1 {
+  margin: 8px 0 18px;
+}
+#work select {
+  max-width: 100%;
+}
+#qr {
+  display: block;
+  max-width: 100%;
+  margin: 12px auto;
+}
+#revisions {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
