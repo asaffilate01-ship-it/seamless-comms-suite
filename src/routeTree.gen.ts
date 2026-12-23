@@ -87,6 +87,7 @@ import { Route as ApiControlPlaneTenantSnapshotRouteImport } from './routes/api.
 import { Route as ApiFinanceCatalogueRouteImport } from './routes/api.finance.catalogue'
 import { Route as ApiHaccoraBridgeRouteImport } from './routes/api.haccora.bridge'
 import { Route as ApiIntegrationsEventsRouteImport } from './routes/api.integrations.events'
+import { Route as ApiEducationV1RouteImport } from './routes/api.education.v1'
 import { Route as ApiIntegrationsGatewayRouteImport } from './routes/api.integrations.gateway'
 import { Route as ApiPlatformAgentRouteImport } from './routes/api.platform.agent'
 import { Route as ApiPlatformBusinessIntelligenceRouteImport } from './routes/api.platform.business-intelligence'
@@ -558,6 +559,11 @@ const ApiIntegrationsEventsRoute = ApiIntegrationsEventsRouteImport.update({
   path: '/api/integrations/events',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiEducationV1Route = ApiEducationV1RouteImport.update({
+  id: '/api/education/v1',
+  path: '/api/education/v1',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiIntegrationsGatewayRoute = ApiIntegrationsGatewayRouteImport.update({
   id: '/api/integrations/gateway',
   path: '/api/integrations/gateway',
@@ -822,6 +828,7 @@ export interface FileRoutesByFullPath {
   '/api/finance/catalogue': typeof ApiFinanceCatalogueRoute
   '/api/haccora/bridge': typeof ApiHaccoraBridgeRoute
   '/api/integrations/events': typeof ApiIntegrationsEventsRoute
+  '/api/education/v1': typeof ApiEducationV1Route
   '/api/integrations/gateway': typeof ApiIntegrationsGatewayRoute
   '/api/platform/agent': typeof ApiPlatformAgentRoute
   '/api/platform/business-intelligence': typeof ApiPlatformBusinessIntelligenceRoute
@@ -932,6 +939,7 @@ export interface FileRoutesByTo {
   '/api/finance/catalogue': typeof ApiFinanceCatalogueRoute
   '/api/haccora/bridge': typeof ApiHaccoraBridgeRoute
   '/api/integrations/events': typeof ApiIntegrationsEventsRoute
+  '/api/education/v1': typeof ApiEducationV1Route
   '/api/integrations/gateway': typeof ApiIntegrationsGatewayRoute
   '/api/platform/agent': typeof ApiPlatformAgentRoute
   '/api/platform/business-intelligence': typeof ApiPlatformBusinessIntelligenceRoute
@@ -1046,6 +1054,7 @@ export interface FileRoutesById {
   '/api/finance/catalogue': typeof ApiFinanceCatalogueRoute
   '/api/haccora/bridge': typeof ApiHaccoraBridgeRoute
   '/api/integrations/events': typeof ApiIntegrationsEventsRoute
+  '/api/education/v1': typeof ApiEducationV1Route
   '/api/integrations/gateway': typeof ApiIntegrationsGatewayRoute
   '/api/platform/agent': typeof ApiPlatformAgentRoute
   '/api/platform/business-intelligence': typeof ApiPlatformBusinessIntelligenceRoute
@@ -1160,6 +1169,7 @@ export interface FileRouteTypes {
     | '/api/finance/catalogue'
     | '/api/haccora/bridge'
     | '/api/integrations/events'
+    | '/api/education/v1'
     | '/api/integrations/gateway'
     | '/api/platform/agent'
     | '/api/platform/business-intelligence'
@@ -1270,6 +1280,7 @@ export interface FileRouteTypes {
     | '/api/finance/catalogue'
     | '/api/haccora/bridge'
     | '/api/integrations/events'
+    | '/api/education/v1'
     | '/api/integrations/gateway'
     | '/api/platform/agent'
     | '/api/platform/business-intelligence'
@@ -1383,6 +1394,7 @@ export interface FileRouteTypes {
     | '/api/finance/catalogue'
     | '/api/haccora/bridge'
     | '/api/integrations/events'
+    | '/api/education/v1'
     | '/api/integrations/gateway'
     | '/api/platform/agent'
     | '/api/platform/business-intelligence'
@@ -1440,6 +1452,7 @@ export interface RootRouteChildren {
   ApiFinanceCatalogueRoute: typeof ApiFinanceCatalogueRoute
   ApiHaccoraBridgeRoute: typeof ApiHaccoraBridgeRoute
   ApiIntegrationsEventsRoute: typeof ApiIntegrationsEventsRoute
+  ApiEducationV1Route: typeof ApiEducationV1Route
   ApiIntegrationsGatewayRoute: typeof ApiIntegrationsGatewayRoute
   ApiPlatformAgentRoute: typeof ApiPlatformAgentRoute
   ApiPlatformBusinessIntelligenceRoute: typeof ApiPlatformBusinessIntelligenceRoute
@@ -2020,6 +2033,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiIntegrationsEventsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/education/v1': {
+      id: '/api/education/v1'
+      path: '/api/education/v1'
+      fullPath: '/api/education/v1'
+      preLoaderRoute: typeof ApiEducationV1RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/integrations/gateway': {
       id: '/api/integrations/gateway'
       path: '/api/integrations/gateway'
@@ -2445,6 +2465,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFinanceCatalogueRoute: ApiFinanceCatalogueRoute,
   ApiHaccoraBridgeRoute: ApiHaccoraBridgeRoute,
   ApiIntegrationsEventsRoute: ApiIntegrationsEventsRoute,
+  ApiEducationV1Route: ApiEducationV1Route,
   ApiIntegrationsGatewayRoute: ApiIntegrationsGatewayRoute,
   ApiPlatformAgentRoute: ApiPlatformAgentRoute,
   ApiPlatformBusinessIntelligenceRoute: ApiPlatformBusinessIntelligenceRoute,

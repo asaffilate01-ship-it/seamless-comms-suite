@@ -185,9 +185,9 @@ $("approve").onclick = safe(async () => {
     )
   )
     return;
-  await cloud("approve", current);
+  const outcome = await cloud("approve", current);
   $("cloudState").textContent =
-    "Review recorded. The receiving LMS must confirm its own import.";
+    outcome.delivery === "staged" ? "Review recorded. A delivery reached the private LMS inbox for local review." : "Review recorded. Refresh the library to retry outstanding deliveries.";
 });
 async function open() {
   const next = $("org").value;
