@@ -20,13 +20,13 @@ import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as ImpressumRouteImport } from './routes/impressum'
 import { Route as PlatformRouteImport } from './routes/platform'
 import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as ScreensPlayerRouteImport } from './routes/screens-player'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as WebsiteRouteImport } from './routes/website'
 import { Route as WorkflowPacksRouteImport } from './routes/workflow-packs'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedLandlordRouteImport } from './routes/_authenticated/landlord'
 import { Route as AuthenticatedPracticePortalRouteImport } from './routes/_authenticated/practice-portal'
-import { Route as ScreensPlayerRouteImport } from './routes/screens-player'
 import { Route as TrackTokenRouteImport } from './routes/track.$token'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppAccessControlRouteImport } from './routes/_authenticated/app.access-control'
@@ -175,6 +175,11 @@ const PricingRoute = PricingRouteImport.update({
   path: '/pricing',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ScreensPlayerRoute = ScreensPlayerRouteImport.update({
+  id: '/screens-player',
+  path: '/screens-player',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
@@ -206,11 +211,6 @@ const AuthenticatedPracticePortalRoute =
     path: '/practice-portal',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const ScreensPlayerRoute = ScreensPlayerRouteImport.update({
-  id: '/screens-player',
-  path: '/screens-player',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const TrackTokenRoute = TrackTokenRouteImport.update({
   id: '/track/$token',
   path: '/track/$token',
@@ -756,13 +756,13 @@ export interface FileRoutesByFullPath {
   '/impressum': typeof ImpressumRoute
   '/platform': typeof PlatformRoute
   '/pricing': typeof PricingRoute
+  '/screens-player': typeof ScreensPlayerRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/website': typeof WebsiteRoute
   '/workflow-packs': typeof WorkflowPacksRoute
   '/app': typeof AuthenticatedAppRouteWithChildren
   '/landlord': typeof AuthenticatedLandlordRoute
   '/practice-portal': typeof AuthenticatedPracticePortalRoute
-  '/screens-player': typeof ScreensPlayerRoute
   '/track/$token': typeof TrackTokenRoute
   '/app/access-control': typeof AuthenticatedAppAccessControlRoute
   '/app/aegis': typeof AuthenticatedAppAegisRoute
@@ -868,12 +868,12 @@ export interface FileRoutesByTo {
   '/impressum': typeof ImpressumRoute
   '/platform': typeof PlatformRoute
   '/pricing': typeof PricingRoute
+  '/screens-player': typeof ScreensPlayerRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/website': typeof WebsiteRoute
   '/workflow-packs': typeof WorkflowPacksRoute
   '/landlord': typeof AuthenticatedLandlordRoute
   '/practice-portal': typeof AuthenticatedPracticePortalRoute
-  '/screens-player': typeof ScreensPlayerRoute
   '/track/$token': typeof TrackTokenRoute
   '/app/access-control': typeof AuthenticatedAppAccessControlRoute
   '/app/aegis': typeof AuthenticatedAppAegisRoute
@@ -980,13 +980,13 @@ export interface FileRoutesById {
   '/impressum': typeof ImpressumRoute
   '/platform': typeof PlatformRoute
   '/pricing': typeof PricingRoute
+  '/screens-player': typeof ScreensPlayerRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/website': typeof WebsiteRoute
   '/workflow-packs': typeof WorkflowPacksRoute
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/landlord': typeof AuthenticatedLandlordRoute
   '/_authenticated/practice-portal': typeof AuthenticatedPracticePortalRoute
-  '/screens-player': typeof ScreensPlayerRoute
   '/track/$token': typeof TrackTokenRoute
   '/_authenticated/app/access-control': typeof AuthenticatedAppAccessControlRoute
   '/_authenticated/app/aegis': typeof AuthenticatedAppAegisRoute
@@ -1094,13 +1094,13 @@ export interface FileRouteTypes {
     | '/impressum'
     | '/platform'
     | '/pricing'
+    | '/screens-player'
     | '/sitemap.xml'
     | '/website'
     | '/workflow-packs'
     | '/app'
     | '/landlord'
     | '/practice-portal'
-    | '/screens-player'
     | '/track/$token'
     | '/app/access-control'
     | '/app/aegis'
@@ -1206,12 +1206,12 @@ export interface FileRouteTypes {
     | '/impressum'
     | '/platform'
     | '/pricing'
+    | '/screens-player'
     | '/sitemap.xml'
     | '/website'
     | '/workflow-packs'
     | '/landlord'
     | '/practice-portal'
-    | '/screens-player'
     | '/track/$token'
     | '/app/access-control'
     | '/app/aegis'
@@ -1317,13 +1317,13 @@ export interface FileRouteTypes {
     | '/impressum'
     | '/platform'
     | '/pricing'
+    | '/screens-player'
     | '/sitemap.xml'
     | '/website'
     | '/workflow-packs'
     | '/_authenticated/app'
     | '/_authenticated/landlord'
     | '/_authenticated/practice-portal'
-    | '/screens-player'
     | '/track/$token'
     | '/_authenticated/app/access-control'
     | '/_authenticated/app/aegis'
@@ -1431,10 +1431,10 @@ export interface RootRouteChildren {
   ImpressumRoute: typeof ImpressumRoute
   PlatformRoute: typeof PlatformRoute
   PricingRoute: typeof PricingRoute
+  ScreensPlayerRoute: typeof ScreensPlayerRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   WebsiteRoute: typeof WebsiteRoute
   WorkflowPacksRoute: typeof WorkflowPacksRoute
-  ScreensPlayerRoute: typeof ScreensPlayerRoute
   TrackTokenRoute: typeof TrackTokenRoute
   ApiControlPlaneTenantSnapshotRoute: typeof ApiControlPlaneTenantSnapshotRoute
   ApiFinanceCatalogueRoute: typeof ApiFinanceCatalogueRoute
@@ -1551,6 +1551,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PricingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/screens-player': {
+      id: '/screens-player'
+      path: '/screens-player'
+      fullPath: '/screens-player'
+      preLoaderRoute: typeof ScreensPlayerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
@@ -1592,13 +1599,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/practice-portal'
       preLoaderRoute: typeof AuthenticatedPracticePortalRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/screens-player': {
-      id: '/screens-player'
-      path: '/screens-player'
-      fullPath: '/screens-player'
-      preLoaderRoute: typeof ScreensPlayerRouteImport
-      parentRoute: typeof rootRouteImport
     }
     '/track/$token': {
       id: '/track/$token'
@@ -2436,10 +2436,10 @@ const rootRouteChildren: RootRouteChildren = {
   ImpressumRoute: ImpressumRoute,
   PlatformRoute: PlatformRoute,
   PricingRoute: PricingRoute,
+  ScreensPlayerRoute: ScreensPlayerRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   WebsiteRoute: WebsiteRoute,
   WorkflowPacksRoute: WorkflowPacksRoute,
-  ScreensPlayerRoute: ScreensPlayerRoute,
   TrackTokenRoute: TrackTokenRoute,
   ApiControlPlaneTenantSnapshotRoute: ApiControlPlaneTenantSnapshotRoute,
   ApiFinanceCatalogueRoute: ApiFinanceCatalogueRoute,
