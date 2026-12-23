@@ -72,6 +72,9 @@ export async function gateway(request, env = process.env, remote = fetch) {
       if (
         !user?.id ||
         !mapping.staff?.includes(user.id) ||
+        !JSON.parse(env.STUDIO_GRANTS || "{}")[user.id]?.includes(
+          institution,
+        ) ||
         !user.factors?.some(
           (f) => f.status === "verified" && f.factor_type === "totp",
         )

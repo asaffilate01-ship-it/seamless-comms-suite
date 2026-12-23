@@ -7,6 +7,7 @@ import { deck, handbook, assessment, player } from "./exports.js";
 import { schools, learner, validate } from "./web/course.js";
 
 const assets = {
+  "/presenter.js": "web/presenter.js",
   "/equipment.js": "web/equipment.js",
   "/device.js": "web/device.js",
   "/assistant.js": "web/assistant.js",

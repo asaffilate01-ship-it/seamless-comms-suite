@@ -1,3 +1,4 @@
+import { present } from "./presenter.js";
 import { assistant } from "./assistant.js";
 import { equipment } from "./equipment.js";
 import { schools, materials, fields, validate } from "./course.js";
@@ -415,3 +416,4 @@ $("print").onclick = () => {
   window.print();
   print.remove();
 };
+$("present").onclick = () => present(c.classes[i].content, j);

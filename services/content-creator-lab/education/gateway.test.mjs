@@ -10,6 +10,7 @@ const origin = "https://education.invalid",
   id = randomUUID(),
   course = randomUUID();
 const settings = {
+  STUDIO_GRANTS: JSON.stringify({ [author]: ["skillfinch"] }),
   OQ_EDUCATION_SPACES: JSON.stringify({
     skillfinch: {
       space,

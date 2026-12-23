@@ -95,6 +95,13 @@ const { chromium } = require("playwright"),
         await page.innerText("#work>details:last-of-type [role=status]"),
         /touch/,
       );
+      await page.click("#present");
+      await page.keyboard.press("ArrowRight");
+      assert.match(await page.innerText("#stage"), /2 \/ 6/);
+      await page.click("[data-pen]");
+      await page.locator("dialog canvas").tap();
+      await page.click("[data-quiz]");
+      await page.click("[data-close]");
       assert.equal(errors.length, 0);
       assert(
         await page.evaluate(() => document.body.scrollWidth <= innerWidth),

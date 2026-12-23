@@ -48,6 +48,13 @@ function Integrations(){
   (p.name+' '+p.product+' '+p.profile).toLowerCase().includes(term));
  const clearFilters=()=>{setSearch('');setSourceStatus('all');};
  return <AppShell title="Product connections" subtitle="Manage source-specific access, configuration and readiness across your SaaS portfolio.">
+  {canInspect && /^https:\/\/[a-z0-9.-]+$/i.test(import.meta.env.VITE_OMNIQORA_CONTENT_LAB || '') && (
+   <section className="mb-5 rounded-xl border bg-card p-4" aria-labelledby="lab-heading">
+    <h2 id="lab-heading" className="text-lg font-semibold">Content Creator Lab</h2>
+    <p className="my-2 text-sm text-muted-foreground">Prepare lessons and teaching materials. Project Compass verifies your identity and institution access separately.</p>
+    <a href={import.meta.env.VITE_OMNIQORA_CONTENT_LAB} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-medium underline">Open the teaching workspace</a>
+   </section>
+  )}
   {tenantId && canInspect && <WorkspaceSetup key={tenantId} tenantId={tenantId}/>}
   {tenantId && canInspect && connections.isSuccess && <ConnectUsage tenantId={tenantId}/>}
   <section className="mb-8 overflow-hidden rounded-2xl border bg-card shadow-sm" aria-labelledby="workspace-connections-heading">
