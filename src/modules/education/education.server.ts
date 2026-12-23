@@ -4,6 +4,7 @@ import { service } from "../../../services/content-creator-lab/education/service
 // Pinned public project endpoints and public SDK keys. Delivery credentials remain in the private database.
 const compass = {"url":"https://c--b95f20f4-4859-4f89-b132-d763e753230d-prod.lovable.cloud","key":"sb_publishable_ySgOA4AccDX5RuXJYNUeMQ_uHVWOVa6"};
 const targets = {
+  "aviation": {"url":"https://c--6d705d91-b145-4fd0-b68f-76f50e612d4c-prod.lovable.cloud","key":"sb_publishable_nVi9Udq6MONpTpnUWzO6MA_m-V9mMrU"},
   "skillfinch": {
     "url": "https://c--fa143d81-fc6c-46c5-aa54-353c9268116f-prod.lovable.cloud",
     "key": "sb_publishable_4h1E7rqE5n_4Ha8HfJUHvA_zjii0mRr"
@@ -47,7 +48,7 @@ export function educationRequest(request: Request) {
 let snapshot: Promise<{storage:number;receivers:number}> | undefined;
 let until = 0;
 async function readiness() {
-  const status = await Promise.all([...Object.keys(targets), "aviation"].map(async institution=>{
+  const status = await Promise.all(Object.keys(targets).map(async institution=>{
     const space = await rpc("omni_course_space_v1",{p_institution:institution});
     if(typeof space!=="string")return 0;
     const target=(targets as Record<string,{url:string;key:string}>)[institution];

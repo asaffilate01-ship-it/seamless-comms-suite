@@ -21,18 +21,20 @@ const owner=uuid(),reviewer=uuid(),tenant=uuid();
 await db.exec(`insert into tenants values('${tenant}','itech-education','active');insert into tenant_products values('${tenant}','omniqora','active');`);
 let classes=0;
 for(const institution of institutions){
+ const schema=institution==='aviation'?'oq_aviation_inbox':'oq_inbox';
+ const receiveName=institution==='aviation'?'oq_aviation_stage_v1':'oq_stage_v1';
  const draft=catalog[institution],space=uuid(),connector=uuid(),id=uuid(),token=randomBytes(32).toString('hex');
  classes+=draft.classes.length;
  await db.exec(`insert into course_studio.spaces values ('${space}','${tenant}','${institution}','omniqora',true);
  insert into course_studio.members values ('${space}','${owner}','author'),('${space}','${reviewer}','reviewer'),('${space}','${connector}','connector');
  insert into course_studio.delivery values('${space}','${connector}','${token}',true);`+
- file('receiver.sql.template').replaceAll('SCHOOL',institution)+
- `insert into oq_inbox.binding values('${institution}',encode(sha256(convert_to('${token}','UTF8')),'hex'),true);`);
+ file('receiver.sql.template').replaceAll('SCHOOL',institution).replaceAll('oq_stage_v1',receiveName).replaceAll('oq_inbox',schema)+
+ `insert into ${schema}.binding values('${institution}',encode(sha256(convert_to('${token}','UTF8')),'hex'),true);`);
  let actor=owner,drop=true,stageCount=0;
  const receive=async(event,secret)=>{
    await db.query("select set_config('request.headers',$1,false)",[JSON.stringify({'x-oq-delivery':secret})]);
    await db.exec('set role anon');
-   try{return await rpc('oq_stage_v1',{p_event:event})}finally{await db.exec('reset role')}
+   try{return await rpc(receiveName,{p_event:event})}finally{await db.exec('reset role')}
  };
  await assert.rejects(receive({institution,probe:true},'0'.repeat(64)));
  await assert.rejects(receive({institution:'other',probe:true},token));
@@ -61,9 +63,9 @@ for(const institution of institutions){
  assert.equal((await (await call('approve',one)).json()).delivery,'pending');
  await call('list');await call('list');
  assert.equal(stageCount,2);
- assert.equal((await db.query('select * from oq_inbox.drafts')).rows.length,1);
+ assert.equal((await db.query(`select * from ${schema}.drafts`)).rows.length,1);
  assert.equal((await db.query('select * from course_studio.receipts')).rows.length, institutions.indexOf(institution)+1);
- await db.exec('drop function public.oq_stage_v1(jsonb);drop schema oq_inbox cascade;');
+ await db.exec(`drop function public.${receiveName}(jsonb);drop schema ${schema} cascade;`);
 }
 await db.close();
 console.log('Passed eight isolated receiver cycles including lost ack and replay, classes:',classes);
