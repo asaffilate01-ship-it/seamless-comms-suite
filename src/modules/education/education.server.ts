@@ -34,7 +34,7 @@ const targets = {
   }
 };
 type RpcName = "omni_course_v1" | "omni_course_space_v1" | "omni_delivery_v1";
-async function rpc(name: RpcName, args: Record<string, unknown>) {
+async function rpc(name: RpcName, args: Record<string, unknown>): Promise<unknown> {
   if (!["omni_course_v1","omni_course_space_v1","omni_delivery_v1"].includes(name)) throw Error("RPC denied");
   const {data,error} = await supabaseAdmin.rpc(name as never,args as never);
   if (error) throw error;
@@ -54,7 +54,7 @@ async function readiness() {
     if(!target)return 1;
     const binding=await rpc("omni_delivery_v1",{p_space:space});
     if(!binding || typeof binding!=="object" || Array.isArray(binding) ||
-       binding.institution!==institution || typeof binding.token!=="string")return 1;
+       !("institution" in binding) || !("token" in binding) || binding.institution!==institution || typeof binding.token!=="string")return 1;
     try {
       const result=await fetch(target.url+"/rest/v1/rpc/"+(institution==="aviation"?"oq_aviation_stage_v1":"oq_stage_v1"),{
         method:"POST",redirect:"error",signal:AbortSignal.timeout(7000),
