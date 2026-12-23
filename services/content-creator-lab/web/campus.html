@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Content Creator Lab · Omniqora</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/auth.js"></script>
+    <script type="module" src="/campus.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong>Omniqora</strong>Content Creator Lab<button id="exit" hidden>
+        Sign out
+      </button>
+    </header>
+    <div role="status" id="status"></div>
+    <main>
+      <section id="login">
+        <small>STAFF ACCESS</small>
+        <h1>Content Creator Lab</h1>
+        <p>
+          Sign in with Project Compass and your authenticator to open the
+          courses assigned to you.
+        </p>
+        <form id="credentials">
+          <label
+            >Email<input
+              autocomplete="username"
+              name="email"
+              type="email"
+              autocomplete="username"
+              required /></label
+          ><label
+            >Password<input
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required /></label
+          ><button class="primary">Continue</button>
+        </form>
+        <form id="challenge" hidden>
+          <button type="button" id="enrol" hidden>
+            Set up Compass authenticator</button
+          ><img
+            id="qr"
+            hidden
+            width="190"
+            alt="Scan privately using your authenticator"
+          /><label
+            >Six-digit code<input
+              name="otp"
+              inputmode="numeric"
+              pattern="[0-9]{6}"
+              autocomplete="one-time-code"
+              required /></label
+          ><button class="primary">Verify</button>
+        </form>
+      </section>
+      <div id="work" hidden>
+        <small>TEACHING WORKSPACE</small>
+        <h1 id="brand">Courses</h1>
+        <label>Institution<select id="org"></select></label>
+        <p>
+          Save a private draft before leaving. AI suggestions run on your device
+          and require your review.
+        </p>
+        <div class="bar">
+          <button id="new">New course</button
+          ><button id="save">Save draft file</button
+          ><label
+            >Open draft<input id="load" type="file" accept=".json"
+          /></label>
+        </div>
+        <details>
+          <summary>Omniqora cloud library and review</summary>
+          <p id="cloudState" role="status"></p>
+          <div class="bar" id="cloudActions" hidden>
+            <button id="sync">Refresh library</button
+            ><button id="upload">Save revision</button
+            ><button id="approve">Approve reviewed revision</button>
+          </div>
+          <div id="revisions"></div>
+        </details>
+        <section>
+          <label>Course title<input id="title" /></label
+          ><label>Class<select id="lesson"></select></label>
+          <div class="bar">
+            <button id="class">Class PowerPoint</button
+            ><button id="present" class="primary">Present class</button
+            ><button id="add">Add class</button
+            ><button id="pptx" class="primary">Teacher PowerPoint</button>
+          </div>
+        </section>
+        <div id="editor"></div>
+        <section>
+          <h2>Teaching materials</h2>
+          <div class="bar">
+            <button id="guide">Teacher guide</button
+            ><button id="workbook">Workbook</button
+            ><button id="paper">Practice paper</button
+            ><button id="key">Marking guide</button
+            ><button id="html">Interactive course</button
+            ><button id="print">Print slides / PDF</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

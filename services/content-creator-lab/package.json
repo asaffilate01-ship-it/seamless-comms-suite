@@ -1,0 +1,24 @@
+{
+  "name": "omniqora-content-creator-lab",
+  "private": true,
+  "devDependencies": {
+    "playwright": "^1.57.0",
+    "@electric-sql/pglite": "0.3.14"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node hosted.js",
+    "test": "node --test hosted.test.js device.test.js education/gateway.test.mjs",
+    "test:storage": "node education/storage.test.mjs",
+    "test:browser": "node devices.cjs"
+  },
+  "dependencies": {
+    "jszip": "3.10.1",
+    "pptxgenjs": "4.0.1",
+    "docx": "9.6.1",
+    "@supabase/supabase-js": "2.120.0"
+  }
+}

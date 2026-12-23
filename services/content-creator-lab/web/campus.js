@@ -1,0 +1,419 @@
+import { present } from "./presenter.js";
+import { assistant } from "./assistant.js";
+import { equipment } from "./equipment.js";
+import { schools, materials, fields, validate } from "./course.js";
+const $ = (id) => document.getElementById(id),
+  say = (t) => ($("status").textContent = t);
+const { url, key } = await (await fetch("/config")).json();
+const client = window.supabase.createClient(url, key, {
+  auth: {
+    persistSession: false,
+    detectSessionInUrl: false,
+    autoRefreshToken: true,
+  },
+});
+equipment($("work"));
+let factor,
+  c,
+  i = 0,
+  j = 0,
+  dirty = false,
+  org;
+const safe = (fn) => async (e) => {
+  e?.preventDefault();
+  if (document.body.inert) return;
+  document.body.inert = true;
+  say("");
+  try {
+    await fn(e);
+  } catch (err) {
+    say(err.message || "Please try again.");
+  } finally {
+    document.body.inert = false;
+  }
+};
+const check = ({ data, error }) => {
+  if (error)
+    throw Error(
+      "Compass could not verify this request. Check your details and try again.",
+    );
+  return data;
+};
+async function api(path, data = {}, blob = false) {
+  const token = check(await client.auth.getSession()).session?.access_token;
+  const res = await fetch("/" + path, {
+    method: "POST",
+    headers: {
+      authorization: "Bearer " + token,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ org, ...data }),
+  });
+  if (!res.ok)
+    throw Error(
+      res.status === 409
+        ? "This revision has changed. Save a local copy and refresh before continuing."
+        : res.status === 403
+          ? "Access denied. Verify MFA and your institution grant."
+          : "Unable to open this request. Check course fields or sign in again.",
+    );
+  return blob ? res.blob() : res.json();
+}
+$("credentials").onsubmit = safe(async (e) => {
+  const form = e.target;
+  const login = Object.fromEntries(new FormData(form));
+  form.password.value = "";
+  await client.auth.signInWithPassword(login).then(check);
+  const factors = check(await client.auth.mfa.listFactors()).totp;
+  factor = factors[0]?.id;
+  $("credentials").hidden = true;
+  $("challenge").hidden = false;
+  $("exit").hidden = false;
+  $("enrol").hidden = !!factor;
+  if (!factor)
+    say(
+      "Enrol an authenticator for your Compass account on a private screen. Never share the QR code.",
+    );
+});
+$("enrol").onclick = safe(async () => {
+  const result = check(
+    await client.auth.mfa.enroll({
+      factorType: "totp",
+      friendlyName: "Course Studio " + Date.now(),
+    }),
+  );
+  factor = result.id;
+  $("qr").src = result.totp.qr_code;
+  $("qr").hidden = false;
+  $("enrol").hidden = true;
+});
+$("challenge").onsubmit = safe(async (e) => {
+  if (!factor) throw Error("Set up your authenticator first.");
+  const code = e.target.otp.value;
+  e.target.reset();
+  check(await client.auth.mfa.challengeAndVerify({ factorId: factor, code }));
+  $("qr").removeAttribute("src");
+  $("qr").hidden = true;
+  const orgs = await api("access");
+  if (!orgs.length) throw Error("No institution assigned.");
+  for (const k of orgs) $("org").add(new Option(schools[k], k));
+  const wanted = new URLSearchParams(location.search).get("org");
+  if (orgs.includes(wanted)) $("org").value = wanted;
+  await open();
+  $("login").hidden = true;
+  $("work").hidden = false;
+});
+const discard = () => !dirty || confirm("Discard unsaved changes?");
+$("exit").onclick = safe(async () => {
+  if (discard()) {
+    dirty = false;
+    try {
+      await client.auth.signOut({ scope: "local" });
+    } finally {
+      location.reload();
+    }
+  }
+});
+onbeforeunload = (e) => {
+  if (dirty) {
+    e.preventDefault();
+    e.returnValue = true;
+  }
+};
+let current = null;
+function localDraft() {
+  current = null;
+  $("cloudState").textContent =
+    "File mode. Cloud storage and LMS transfer are not enabled for this institution.";
+  $("cloudActions").hidden = true;
+  $("revisions").replaceChildren();
+}
+async function cloud(action, data = {}) {
+  return api("api/education/v1", { institution: org, action, data });
+}
+async function library() {
+  const rows = await cloud("list");
+  $("revisions").replaceChildren();
+  for (const row of rows) {
+    const b = document.createElement("button");
+    b.textContent = row.title + " · Revision " + row.revision;
+    b.onclick = safe(async () => {
+      if (!discard()) return;
+      const loaded = await cloud("read", {
+        id: row.id,
+        revision: row.revision,
+      });
+      if (loaded.revision !== row.revision)
+        throw Error("Refresh the library for the current version.");
+      const draft = validate(loaded.draft, true);
+      if (
+        draft.school !== schools[org] ||
+        draft.code !== org + "-01" ||
+        draft.count !== 6 ||
+        draft.frequency !== 1 ||
+        draft.classes.some((x, n) => x.ids.length !== 1 || x.ids[0] !== n)
+      )
+        throw Error("Wrong course or class format.");
+      c = draft;
+      current = { id: row.id, revision: row.revision };
+      dirty = false;
+      i = j = 0;
+      render();
+      $("cloudState").textContent = "Opened revision " + current.revision;
+    });
+    $("revisions").append(b);
+  }
+}
+$("sync").onclick = safe(library);
+$("upload").onclick = safe(async () => {
+  const draft = validate(c, true);
+  const revision = await cloud("save", {
+    ...(current || { id: crypto.randomUUID(), revision: 0 }),
+    draft,
+  });
+  current = revision;
+  dirty = false;
+  $("cloudState").textContent = "Saved revision " + revision.revision;
+  await library();
+});
+$("approve").onclick = safe(async () => {
+  if (!current || dirty)
+    throw Error("Open an unchanged cloud revision for independent review.");
+  if (
+    !confirm(
+      "Confirm content, rights and answer separation for all classes? This makes this revision available to the assigned LMS for local review.",
+    )
+  )
+    return;
+  await cloud("approve", current);
+  $("cloudState").textContent =
+    "Review recorded. The receiving LMS must confirm its own import.";
+});
+async function open() {
+  const next = $("org").value;
+  try {
+    const data = await api("template", { org: next });
+    org = next;
+    localDraft();
+    $("brand").textContent = schools[org];
+    c = data;
+    dirty = false;
+    i = j = 0;
+    render();
+    try {
+      if ((await api("availability")).configured) {
+        await library();
+        $("cloudActions").hidden = false;
+        $("cloudState").textContent =
+          "Connected to Omniqora. Save complete classes as a new revision.";
+      }
+    } catch {
+      localDraft();
+      $("cloudState").textContent =
+        "Cloud unavailable. Keep a local draft and retry later.";
+    }
+  } finally {
+    $("org").value = org || next;
+  }
+}
+$("org").onchange = safe(() => {
+  if (discard()) return open();
+  $("org").value = org;
+});
+function edit(parent, obj, k, label) {
+  const t = document.createElement("textarea"),
+    l = document.createElement("label");
+  l.textContent = label || k;
+  t.value = obj[k];
+  t.dir = "auto";
+  t.oninput = () => {
+    dirty = true;
+    obj[k] = t.value;
+  };
+  l.append(t);
+  parent.append(l);
+}
+function render() {
+  $("title").value = c.title;
+  $("lesson").replaceChildren(
+    ...c.classes.map((r, n) => new Option(n + 1 + " · " + r.content.title, n)),
+  );
+  $("lesson").value = i;
+  const el = $("editor"),
+    l = c.classes[i].content,
+    s = l.slides[j];
+  el.replaceChildren();
+  const card = document.createElement("section"),
+    p = document.createElement("article"),
+    bar = document.createElement("div");
+  bar.className = "bar";
+  p.className = "preview";
+  for (let n = 0; n < l.slides.length; n++) {
+    const b = document.createElement("button");
+    b.textContent = n + 1;
+    b.setAttribute("aria-pressed", String(j === n));
+    b.onclick = () => {
+      j = n;
+      render();
+    };
+    bar.append(b);
+  }
+  function show() {
+    p.replaceChildren();
+    for (const [tag, value] of [
+      ["h2", s.title],
+      ["p", s.body],
+      ["strong", s.support],
+    ]) {
+      const item = document.createElement(tag);
+      item.textContent = value;
+      p.append(item);
+    }
+  }
+  show();
+  card.append(bar, p);
+  for (const k of fields)
+    edit(card, s, k, k === "notes" ? "Private speaker notes" : k);
+  card.oninput = show;
+  const more = document.createElement("details"),
+    summary = document.createElement("summary");
+  summary.textContent = "Class outcome, resources and assessment";
+  more.append(summary);
+  edit(more, c.outcomes, i, "Learning outcome");
+  for (const k of ["title", ...materials]) edit(more, l, k);
+  el.append(card, more);
+  assistant(el, {
+    org,
+    course: c,
+    row: c.classes[i],
+    slide: j,
+    index: i,
+    commit() {
+      dirty = true;
+      render();
+      say("Draft updated. Review and save your changes.");
+    },
+  });
+}
+$("lesson").onchange = () => {
+  i = Number($("lesson").value);
+  j = 0;
+  render();
+};
+$("title").oninput = (e) => {
+  c.title = e.target.value;
+  dirty = true;
+};
+function add() {
+  if (c.classes.length >= 120) return say("Maximum 120 classes.");
+  i = c.classes.length;
+  j = 0;
+  c.weeks = i + 1;
+  c.outcomes.push("");
+  c.classes.push({
+    ids: [i],
+    focus: "",
+    content: {
+      ...Object.fromEntries(materials.map((k) => [k, ""])),
+      title: "Class " + (i + 1),
+      slides: Array.from({ length: c.count }, () => ({
+        title: "",
+        body: "",
+        notes: "",
+        support: "",
+      })),
+    },
+  });
+  dirty = true;
+  render();
+}
+$("new").onclick = () => {
+  if (discard()) {
+    current = null;
+    c.title = "Untitled";
+    c.classes = [];
+    c.outcomes = [];
+    c.source = "Staff draft";
+    add();
+  }
+};
+$("add").onclick = add;
+function download(b, suffix) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(b);
+  a.download = org + "-" + suffix;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+$("save").onclick = () => {
+  download(new Blob([JSON.stringify(c)]), "staff-draft.json");
+  dirty = false;
+  say("Keep this file private. It contains staff answers.");
+};
+$("load").onchange = safe(async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file || !discard()) return;
+  if (file.size > 12000000) throw Error("File too large");
+  const d = JSON.parse(await file.text());
+  if (
+    d.school !== schools[org] ||
+    d.code !== c.code ||
+    !Array.isArray(d.classes) ||
+    !d.classes.length ||
+    d.classes.length > 120 ||
+    d.frequency !== 1 ||
+    d.count !== 6 ||
+    d.classes.length !== d.outcomes?.length ||
+    !d.classes.every(
+      (x, n) =>
+        x.ids?.length === 1 &&
+        x.ids[0] === n &&
+        x.content?.slides?.length === 6 &&
+        x.content.slides.every((s) =>
+          fields.every((k) => typeof s[k] === "string"),
+        ),
+    )
+  )
+    throw Error("Choose a staff file from this institution.");
+  current = null;
+  c = d;
+  dirty = false;
+  i = j = 0;
+  render();
+});
+for (const format of [
+  "pptx",
+  "class",
+  "guide",
+  "workbook",
+  "paper",
+  "key",
+  "html",
+])
+  $(format).onclick = safe(async () => {
+    const course = validate(c, true);
+    download(
+      await api("file", { course, i, format }, true),
+      format === "class"
+        ? "learner-" + (i + 1) + ".pptx"
+        : format === "pptx"
+          ? "class-" + (i + 1) + ".pptx"
+          : format === "html"
+            ? "course.html"
+            : format + ".docx",
+    );
+  });
+$("print").onclick = () => {
+  const print = document.createElement("div");
+  print.className = "print";
+  for (const slide of c.classes[i].content.slides) {
+    const div = document.createElement("div");
+    div.textContent = [slide.title, slide.body, slide.support].join("\n\n");
+    print.append(div);
+  }
+  document.body.append(print);
+  window.print();
+  print.remove();
+};
+$("present").onclick = () => present(c.classes[i].content, j);

@@ -1,0 +1,171 @@
+import { gateway } from "./education/gateway.mjs";
+import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import { catalog } from "./catalog.js";
+import { deck, handbook, assessment, player } from "./exports.js";
+import { schools, learner, validate } from "./web/course.js";
+
+const assets = {
+  "/presenter.js": "web/presenter.js",
+  "/equipment.js": "web/equipment.js",
+  "/device.js": "web/device.js",
+  "/assistant.js": "web/assistant.js",
+  "/style.css": "web/style.css",
+  "/campus.js": "web/campus.js",
+  "/course.js": "web/course.js",
+  "/auth.js": "node_modules/@supabase/supabase-js/dist/umd/supabase.js",
+  "/": "web/campus.html",
+};
+export function hosted(env, remote = fetch) {
+  const url = new URL(env.COMPASS_URL).origin,
+    key = env.COMPASS_PUBLIC_KEY;
+  if (!url.startsWith("https://") || !key?.startsWith("sb_publishable_"))
+    throw Error("Missing Compass public settings");
+  const grants = JSON.parse(env.STUDIO_GRANTS || "{}");
+  return createServer(async (req, res) => {
+    res.setHeader("Cache-Control", "no-store, private");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader(
+      "Content-Security-Policy",
+      "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' data:; connect-src 'self' " +
+        url,
+    );
+    function send(value, status = 200, type = "application/json") {
+      res.writeHead(status, { "Content-Type": type });
+      res.end(type === "application/json" ? JSON.stringify(value) : value);
+    }
+    try {
+      const path = new URL(req.url, "http://localhost").pathname;
+      if (req.method === "GET") {
+        if (path === "/health")
+          return send({
+            ok: true,
+            mode: env.OQ_EDUCATION_SPACES ? "configured" : "file",
+            courses: Object.keys(catalog).length,
+          });
+        if (path === "/config") return send({ url, key });
+        if (Object.hasOwn(assets, path))
+          return send(
+            readFileSync(new URL(assets[path], import.meta.url)),
+            200,
+            path === "/"
+              ? "text/html; charset=utf-8"
+              : path.endsWith("css")
+                ? "text/css"
+                : "text/javascript",
+          );
+        return send({}, 404);
+      }
+      if (
+        req.method !== "POST" ||
+        req.headers["content-type"] !== "application/json"
+      )
+        return send({}, 405);
+      if (path === "/api/education/v1") {
+        if (!env.OQ_EDUCATION_SPACES)
+          return send({ error: "Cloud connection unavailable" }, 503);
+        const parts = [];
+        let bytes = 0;
+        for await (const chunk of req) {
+          bytes += chunk.length;
+          if (bytes > 6000000) return send({}, 413);
+          parts.push(chunk);
+        }
+        const result = await gateway(
+          new Request("https://lab.internal/api/education/v1", {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              authorization: req.headers.authorization || "",
+            },
+            body: Buffer.concat(parts),
+          }),
+          env,
+          remote,
+        );
+        return send(await result.json(), result.status);
+      }
+      const authorization = req.headers.authorization;
+      if (!authorization?.startsWith("Bearer ")) return send({}, 401);
+      const headers = { authorization, apikey: key };
+      const call = async (p) => {
+        const resp = await remote(url + p, {
+          headers,
+          redirect: "error",
+          signal: AbortSignal.timeout(8000),
+        });
+        return resp.ok ? resp.json() : null;
+      };
+      const user = await call("/auth/v1/user");
+      if (!user?.id || !Object.hasOwn(grants, user.id)) return send({}, 403);
+      // Only inspect claims after Compass has authenticated the exact token.
+      const claims = JSON.parse(
+        Buffer.from(authorization.split(".")[1], "base64url").toString(),
+      );
+      if (
+        claims.sub !== user.id ||
+        claims.aal !== "aal2" ||
+        !(claims.exp > Date.now() / 1000) ||
+        !user.factors?.some(
+          (x) => x.status === "verified" && x.factor_type === "totp",
+        )
+      )
+        return send({}, 403);
+      const roles = await call(
+        "/rest/v1/user_roles?select=role&user_id=eq." +
+          encodeURIComponent(user.id) +
+          "&role=eq.admin",
+      );
+      if (!Array.isArray(roles) || !roles.some((x) => x.role === "admin"))
+        return send({}, 403);
+      const orgs = grants[user.id].filter((k) => Object.hasOwn(catalog, k));
+      if (path === "/access") return send(orgs);
+      let bytes = 0;
+      const parts = [];
+      for await (const chunk of req) {
+        bytes += chunk.length;
+        if (bytes > 12000000) return send({}, 413);
+        parts.push(chunk);
+      }
+      const { org, i, course, format } = JSON.parse(Buffer.concat(parts));
+      if (!orgs.includes(org)) return send({}, 403);
+      if (path === "/availability") {
+        const config = JSON.parse(env.OQ_EDUCATION_SPACES || "{}")[org];
+        return send({
+          configured: !!(
+            config?.enabled &&
+            config.staff?.includes(user.id) &&
+            env.SUPABASE_SERVICE_ROLE_KEY &&
+            Date.parse(config.expires) > Date.now()
+          ),
+        });
+      }
+      if (path === "/template") return send(catalog[org]);
+      if (path !== "/file") return send({}, 404);
+      const c = validate(course, true);
+      if (c.school !== schools[org] || c.code !== catalog[org].code)
+        return send({}, 403);
+      let out;
+      if (
+        (format === "pptx" || format === "class") &&
+        Number.isInteger(i) &&
+        c.classes[i]
+      )
+        out = await deck(org, c, i, format === "pptx", "draft");
+      else if (format === "guide" || format === "workbook")
+        out = await handbook(org, c, format === "guide", "draft");
+      else if (format === "paper" || format === "key")
+        out = await assessment(c, format === "key");
+      else if (format === "html")
+        out = player(learner(c), schools[org] + " · Draft");
+      else return send({}, 422);
+      return send(out, 200, "application/octet-stream");
+    } catch {
+      send({ error: "Check session and course fields." }, 400);
+    }
+  });
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  hosted(process.env).listen(Number(process.env.PORT || 3400), "0.0.0.0");
