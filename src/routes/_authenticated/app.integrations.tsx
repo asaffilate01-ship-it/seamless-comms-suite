@@ -35,6 +35,7 @@ function Integrations(){
  const request=useServerFn(getBridgeStatus);
  // Presentation gate only. The server independently verifies tenant membership and role.
  const canInspect=!loading&&!error&&!!tenantId&&(role==='owner'||role==='admin');
+ const labUrl=(import.meta.env.VITE_OMNIQORA_CONTENT_LAB ?? 'https://omniqora-content-creator-lab.onrender.com').replace(/\/$/,'');
  const connections=useQuery({
   queryKey:['bridges',tenantId,role],enabled:canInspect,
   queryFn:()=>request({data:{tenantId:tenantId!}}),retry:false,
@@ -48,11 +49,11 @@ function Integrations(){
   (p.name+' '+p.product+' '+p.profile).toLowerCase().includes(term));
  const clearFilters=()=>{setSearch('');setSourceStatus('all');};
  return <AppShell title="Product connections" subtitle="Manage source-specific access, configuration and readiness across your SaaS portfolio.">
-  {canInspect && /^https:\/\/[a-z0-9.-]+$/i.test(import.meta.env.VITE_OMNIQORA_CONTENT_LAB || '') && (
+  {canInspect && /^https:\/\/[a-z0-9.-]+$/i.test(labUrl) && (
    <section className="mb-5 rounded-xl border bg-card p-4" aria-labelledby="lab-heading">
     <h2 id="lab-heading" className="text-lg font-semibold">Content Creator Lab</h2>
     <p className="my-2 text-sm text-muted-foreground">Prepare lessons and teaching materials. Project Compass verifies your identity and institution access separately.</p>
-    <a href={import.meta.env.VITE_OMNIQORA_CONTENT_LAB} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-medium underline">Open the teaching workspace</a>
+    <a href={labUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-medium underline">Open Content Creator Lab ↗</a>
    </section>
   )}
   {tenantId && canInspect && <WorkspaceSetup key={tenantId} tenantId={tenantId}/>}
