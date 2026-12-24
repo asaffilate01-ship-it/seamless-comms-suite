@@ -79,6 +79,7 @@ export function assistant(root, { org, course, row, slide, index, commit }) {
         title: course.title,
         topic: topic.value.trim(),
         level: course.level,
+        count: course.count,
       };
       if (task === "slide")
         Object.assign(context, { current: l.slides[slide], number: slide + 1 });

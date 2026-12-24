@@ -1,3 +1,4 @@
+import {operationPanel} from "./operations.js";
 import { inspect } from "./inspect.js";
 import { practice } from "./practice.js";
 import { sessionPanel } from "./session.js";
@@ -38,6 +39,7 @@ const safe = (fn) => async (e) => {
   }
 };
 const resetPractice = practice(api, safe, download);
+const resetOperations=operationPanel(api,safe);
 const check = ({ data, error }) => {
   if (error)
     throw Error(
@@ -211,7 +213,9 @@ async function open() {
   try {
     const data = await api("template", { org: next });
     org = next;
+    $("ilmvero").hidden = org !== "ilmvero";
     resetPractice();
+    resetOperations();
     $("inspection").textContent = "";
     localDraft();
     $("brand").textContent = schools[org];
@@ -592,12 +596,14 @@ for (const format of [
   "html",
   "scorm12",
   "scorm2004",
+  "scorm2004Series",
+  "ilmvero",
 ])
   $(format).onclick = safe(async () => {
     const course = validate(c, true);
     download(
       await api("file", { course, i, format }, true),
-      format === "class"
+      format === "ilmvero" ? "Ilmvero-Review.json" : format === "class"
         ? "learner-" + (i + 1) + ".pptx"
         : format === "pptx"
           ? "class-" + (i + 1) + ".pptx"

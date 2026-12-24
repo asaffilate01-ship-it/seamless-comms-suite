@@ -72,3 +72,48 @@ ${options.map((v, i) => `<qti-simple-choice identifier="C${i}">${escapeXML(v)}</
   );
   return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
 }
+
+// Split a validated edition into independent SCOs. Each SCO carries only its own outcomes.
+export async function sequencePackage(draft) {
+  const c = validate(draft, true);
+  const zip = new JSZip(),
+    items = [],
+    resources = [],
+    hash = createHash("sha256");
+  for (const [n, row] of c.classes.entries()) {
+    const ids = [...new Set(row.ids)];
+    const part = {
+      ...c,
+      classes: [{ ...row, ids: ids.map((_, k) => k) }],
+      outcomes: ids.map((i) => c.outcomes[i]),
+      weeks: 1,
+      frequency: 1,
+    };
+    const page = handout(part, track, true);
+    const key = "S" + (n + 1),
+      file = key + ".html";
+    hash.update(page);
+    zip.file(file, page);
+    items.push(
+      `<item identifier="I${key}" identifierref="R${key}"><title>${n + 1}. ${escapeXML(row.content.title)}</title><imsss:sequencing><imsss:deliveryControls tracked="true" completionSetByContent="true"/></imsss:sequencing></item>`,
+    );
+    resources.push(
+      `<resource identifier="R${key}" type="webcontent" adlcp:scormType="sco" href="${file}"><file href="${file}"/></resource>`,
+    );
+  }
+  const title = escapeXML(
+    c.school + " · " + c.title + " · " + c.version + " · Draft",
+  );
+  zip.file(
+    "imsmanifest.xml",
+    `<?xml version="1.0" encoding="UTF-8"?>
+ <manifest identifier="OQSEQ${hash.update(title).digest("hex").slice(0, 24)}" version="1.0" xmlns="http://www.imsglobal.org/xsd/imscp_v1p1" xmlns:adlcp="http://www.adlnet.org/xsd/adlcp_v1p3" xmlns:imsss="http://www.imsglobal.org/xsd/imsss">
+ <metadata><schema>ADL SCORM</schema><schemaversion>2004 4th Edition</schemaversion></metadata>
+ <organizations default="ORG"><organization identifier="ORG" structure="hierarchical"><title>${title}</title>
+ ${items.join("\n")}
+ <imsss:sequencing><imsss:controlMode choice="false" flow="true" forwardOnly="false"/></imsss:sequencing>
+ </organization></organizations>
+ <resources>${resources.join("\n")}</resources></manifest>`,
+  );
+  return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
+}

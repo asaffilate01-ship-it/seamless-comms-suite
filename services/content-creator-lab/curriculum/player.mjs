@@ -1,3 +1,4 @@
+import { filmControls } from "../web/film.js";
 import { interact } from "../web/interactions.js";
 import { learner, validate } from "../web/course.js";
 import { cases } from "./pilots.mjs";
@@ -37,7 +38,7 @@ export function handout(draft, runtime=null, modern=false) {
 <section id="stage" dir="auto" aria-live="polite"><small id="counter"></small><h2 id="heading"></h2><div id="body"></div><p><small id="hint"></small></p></section>
 <progress id="progress" max="6" aria-label="Slides"></progress>
 <nav><button id="back">${de ? "Zurück" : "Previous"}</button><button id="print">${de ? "Drucken" : "Print handout"}</button><button class="primary" id="next">${de ? "Weiter" : "Next slide"}</button></nav>
-<details><summary>${de ? "Lokale Aufzeichnung" : "Watch a local class recording"}</summary><p>${de ? "Eine freigegebene lokale Datei wählen. Kein Upload." : "Choose an authorised video on this device. Nothing is uploaded. Select the matching class above."}</p><input type=file id=video accept="video/*" aria-label="Video"><video id=film controls hidden></video></details>
+<details><summary>${de ? "Lokale Aufzeichnung" : "Watch a local class recording"}</summary><p>${de ? "Eine freigegebene lokale Datei wählen. Kein Upload." : "Choose an authorised video on this device. Nothing is uploaded. Select the matching class above."}</p><input type=file id=video accept="video/*" aria-label="Video"><video id=film controls hidden playsinline></video><label>${de?"Untertitel (.vtt)":"Captions (.vtt)"}<input type=file id=captions accept=".vtt"></label><label>${de?"Übungspause in Sekunden":"Pause for the question at second"}<input type=number min=1 step=1 id=cue></label><output id=cueMessage aria-live=polite></output><button id=questionLink hidden>${de?"Zur Frage":"Try the question"}</button></details>
 <section dir="auto"><small>01 &nbsp; / &nbsp; ${de ? "HANDOUT" : "DIGITAL HANDOUT"}</small><h2 id="topic"></h2><p id="explanation"></p><p id="example"></p><h3>${de ? "Zusammenarbeit" : "In class or live online"}</h3><p id="activity"></p><h3>${de ? "Selbststudium" : "Independent and catch-up work"}</h3><p id="lab"></p><p id="reading"></p></section>
 <section dir="auto"><small>02 &nbsp; / &nbsp; ${de ? "ÜBUNG OHNE NOTE" : "UNGRADED PRACTICE"}</small><h2 id="prompt"></h2><div id="choices"></div><output id="feedback" aria-live="polite"></output></section>
 <section dir="auto"><small>03 &nbsp; / &nbsp; ${de ? "AUFGABE" : "COURSEWORK"}</small><h2>${de ? "Lösungsweg" : "Show your working"}</h2><p id="task"></p>
@@ -64,7 +65,7 @@ function show(){
  const l=data.classes[i],p=l.practice
  put('goal',data.outcomes[l.ids[0]])
  for(const k of ['activity','explanation','lab','reading'])put(k,l[k])
- put('topic',l.title);put('example',l.workedExample);put('task',l.homework);put('prompt',p?.prompt||l.quiz)
+ put('topic',l.title);put('example',l.workedExample);put('task',l.homework);put('prompt',p?l.lab+' '+p.prompt:l.quiz)
  $('choices').replaceChildren();put('feedback','')
  function choose(k){
  answers[i]=k
@@ -76,10 +77,10 @@ function show(){
  $('work').value=notes[i];slide()
 }
 $('work').oninput=()=>notes[i]=$('work').value
-$('classes').onchange=()=>{i=$('classes').selectedIndex;j=0;$('film').pause();$('film').hidden=true;$('video').value='';if(url)URL.revokeObjectURL(url);show()}
+$('classes').onchange=()=>{i=$('classes').selectedIndex;j=0;show()}
 $('next').onclick=()=>{j++;slide()};$('back').onclick=()=>{j--;slide()}
 $('print').onclick=()=>window.print()
-$('video').onchange=()=>{let f=$('video').files[0];if(!f||!f.type.startsWith('video/'))return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);$('film').src=url;$('film').hidden=false}
+;(${filmControls.toString()})();
 $('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data.title+' · '+data.version+'\\n'+notes.map((v,n)=>data.classes[n].title+'\\n'+data.classes[n].homework+'\\n'+v).join('\\n\\n')],{type:'text/plain'}));a.download='workshop.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 show();
 ${runtime?'('+runtime.toString()+')('+modern+');':''}

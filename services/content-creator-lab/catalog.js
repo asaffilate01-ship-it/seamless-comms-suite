@@ -141,3 +141,4 @@ for (const block of readFileSync(
   catalog[org] = validate(c, true);
 }
 catalog.lessonahead = pack("debrief", "lessonahead");
+catalog.ilmvero = pack("algebra", "ilmvero");

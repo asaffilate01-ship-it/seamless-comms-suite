@@ -1,3 +1,6 @@
+import { teacherFile } from "./delivery/teacher.mjs";
+import { simulator } from "./delivery/simulator.mjs";
+import { sequencePackage } from "./portability/pack.mjs";
 import { rehearsal, bankFor } from "./portability/practice.mjs";
 import { packCourse, questionArchive } from "./portability/pack.mjs";
 import { annual } from "./curriculum/year.mjs";
@@ -12,6 +15,7 @@ import { deck, handbook, assessment, player } from "./exports.js";
 import { schools, learner, validate } from "./web/course.js";
 
 const assets = {
+  "/operations.js": "web/operations.js",
   "/inspect.js": "web/inspect.js",
   "/practice.js": "web/practice.js",
   "/session.js": "web/session.js",
@@ -35,6 +39,7 @@ export function hosted(env, remote = fetch) {
     env.RENDER_SERVICE_ID === "srv-dcm5fbpksfps73cqgvvg" &&
     !env.OQ_EDUCATION_SPACES;
   const practice = rehearsal();
+  const simulate = simulator();
   const grants = JSON.parse(env.STUDIO_GRANTS || "{}");
   return createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store, private");
@@ -149,6 +154,7 @@ export function hosted(env, remote = fetch) {
       const body = JSON.parse(Buffer.concat(parts));
       const { org, i, course, format } = body;
       if (!orgs.includes(org)) return send({}, 403);
+      if (path === "/operations") return send(simulate(org, user.id, body));
       if (path === "/question-bank")
         return send(
           await questionArchive(bankFor(org)),
@@ -222,12 +228,14 @@ export function hosted(env, remote = fetch) {
         out = await handbook(org, c, format === "guide", "draft");
       else if (format === "paper" || format === "key")
         out = await assessment(c, format === "key");
+      else if (format === "ilmvero") out = teacherFile(c, org);
+      else if (format === "scorm2004Series") out = await sequencePackage(c);
       else if (format === "scorm12" || format === "scorm2004")
         out = await packCourse(c, format);
       else if (format === "html")
         out =
           !c.classes.some((x) => x.content.slides.some((s) => s.kind)) &&
-          org !== "lessonahead" &&
+          org !== "lessonahead" && org !== "ilmvero" &&
           c.title === catalog[org].title &&
           c.version === catalog[org].version
             ? player(learner(c), schools[org] + " · Draft")

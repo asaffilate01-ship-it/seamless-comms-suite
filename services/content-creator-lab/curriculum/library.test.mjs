@@ -13,7 +13,7 @@ test("portable private schema, no auto-release or duplicate teaching module", as
   const db = new DatabaseSync(":memory:");
   snapshot(db);
   const count = (q) => db.prepare(q).get().n;
-  assert.equal(count("select count(*) n from lesson"), 192);
+  assert.equal(count("select count(*) n from lesson"), 234);
   assert.equal(
     count("select count(*) n from programme_module where module_id='ledgers'"),
     2,
@@ -111,6 +111,10 @@ test("local tools restrict discovery and deny marks, cross-institution data and 
     /factorising/,
   );
   assert.ok(call("review_queue", { id: "algebra", org: "unipathway" }).error);
+  for (const metric of ["teaching_load","material_coverage"]) {
+    assert.equal(call(metric, {id:"accounts"}).result.content[0].text, "[]");
+    assert.ok(JSON.parse(call(metric, {id:"algebra"}).result.content[0].text).length);
+  }
   assert.ok(call("publish").error);
   assert.ok(call("constructor").error);
   assert.throws(() => tools(db, "unrecognised"));

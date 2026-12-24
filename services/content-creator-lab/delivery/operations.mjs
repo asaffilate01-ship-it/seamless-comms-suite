@@ -1,0 +1,331 @@
+import { createHash } from "node:crypto";
+import { advance } from "../curriculum/assessment.mjs";
+import { schools, validate } from "../web/course.js";
+import { scope, requireValue as check } from "../portability/records.mjs";
+const roles = [
+  "author",
+  "reviewer",
+  "registrar",
+  "finance",
+  "tutor",
+  "learner",
+  "assessor",
+  "moderator",
+  "appealReviewer",
+  "director",
+];
+const modes = ["classroom", "live", "self-study", "recorded"];
+const routes = ["private", "employer", "adult", "apprenticeship", "public"];
+const ref = (v) => typeof v === "string" && /^[a-zA-Z0-9_-]{1,80}$/.test(v);
+const note = (v) =>
+  typeof v === "string" && v.trim().length >= 4 && v.length <= 1200;
+const money = (v) => Number.isSafeInteger(v) && v >= 0 && v < 1000000000;
+const hash = (v) =>
+  createHash("sha256").update(JSON.stringify(v)).digest("hex");
+export function operations(db, staff, now = () => Date.now()) {
+  check(
+    roles.every((r) => ref(staff[r])) &&
+      new Set(roles.map((r) => staff[r])).size === roles.length,
+  );
+  db.exec(`create table if not exists edu_run(org text,tenant text,run text,revision integer,state text,primary key(org,tenant,run));
+ create table if not exists edu_decision(org text,tenant text,run text,request text,revision integer,fingerprint text,actor text,action text,reason text,at text,primary key(org,tenant,run,request),unique(org,tenant,run,revision));
+ create table if not exists edu_session(org text,tenant text,run text,lesson integer,teacher text,room text,start integer,finish integer,mode text,primary key(org,tenant,run,lesson));`);
+  function auth(actor, key) {
+    check(
+      roles.includes(actor.role) && actor.id === staff[actor.role] && ref(key),
+    );
+    return [...scope(actor, actor.role), key];
+  }
+  function read(ids) {
+    const row = db
+      .prepare("select state from edu_run where org=? and tenant=? and run=?")
+      .get(...ids);
+    return row && JSON.parse(row.state);
+  }
+  function view(actor, key) {
+    const ids = auth(actor, key),
+      s = read(ids);
+    if (!s) return null;
+    const role = actor.role;
+    const result = {
+      title: s.title,
+      version: s.version,
+      phase: s.phase,
+      revision: s.revision,
+      mode: s.mode,
+      lessons: s.lessons,
+      completed: s.attended.length,
+      stage: s.review?.phase,
+      notifications: s.messages.filter((m) => m.to === role || m.from === role),
+    };
+    if (["registrar", "finance", "director"].includes(role))
+      Object.assign(result, {
+        route: s.route,
+        budget: s.budget,
+        net: s.net,
+        difference: s.budget === undefined ? null : s.budget - s.net,
+        currency: s.currency,
+      });
+    if (["author", "reviewer", "director"].includes(role))
+      result.mapping = s.mapping;
+    if (["tutor", "learner", "registrar", "director"].includes(role))
+      result.sessions = db
+        .prepare(
+          "select lesson,mode,start,finish,room from edu_session where org=? and tenant=? and run=? order by lesson",
+        )
+        .all(...ids);
+    if (
+      ["moderator", "appealReviewer", "assessor", "director"].includes(role)
+    ) {
+      result.work = s.work;
+      result.marks = s.review?.marks;
+      result.rubric = s.review?.rubric;
+    }
+    if (["reviewer", "moderator", "director", "appealReviewer"].includes(role))
+      result.log = db
+        .prepare(
+          "select revision,action,at from edu_decision where org=? and tenant=? and run=? order by revision",
+        )
+        .all(...ids);
+    if (role === "learner" && s.review?.phase === "reviewed") {
+      result.marks = s.review.marks;
+      result.feedback = s.review.history
+        .filter((x) => x.action === "mark")
+        .at(-1)?.reason;
+    }
+    if (
+      ["learner", "director", "registrar"].includes(role) &&
+      s.phase === "closed"
+    )
+      result.transcript = s.transcript;
+    return result;
+  }
+  function apply(actor, key, request, rev, action, p = {}) {
+    const ids = auth(actor, key),
+      [org, tenant] = ids;
+    check(ref(request) && note(p.reason) && Number.isSafeInteger(rev));
+    const fp = hash([actor.id, rev, action, p]),
+      role = actor.role;
+    db.exec("begin immediate");
+    try {
+      const previous = db
+        .prepare(
+          "select revision,fingerprint from edu_decision where org=? and tenant=? and run=? and request=?",
+        )
+        .get(...ids, request);
+      if (previous) {
+        check(previous.fingerprint === fp);
+        db.exec("commit");
+        return previous.revision;
+      }
+      let s = read(ids);
+      check((s?.revision ?? 0) === rev && s?.phase !== "closed");
+      const gate = (r, ...phases) =>
+        check(role === r && phases.includes(s?.phase));
+      const at = new Date(now()).toISOString();
+      if (action === "draft") {
+        check(!s && role === "author");
+        const course = validate(p.course, true);
+        check(course.school === schools[org] && course.code === org + "-01");
+        s = {
+          phase: "draft",
+          revision: 0,
+          title: course.title,
+          version: course.version,
+          edition: hash(course),
+          lessons: course.classes.length,
+          minutes: course.minutes,
+          net: 0,
+          attended: [],
+          messages: [],
+          mapping: course.classes.map(({ ids, content }) => ({
+            lesson: content.title,
+            objectives: ids.map((n) => course.outcomes[n]),
+          })),
+        };
+      } else if (action === "review") {
+        gate("reviewer", "draft");
+        check(
+          [
+            "rights",
+            "accuracy",
+            "assessment",
+            "accessibility",
+            "mapping",
+          ].every((k) => ref(p[k])),
+        );
+        s.approvals = Object.fromEntries(
+          ["rights", "accuracy", "assessment", "accessibility", "mapping"].map(
+            (k) => [k, p[k]],
+          ),
+        );
+        s.phase = "reviewed";
+      } else if (action === "enrol") {
+        gate("registrar", "reviewed");
+        check(
+          routes.includes(p.route) &&
+            ref(p.consent) &&
+            ref(p.eligibility) &&
+            ref(p.supportReview) &&
+            ref(p.tutorCheck),
+        );
+        s.route = p.route;
+        s.phase = "enrolled";
+        s.enrolment = [p.consent, p.eligibility, p.supportReview, p.tutorCheck];
+      } else if (action === "budget") {
+        gate("finance", "enrolled");
+        check(
+          ["GBP", "EUR", "PKR"].includes(p.currency) &&
+            money(p.minor) &&
+            ref(p.authority),
+        );
+        if (["public", "adult", "apprenticeship"].includes(s.route))
+          check(ref(p.provider) && ref(p.offer) && ref(p.period));
+        s.budget = p.minor;
+        s.currency = p.currency;
+        s.phase = "planned";
+        s.fundingRefs = [p.authority, p.provider, p.offer, p.period];
+        s.ledger = [];
+      } else if (action === "payment" || action === "refund") {
+        gate("finance", "planned", "studying", "assessing", "decision");
+        check(
+          money(p.minor) &&
+            p.minor > 0 &&
+            ref(p.reference) &&
+            p.currency === s.currency &&
+            !s.ledger.some((x) => x.reference === p.reference),
+        );
+        const amount = action === "refund" ? -p.minor : p.minor;
+        check(s.net + amount >= 0 && Number.isSafeInteger(s.net + amount));
+        s.net += amount;
+        s.ledger.push({ amount, reference: p.reference });
+      } else if (action === "session") {
+        gate("tutor", "planned", "studying");
+        check(
+          Number.isInteger(p.lesson) &&
+            p.lesson >= 1 &&
+            p.lesson <= s.lessons &&
+            modes.includes(p.mode) &&
+            ref(p.room) &&
+            Number.isSafeInteger(p.start) &&
+            p.start > 0,
+        );
+        const end = p.start + s.minutes * 60000;
+        check(
+          Number.isSafeInteger(end) &&
+            !db
+              .prepare(
+                "select 1 from edu_session where org=? and tenant=? and (teacher=? or room=?) and start<? and finish>?",
+              )
+              .get(org, tenant, actor.id, p.room, end, p.start),
+        );
+        db.prepare("insert into edu_session values(?,?,?,?,?,?,?,?,?)").run(
+          ...ids,
+          p.lesson,
+          actor.id,
+          p.room,
+          p.start,
+          end,
+          p.mode,
+        );
+        s.phase = "studying";
+        s.mode = p.mode;
+      } else if (action === "attend") {
+        gate("tutor", "studying");
+        const slot = db
+          .prepare(
+            "select finish from edu_session where org=? and tenant=? and run=? and lesson=?",
+          )
+          .get(...ids, p.lesson);
+        check(
+          slot &&
+            slot.finish <= now() &&
+            ref(p.evidence) &&
+            !s.attended.some((a) => a.lesson === p.lesson),
+        );
+        s.attended.push({ lesson: p.lesson, evidence: p.evidence });
+      } else if (action === "submit") {
+        gate("learner", "studying");
+        check(
+          s.attended.length === s.lessons && note(p.work) && ref(p.evidence),
+        );
+        s.work = p.work;
+        s.phase = "assessing";
+        s.evidence = p.evidence;
+        s.review = {
+          org,
+          learner: staff.learner,
+          assessor: staff.assessor,
+          moderator: staff.moderator,
+          appealReviewer: staff.appealReviewer,
+          phase: "submitted",
+          maxima: [2, 2, 2, 2],
+          rubric: "Internal exercise · accuracy, evidence, reasoning, clarity",
+          policy: "human_only",
+          history: [],
+        };
+      } else if (
+        ["mark", "confirm", "return", "appeal", "uphold", "reassess"].includes(
+          action,
+        )
+      ) {
+        check(["assessing", "decision"].includes(s.phase));
+        if (action === "appeal")
+          check(!s.review.history.some((x) => x.action === "appeal"));
+        s.review = advance(s.review, actor, action, p);
+        s.phase = s.review.phase === "reviewed" ? "decision" : "assessing";
+        s.ack = false;
+      } else if (action === "acknowledge") {
+        gate("learner", "decision");
+        s.ack = true;
+      } else if (action === "close") {
+        gate("director", "decision");
+        check(s.ack && ref(p.board) && s.review.phase === "reviewed");
+        s.phase = "closed";
+        s.transcript = {
+          reference: hash([ids, s.edition, s.review.marks, p.board]).slice(
+            0,
+            20,
+          ),
+          date: at,
+          course: s.title,
+          version: s.version,
+          marks: s.review.marks,
+          total: s.review.marks.reduce((a, b) => a + b, 0),
+          maximum: 8,
+          lessons: s.attended.length,
+          notice:
+            "Synthetic record only. No award, enrolment, funding or qualification.",
+        };
+      } else if (action === "message") {
+        check(roles.includes(p.to) && p.to !== role && s.messages.length < 100);
+        s.messages.push({ from: role, to: p.to, text: p.reason, at });
+      } else throw Error("Unknown operation");
+      s.revision++;
+      db.prepare("insert or replace into edu_run values(?,?,?,?,?)").run(
+        ...ids,
+        s.revision,
+        JSON.stringify(s),
+      );
+      db.prepare("insert into edu_decision values(?,?,?,?,?,?,?,?,?,?)").run(
+        ...ids,
+        request,
+        s.revision,
+        fp,
+        actor.id,
+        action,
+        p.reason,
+        at,
+      );
+      db.exec("commit");
+      return s.revision;
+    } catch (e) {
+      db.exec("rollback");
+      throw e;
+    }
+  }
+  return { apply, view };
+}
+export const rehearsalStaff = Object.fromEntries(
+  roles.map((r) => [r, "synthetic-" + r]),
+);

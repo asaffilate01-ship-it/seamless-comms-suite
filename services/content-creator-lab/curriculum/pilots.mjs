@@ -1,3 +1,5 @@
+import { links } from "./source-links.mjs";
+import { workshops, pathways, sources } from "./pathways.mjs";
 // Original, unapproved teaching material. No vendor files or student records.
 import { schools, validate } from "../web/course.js";
 export const cases = [
@@ -353,13 +355,15 @@ export const plans = [
 import { extraCases, extraPlans, extend } from "./extensions.mjs";
 cases.push(...extraCases);
 for (const p of plans) if (extend[p[0]]) p[3] += " " + extend[p[0]];
-plans.push(...extraPlans);
+plans.push(...extraPlans, ...pathways);
+cases.push(...workshops);
+for (const p of plans) if (["algebra","coding","networks","networksupport","ai"].includes(p[0])) p[2] += " ilmvero";
 export function pack(id, org) {
   const plan = plans.find((p) => p[0] === id);
   if (!plan || !plan[2].split(" ").includes(org))
     throw Error("No scoped draft");
   const [, title, , keys, level] = plan;
-  const de = id === "language",
+  const de = ["language", "deberuf", "dehotel"].includes(id),
     L = (a, b) => (de ? b : id === "urdu" ? translations[a] || a : a);
   const translations = {
     "Plain text and read-aloud prompts": "متن اور زبانی مشق",
@@ -398,7 +402,9 @@ export function pack(id, org) {
           : extend[id] || ["finance", "controls", "urdu"].includes(id)
             ? ".v2"
             : ".v1"),
-      source: "Original internal teaching cases • mapping pending",
+      source: Object.hasOwn(sources, id)
+        ? "Scope review pending • " + links[sources[id]]
+        : "Original internal teaching cases • mapping pending",
       rights: "Private academic review only",
       language: de ? "Deutsch" : id === "urdu" ? "Urdu" : "English",
       support: L("Plain text and read-aloud prompts", "Text und Vorlesen"),
@@ -508,4 +514,10 @@ export function pack(id, org) {
     },
     true,
   );
+}
+
+export function pathwaysFor(org) {
+  return plans
+    .filter((p) => p[2].split(" ").includes(org))
+    .map(([id, title]) => ({ id, title }));
 }
