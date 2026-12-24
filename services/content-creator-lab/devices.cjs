@@ -74,6 +74,31 @@ const { chromium } = require("playwright"),
       await page.fill("[name=otp]", "123456");
       await page.click("#challenge button.primary");
       await page.waitForSelector("#editor h2");
+      await page.click("#operations button");
+      if (width === 360) {
+        await page.selectOption("#operations select[name=plan]", "cloudops");
+        await page.fill(
+          "#operations textarea[name=reason]",
+          "Synthetic case only",
+        );
+        await page.click("#operations form button");
+      }
+      await page.waitForSelector("#operations [aria-current=step]");
+      await page.selectOption(
+        '#operations [aria-label="Synthetic role"]',
+        "reviewer",
+      );
+      await page.waitForSelector("#operations [name=rights]");
+      assert(
+        await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+      );
+      const series = page.waitForEvent("download");
+      await page.click("#scorm2004Series");
+      await page.setInputFiles("#inspectZip", await (await series).path());
+      await page.waitForFunction(() =>
+        document.querySelector("#inspection").textContent.includes("10 launch"),
+      );
+
       await page.click("#resumePractice");
       await page.getByText("Start new practice", { exact: true }).click();
       await page.locator("#practice input").first().check();
@@ -219,7 +244,8 @@ const { chromium } = require("playwright"),
       const down = page.waitForEvent("download");
       await page.click("#pptx");
       assert((await down).suggestedFilename().endsWith("pptx"));
-      if (!(await page.isVisible("#upload"))) await page.getByText("Omniqora cloud library and review").click();
+      if (!(await page.isVisible("#upload")))
+        await page.getByText("Omniqora cloud library and review").click();
       await page.click("#upload");
       await page.waitForFunction(() =>
         document
@@ -237,7 +263,10 @@ const { chromium } = require("playwright"),
       );
       await page.click("#upload");
       assert.match(await page.innerText("#status"), /six plain slides/);
-      if (!(await page.isVisible("#slideCount"))) await page.getByText("Hybrid curriculum and syllabus revisions").click();
+      if (!(await page.isVisible("#slideCount")))
+        await page
+          .getByText("Hybrid curriculum and syllabus revisions")
+          .click();
       await page.fill("#slideCount", "7");
       await page.click("#resizeSlides");
       assert.equal(

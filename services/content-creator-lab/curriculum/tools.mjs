@@ -18,6 +18,18 @@ export function tools(db, org) {
           "select t.session_no,t.day_no,t.minutes,l.title,l.objective from timetable t join destination d on d.programme_id=t.programme_id join lesson l on t.lesson_id=l.id where d.org=? and t.programme_id=? order by t.session_no",
         )
         .all(org, id),
+    material_coverage: ({ id }) =>
+      db
+        .prepare(
+          "select t.session_no,l.title,count(distinct m.kind) as public_fields, max(case when p.lesson_id is null then 0 else 1 end) as has_interactive_check from timetable t join destination d on d.programme_id=t.programme_id join lesson l on l.id=t.lesson_id left join material m on m.lesson_id=l.id and m.audience='practice' left join practice_item p on p.lesson_id=l.id where d.org=? and t.programme_id=? group by t.session_no,l.title order by t.session_no",
+        )
+        .all(org, id),
+    teaching_load: ({ id }) =>
+      db
+        .prepare(
+          "select t.day_no,count(*) as sessions,sum(t.minutes) as planned_minutes from timetable t join destination d on t.programme_id=d.programme_id where d.org=? and t.programme_id=? group by t.day_no order by t.day_no",
+        )
+        .all(org, id),
     review_queue: ({ id }) =>
       db
         .prepare(

@@ -1,3 +1,4 @@
+import { learningStore } from "./learning-store.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { records, analytics, requireValue } from "./records.mjs";
 import { cases, plans } from "../curriculum/pilots.mjs";
@@ -84,6 +85,19 @@ export function rehearsal() {
         });
     } else requireValue(body.action === "resume");
     const attempt = entry.id ? store.resume(entry.id) : null;
+    const events = store.pending();
+    const receive = learningStore(entry.db, actor);
+    for (const x of events) {
+      const res = receive({
+        org,
+        tenant: actor.tenant,
+        path: "statements?statementId=" + x.id,
+        method: "PUT",
+        headers: { "X-Experience-API-Version": "1.0.3" },
+        body: JSON.stringify(x),
+      });
+      if (res.status !== 204) throw Error("Unable to record practice");
+    }
     return {
       attempt,
       programmes,
@@ -100,7 +114,12 @@ export function rehearsal() {
             };
           })
         : [],
-      events: store.pending(),
+      events: entry.db
+        .prepare(
+          "select body from activity_statements where org=? and tenant=? and person=? order by rowid",
+        )
+        .all(org, actor.tenant, actor.id)
+        .map((r) => JSON.parse(r.body)),
       analysis: attempt?.result
         ? analytics(entry.db, { ...actor, role: "assessor" }, "studio-v1")
         : [],

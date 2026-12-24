@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { hosted } from "./hosted.js";
 import { catalog } from "./catalog.js";
 import { schools } from "./web/course.js";
-test("All nine drafts + Compass MFA, role and scope", async (t) => {
+test("All institution drafts + Compass MFA, role and scope", async (t) => {
   assert.deepEqual(Object.keys(catalog), Object.keys(schools));
   let admin = true,
     verified = true;
@@ -11,7 +11,7 @@ test("All nine drafts + Compass MFA, role and scope", async (t) => {
     {
       COMPASS_URL: "https://example.invalid",
       COMPASS_PUBLIC_KEY: "sb_publishable_mock",
-      STUDIO_GRANTS: JSON.stringify({ staff: ["skillfinch"] }),
+      STUDIO_GRANTS: JSON.stringify({ staff: ["skillfinch", "ilmvero"] }),
     },
     async (path) =>
       Response.json(
@@ -68,6 +68,10 @@ test("All nine drafts + Compass MFA, role and scope", async (t) => {
     ).status,
     403,
   );
+  const preview = await go("ilmvero", "aal2", "file", { format:"ilmvero", course: catalog.ilmvero });
+  assert.equal(preview.status, 200);
+  assert.equal((await preview.json()).destination, "ilmvero");
+  assert.notEqual((await go("skillfinch", "aal2", "file", { format:"ilmvero", course: catalog.skillfinch })).status, 200);
   verified = false;
   assert.equal((await go("skillfinch")).status, 403);
   verified = true;

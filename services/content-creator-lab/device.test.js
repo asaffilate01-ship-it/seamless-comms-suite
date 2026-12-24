@@ -45,3 +45,20 @@ test("Local inference only, constraints, invalid answers and cancellation", asyn
   assert.match(practice("11", "9", lesson), /Revisit/);
   assert.throws(() => practice("", "", lesson));
 });
+test("a locally suggested lesson respects the selected class length", async () => {
+  const row = { ...lesson, slides: lesson.slides.slice(0, 3) };
+  const model = {
+    create: async () => ({
+      prompt: async (_, args) => {
+        assert.equal(args.responseConstraint.properties.slides.minItems, 3);
+        return JSON.stringify(row);
+      },
+      destroy() {},
+    }),
+  };
+  assert.equal(
+    (await runLocal("skillfinch", "lesson", { count: 3 }, model)).slides.length,
+    3,
+  );
+  await assert.rejects(runLocal("skillfinch", "lesson", { count: 31 }, model));
+});

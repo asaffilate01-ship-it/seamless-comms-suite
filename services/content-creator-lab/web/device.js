@@ -30,19 +30,29 @@ export async function runLocal(
     throw Error(
       "This browser has no on-device model. Use the manual editor or the practice check.",
     );
+  const count = input.count ?? 6;
+  if (!Number.isInteger(count) || count < 3 || count > 30)
+    throw Error("Invalid class length");
   const slide = object(properties(fields));
   const schema =
     task === "lesson"
       ? object({
           ...properties(["title", ...materials]),
-          slides: { type: "array", items: slide, minItems: 6, maxItems: 6 },
+          slides: {
+            type: "array",
+            items: slide,
+            minItems: count,
+            maxItems: count,
+          },
         })
       : task === "slide"
         ? slide
         : object(properties(["evidence", "improvement", "practice"]));
   const instruction = {
     lesson:
-      "Draft exactly six original classroom slides, with short student-facing body, support hint and private notes. Include worked example, formative short-answer quiz, concise answer, homework, marking guidance and narration. Keep solutions in teacher fields. No invented references.",
+      "Draft exactly " +
+      count +
+      " original classroom slides, with short student-facing body, support hint and private notes. Include worked example, formative short-answer quiz, concise answer, homework, marking guidance and narration. Keep solutions in teacher fields. No invented references.",
     slide:
       "Draft just one slide with an original explanation, support hint and private teaching notes. Keep answers out of visible text.",
     feedback:
@@ -62,7 +72,7 @@ export async function runLocal(
       { responseConstraint: schema, signal },
     );
     const result = JSON.parse(text);
-    if (task === "lesson") return lesson(result, 6);
+    if (task === "lesson") return lesson(result, count);
     const keys =
       task === "slide" ? fields : ["evidence", "improvement", "practice"];
     if (

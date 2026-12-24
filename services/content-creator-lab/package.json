@@ -10,8 +10,9 @@
     "node": ">=24.0.0"
   },
   "scripts": {
+    "test:interoperability": "node portability/series-browser.mjs && node portability/lab-browser.mjs",
     "start": "node hosted.js",
-    "test": "node --test portability/portable.test.mjs curriculum/library.test.mjs hosted.test.js device.test.js education/gateway.test.mjs",
+    "test": "node --test delivery/operations.test.mjs portability/portable.test.mjs curriculum/library.test.mjs hosted.test.js device.test.js education/gateway.test.mjs",
     "test:storage": "node education/storage.test.mjs && node education/cloud.test.mjs",
     "test:browser": "node devices.cjs && node portability/browser.mjs"
   },

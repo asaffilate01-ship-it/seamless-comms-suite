@@ -298,3 +298,13 @@ video {
 #practice label:has(:checked){background:#e0f2ff;border-radius:8px}
 #practice input{width:20px;height:20px;flex:none;margin:0;accent-color:#4241aa}
 #practice button{margin:8px 8px 8px 0}
+.edu-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:6px;padding:0;list-style:none}
+.edu-steps li{border-top:5px solid #ccd6e5;padding:8px 0;font-size:14px}
+.edu-steps .done{border-color:#087567;color:#075449}
+.edu-steps [aria-current]{border-color:#4740aa;color:#393192;font-weight:bold}
+.edu-panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:20px}
+.edu-panel>div{min-width:0}
+.edu-panel form{background:#f5f6ff;border-radius:14px;padding:18px;margin-bottom:16px}
+.edu-panel form h3{margin-top:0}
+.edu-panel textarea{min-height:86px}
+.edu-panel input,.edu-panel select{width:100%;min-width:0}
