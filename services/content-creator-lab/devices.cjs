@@ -25,6 +25,7 @@ const { chromium } = require("playwright"),
   try {
     for (const [width, height] of [
       [360, 800],
+      [390, 844],
       [768, 1024],
       [1440, 920],
     ]) {
@@ -106,6 +107,43 @@ const { chromium } = require("playwright"),
       assert(
         await page.evaluate(() => document.body.scrollWidth <= innerWidth),
       );
+      await page.getByText("Hybrid curriculum and syllabus revisions").click();
+      await page.selectOption("#packs", "accounts");
+      await page.click("#pilot");
+      await page.waitForFunction(() =>
+        document.getElementById("title").value.startsWith("Bookkeeping"),
+      );
+      assert.equal(await page.locator("#lesson option").count(), 4);
+      assert(
+        await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+      );
+      const outcome = page.waitForEvent("download");
+      await page.click("#manifest");
+      const map = JSON.parse(
+        require("node:fs").readFileSync(await (await outcome).path(), "utf8"),
+      );
+      map.version = "v2";
+      map.outcomes[1].objective = "Explain supplier invoices";
+      await page.setInputFiles("#compare", {
+        name: "next.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify(map)),
+      });
+      await page.waitForFunction(
+        () => !document.getElementById("fork").disabled,
+      );
+      assert.match(await page.innerText("#impact"), /Update · invoice/);
+      page.on("dialog", (d) => d.accept());
+      await page.click("#fork");
+      await page.waitForFunction(() =>
+        document.getElementById("schedule").textContent.includes("v2"),
+      );
+      await page.selectOption("#packs", "year");
+      await page.click("#pilot");
+      await page.waitForFunction(
+        () => document.getElementById("lesson").options.length === 48,
+      );
+      assert.equal(errors.length, 0);
       await page.selectOption("#org", "traindirekt");
       await page.waitForFunction(
         () => document.getElementById("title").value === "IT-Grundlagen",
