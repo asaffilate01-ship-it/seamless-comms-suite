@@ -22,6 +22,7 @@ export function hosted(env, remote = fetch) {
     key = env.COMPASS_PUBLIC_KEY;
   if (!url.startsWith("https://") || !key?.startsWith("sb_publishable_"))
     throw Error("Missing Compass public settings");
+  const cloud = env.RENDER_SERVICE_ID === "srv-dcm5fbpksfps73cqgvvg" && !env.OQ_EDUCATION_SPACES;
   const grants = JSON.parse(env.STUDIO_GRANTS || "{}");
   return createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store, private");
@@ -42,7 +43,7 @@ export function hosted(env, remote = fetch) {
         if (path === "/health")
           return send({
             ok: true,
-            mode: env.OQ_EDUCATION_SPACES ? "configured" : "file",
+            mode: cloud ? "omniqora-proxy" : env.OQ_EDUCATION_SPACES ? "configured" : "file",
             courses: Object.keys(catalog).length,
           });
         if (path === "/config") return send({ url, key });
@@ -63,7 +64,7 @@ export function hosted(env, remote = fetch) {
         req.headers["content-type"] !== "application/json"
       )
         return send({}, 405);
-      if (path === "/api/education/v1") {
+      if (path === "/api/education/v1" && !cloud) {
         if (!env.OQ_EDUCATION_SPACES)
           return send({ error: "Cloud connection unavailable" }, 503);
         const parts = [];
@@ -129,8 +130,21 @@ export function hosted(env, remote = fetch) {
         if (bytes > 12000000) return send({}, 413);
         parts.push(chunk);
       }
-      const { org, i, course, format } = JSON.parse(Buffer.concat(parts));
+      const body = JSON.parse(Buffer.concat(parts));
+      const { org, i, course, format } = body;
       if (!orgs.includes(org)) return send({}, 403);
+      if (cloud && (path === "/api/education/v1" || path === "/availability")) {
+        const probe = path === "/availability";
+        if (!probe && body.institution !== org) return send({},403);
+        const result = await remote("https://omniqora.itechlounge.co.uk/api/education/v1", {
+          method: "POST", headers: {authorization, "content-type":"application/json"},
+          body: JSON.stringify({institution:org,action:probe?"list":body.action,data:probe?{}:body.data}),
+          redirect:"error", signal:AbortSignal.timeout(35000)
+        });
+        if (probe) return send({configured:result.ok && Array.isArray(await result.json())});
+        if (!result.ok) return send({},result.status);
+        return send(await result.json());
+      }
       if (path === "/availability") {
         const config = JSON.parse(env.OQ_EDUCATION_SPACES || "{}")[org];
         return send({

@@ -1,0 +1,29 @@
+create schema oq_inbox;
+revoke all on schema oq_inbox from public,anon,authenticated,service_role;
+create table oq_inbox.binding(institution text primary key check(institution='SCHOOL'),digest text not null check(length(digest)=64),enabled boolean not null default false);
+create table oq_inbox.drafts(event_id uuid primary key,course uuid not null,revision int not null check(revision>0),institution text not null references oq_inbox.binding(institution),payload jsonb not null,received_at timestamptz not null default now(),state text not null default 'pending_local_review' check(state='pending_local_review'),unique(institution,course,revision));
+alter table oq_inbox.binding enable row level security;
+alter table oq_inbox.drafts enable row level security;
+revoke all on all tables in schema oq_inbox from public,anon,authenticated,service_role;
+create function public.oq_stage_v1(p_event jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+ token text:=current_setting('request.headers',true)::jsonb->>'x-oq-delivery';
+ eid uuid; cid uuid; rev int; prior oq_inbox.drafts%rowtype;
+begin
+ if length(token) is distinct from 64 or not exists(select 1 from oq_inbox.binding where enabled and institution='SCHOOL' and digest=encode(sha256(convert_to(token,'UTF8')),'hex')) then raise exception 'Denied' using errcode='42501'; end if;
+ if p_event->>'institution' is distinct from 'SCHOOL' then raise exception 'Wrong scope';end if;
+ if p_event->>'probe'='true' then return jsonb_build_object('ready',true,'institution','SCHOOL');end if;
+ eid:=(p_event->>'id')::uuid;cid:=(p_event->>'course')::uuid;rev:=(p_event->>'revision')::int;
+ if jsonb_typeof(p_event#>'{content,classes}') is distinct from 'array' or jsonb_array_length(p_event#>'{content,classes}') not between 1 and 120 or octet_length(p_event::text)>6000000 or p_event::text ~* '"(answer|markScheme|notes|rubric|narration|staff|learner_id|student_id)"[ ]*:' then raise exception 'Invalid content';end if;
+ perform pg_advisory_xact_lock(hashtextextended(cid::text,0));
+ select * into prior from oq_inbox.drafts where event_id=eid;
+ if found then
+ if prior.course is distinct from cid or prior.revision is distinct from rev or prior.payload is distinct from p_event->'content' then raise exception 'Conflict';end if;
+ else
+ if exists(select 1 from oq_inbox.drafts where course=cid and revision>=rev) then raise exception 'Stale';end if;
+ insert into oq_inbox.drafts(event_id,course,revision,institution,payload) values(eid,cid,rev,'SCHOOL',p_event->'content');
+ end if;
+ return jsonb_build_object('id',eid,'durable',true);
+end $$;
+revoke all on function public.oq_stage_v1(jsonb) from public,anon,authenticated,service_role;
+grant execute on function public.oq_stage_v1(jsonb) to anon;

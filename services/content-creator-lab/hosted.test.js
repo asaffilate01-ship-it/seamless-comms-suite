@@ -74,3 +74,22 @@ test("All eight drafts + Compass MFA, role and scope", async (t) => {
   admin = false;
   assert.equal((await go("skillfinch")).status, 403);
 });
+test("Production proxy enforces matching grant and scope before sending to Omniqora",async t=>{
+  let sends=0;
+  const server=hosted({RENDER_SERVICE_ID:"srv-dcm5fbpksfps73cqgvvg",COMPASS_URL:"https://compass.invalid",COMPASS_PUBLIC_KEY:"sb_publishable_test",STUDIO_GRANTS:'{"staff":["skillfinch"]}'}, async (url,options)=>{
+    if(url.endsWith('/user'))return Response.json({id:'staff',factors:[{status:'verified',factor_type:'totp'}]});
+    if(url.includes('/user_roles'))return Response.json([{role:'admin'}]);
+    assert.equal(url,'https://omniqora.itechlounge.co.uk/api/education/v1');
+    assert.equal(JSON.parse(options.body).institution,'skillfinch');
+    assert.equal(options.redirect,'error');
+    sends++;
+    return Response.json([]);
+  });
+  await new Promise(done=>server.listen(0,'127.0.0.1',done));
+  t.after(()=>server.close());
+  const go=(institution,aal='aal2')=>fetch('http://127.0.0.1:'+server.address().port+'/api/education/v1',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer x.'+Buffer.from(JSON.stringify({sub:'staff',aal,exp:Date.now()/1000+120})).toString('base64url')+'.x'},body:JSON.stringify({org:'skillfinch',institution,action:'list'})});
+  assert.equal((await go('aviation')).status,403);
+  assert.equal((await go('skillfinch','aal1')).status,403);
+  assert.equal((await go('skillfinch')).status,200);
+  assert.equal(sends,1);
+});

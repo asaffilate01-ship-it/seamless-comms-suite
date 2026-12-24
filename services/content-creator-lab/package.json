@@ -12,7 +12,7 @@
   "scripts": {
     "start": "node hosted.js",
     "test": "node --test hosted.test.js device.test.js education/gateway.test.mjs",
-    "test:storage": "node education/storage.test.mjs",
+    "test:storage": "node education/storage.test.mjs && node education/cloud.test.mjs",
     "test:browser": "node devices.cjs"
   },
   "dependencies": {
