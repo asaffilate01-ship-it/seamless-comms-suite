@@ -15,7 +15,7 @@ for (const [id, c, org] of [
     scope.split(" ")[0],
   ]),
   ["year", annual("skillfinch"), "skillfinch"],
-  ...Object.entries(catalog).map(([org, c]) => ["studio-" + org, c, org]),
+  ...Object.entries(catalog).filter(([org]) => org !== "lessonahead").map(([org, c]) => ["studio-" + org, c, org]),
 ]) {
   const save = (type, file, data) => {
     const dir = join(root, type, id);
@@ -25,7 +25,7 @@ for (const [id, c, org] of [
   save("Staff", "course.json", JSON.stringify(c, null, 2));
   save("Staff", "outcomes.json", JSON.stringify(manifest(c), null, 2));
   save("Practice", "workshop.html", handout(c));
-  if (org === "lessonahead") continue; // unbound, no borrowed branding
+
   for (const staff of [false, true]) {
     const type = staff ? "Staff" : "Practice";
     save(
