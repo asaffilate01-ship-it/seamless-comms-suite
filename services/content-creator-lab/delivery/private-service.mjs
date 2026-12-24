@@ -1,0 +1,331 @@
+// Opt-in service for a single institution. No simulated actors or network writes.
+import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { DatabaseSync } from "node:sqlite";
+import { createHash } from "node:crypto";
+import { pathToFileURL } from "node:url";
+import { operations } from "./operations.mjs";
+import { pack } from "../curriculum/pilots.mjs";
+import { learner } from "../web/course.js";
+import { institutions } from "../education/connector.mjs";
+import { requireValue as check } from "../portability/records.mjs";
+import { attempt } from "../portability/attempt.mjs";
+import { learningStore } from "../portability/learning-store.mjs";
+const hash = (x) =>
+  createHash("sha256").update(JSON.stringify(x)).digest("hex");
+const uuid = (x) =>
+  typeof x === "string" &&
+  /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(x);
+const reply = (status, value) =>
+  new Response(JSON.stringify(value), {
+    status,
+    headers: {
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+    },
+  });
+async function authenticate(config, token, send) {
+  check(/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(token) && token.length < 12288);
+  const r = await send(config.auth + "/auth/v1/user", {
+    headers: { Authorization: token, apikey: config.publicKey },
+    redirect: "error",
+    cache: "no-store",
+    signal: AbortSignal.timeout(6000),
+  });
+  check(r.ok);
+  const user = await r.json();
+  const claims = JSON.parse(Buffer.from(token.split(".")[1], "base64url"));
+  check(
+    uuid(user.id) &&
+      user.id === claims.sub &&
+      claims.aal === "aal2" &&
+      Number.isFinite(claims.exp) &&
+      claims.exp > Date.now() / 1000 &&
+      user.factors?.some((f) => f.status === "verified"),
+  );
+  const grant = user.app_metadata?.academic_delivery?.[config.org];
+  check(grant?.tenant === config.tenant && grant.active === true);
+  return {
+    id: user.id,
+    role: grant.role,
+    org: config.org,
+    tenant: config.tenant,
+    mfa: true,
+  };
+}
+export function delivery(config, send = fetch) {
+  const { org, tenant, runs, path } = config;
+  check(
+    institutions.includes(org) &&
+      uuid(tenant) &&
+      /^https:\/\/[a-z0-9.-]+$/.test(config.auth) &&
+      config.publicKey &&
+      path.startsWith("/") &&
+      Object.keys(runs).length,
+  );
+  const db = new DatabaseSync(path);
+  const assigned = new Map();
+  try {
+    db.exec(
+      "PRAGMA journal_mode=WAL; PRAGMA busy_timeout=4000; CREATE TABLE IF NOT EXISTS binding(slot TEXT PRIMARY KEY,digest TEXT NOT NULL)",
+    );
+    const bind = (slot, value) => {
+      const digest = hash(value);
+      db.prepare("INSERT OR IGNORE INTO binding VALUES(?,?)").run(slot, digest);
+      check(
+        db.prepare("SELECT digest FROM binding WHERE slot=?").get(slot)
+          .digest === digest,
+      );
+    };
+    db.exec("BEGIN IMMEDIATE");
+    bind("institution", [org, tenant, config.auth]);
+    for (const [key, { staff, plan, registration, market }] of Object.entries(
+      runs,
+    )) {
+      check(
+        uuid(key) &&
+          uuid(registration) &&
+          Object.keys(staff).length === 10 &&
+          Object.values(staff).every(uuid) &&
+          ["UK", "PK", "DE"].includes(market),
+      );
+      const course = pack(plan, org);
+      bind("run/" + key, [
+        Object.entries(staff).sort(),
+        registration,
+        course,
+        market,
+      ]);
+      bind("registration/" + registration, key);
+      assigned.set(key, {
+        staff: { ...staff },
+        course,
+        registration,
+        market,
+        op: operations(db, staff),
+      });
+    }
+    db.exec("COMMIT");
+  } catch (e) {
+    db.close();
+    throw e;
+  }
+  async function handle({ method, path, headers, body = "" }) {
+    let actor;
+    try {
+      headers = new Headers(headers);
+      actor = await authenticate(config, headers.get("authorization"), send);
+    } catch {
+      return reply(403, { error: "Access denied" });
+    }
+    try {
+      check(Buffer.byteLength(body) <= 512000);
+      const url = new URL(path, "https://private.invalid");
+      check(url.origin === "https://private.invalid");
+      const mine = ([, item]) =>
+        Object.hasOwn(item.staff, actor.role) &&
+        item.staff[actor.role] === actor.id;
+      if (method === "GET" && url.pathname === "/runs")
+        return reply(200, {
+          role: actor.role,
+          runs: [...assigned]
+            .filter(mine)
+            .map(([id, r]) => ({
+              id,
+              market: r.market,
+              title: r.course.title,
+              phase: r.op.view(actor, id)?.phase || "unstarted",
+            })),
+        });
+      const [, root, id, ...parts] = url.pathname.split("/"),
+        run = assigned.get(id);
+      if (root !== "runs" || !run || !mine([id, run]))
+        return reply(403, { error: "Access denied" });
+      const { op, course, registration, market } = run,
+        route = parts.join("/");
+      const view = op.view(actor, id);
+      if (method === "GET" && !route)
+        return reply(200, { role: actor.role, market, view });
+      if (
+        method === "GET" &&
+        route === "curriculum" &&
+        ["author", "reviewer"].includes(actor.role)
+      )
+        return reply(200, course);
+      if (method === "POST" && route === "decisions") {
+        const { action, revision, request, payload } = JSON.parse(body);
+        check(
+          payload &&
+            typeof payload === "object" &&
+            !Array.isArray(payload) &&
+            !Object.hasOwn(payload, "course"),
+        );
+        if (action === "draft") payload.course = course;
+        if (action === "budget")
+          check(
+            payload.currency === { UK: "GBP", PK: "PKR", DE: "EUR" }[market],
+          );
+        const applied = op.apply(actor, id, request, revision, action, payload);
+        return reply(200, { applied, view: op.view(actor, id) });
+      }
+      if (
+        actor.role !== "learner" ||
+        !["studying", "assessing", "decision", "closed"].includes(view?.phase)
+      )
+        return reply(403, { error: "Access denied" });
+      const session = attempt(
+        db,
+        actor,
+        registration,
+        course.classes.map((c) => c.content.slides.length),
+      );
+      if (method === "GET" && route === "study") {
+        const state = session.get(),
+          lesson = learner(course);
+        lesson.classes = [lesson.classes[state.current]];
+        return reply(200, { course: lesson, attempt: state });
+      }
+      if (
+        route === "sequence" &&
+        method === "POST" &&
+        view.phase === "studying"
+      )
+        return reply(200, session.commit(JSON.parse(body)));
+      if (method !== "GET" && view.phase !== "studying")
+        return reply(409, { error: "Attempt locked" });
+      if (route === "xapi/activities/state")
+        return session.document(method, url.searchParams, headers, body);
+      if (route === "xapi/statements") {
+        const params = url.searchParams;
+        check(
+          [...params.keys()].every(
+            (k) =>
+              ["statementId", "registration"].includes(k) &&
+              params.getAll(k).length === 1,
+          ),
+        );
+        if (method === "GET" && !params.has("statementId"))
+          check(params.get("registration") === registration);
+        if (method !== "GET") {
+          const data = JSON.parse(body);
+          for (const record of Array.isArray(data) ? data : [data])
+            check(
+              record?.context?.registration === registration &&
+                record.object?.id === session.get().activity,
+            );
+        }
+        const res = learningStore(
+          db,
+          actor,
+        )({
+          org,
+          tenant,
+          method,
+          path: "/statements" + url.search,
+          headers,
+          body,
+        });
+        if (
+          method === "GET" &&
+          params.has("statementId") &&
+          res.ok &&
+          (await res.clone().json()).context.registration !== registration
+        )
+          return reply(404, {});
+        return res;
+      }
+      return reply(404, {});
+    } catch {
+      return reply(409, {
+        error: "Review the current revision, role, stage and supplied evidence",
+      });
+    }
+  }
+  return {
+    handle,
+    close: () => db.close(),
+    settings: { auth: config.auth, publicKey: config.publicKey },
+  };
+}
+export function httpService(service) {
+  const files = new Map([
+    ["/", ["desk.html", "text/html"]],
+    ["/desk.js", ["desk.js", "text/javascript"]],
+    ["/desk.css", ["desk.css", "text/css"]],
+    [
+      "/auth.js",
+      [
+        "../node_modules/@supabase/supabase-js/dist/umd/supabase.js",
+        "text/javascript",
+      ],
+    ],
+  ]);
+  const server = createServer(async (req, res) => {
+    try {
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Referrer-Policy", "no-referrer");
+      res.setHeader(
+        "Content-Security-Policy",
+        "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; connect-src 'self' " +
+          service.settings.auth,
+      );
+      if (req.method === "GET" && files.has(req.url)) {
+        const [file, type] = files.get(req.url);
+        const bytes = readFileSync(new URL(file, import.meta.url));
+        res.writeHead(200, { "Content-Type": type + "; charset=utf-8" });
+        res.end(bytes);
+        return;
+      }
+      if (req.method === "GET" && req.url === "/settings") {
+        check(
+          /^sb_publishable_[a-zA-Z0-9_-]+$/.test(service.settings.publicKey),
+        );
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify(service.settings));
+        return;
+      }
+      if (req.method === "GET" && req.url === "/health") {
+        res.writeHead(200);
+        res.end("ready");
+        return;
+      }
+      let size = 0;
+      const chunks = [];
+      for await (const c of req) {
+        size += c.length;
+        check(size <= 512000);
+        chunks.push(c);
+      }
+      const r = await service.handle({
+        method: req.method,
+        path: req.url,
+        headers: req.headers,
+        body: Buffer.concat(chunks).toString("utf8"),
+      });
+      res.writeHead(r.status, Object.fromEntries(r.headers));
+      res.end(Buffer.from(await r.arrayBuffer()));
+    } catch {
+      res.writeHead(400);
+      res.end();
+    }
+  });
+  server.on("close", service.close);
+  return server;
+}
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  process.umask(0o077);
+  const e = process.env;
+  const svc = delivery({
+    org: e.EDU_ORG,
+    tenant: e.EDU_TENANT,
+    runs: JSON.parse(e.EDU_RUNS),
+    auth: e.SUPABASE_URL,
+    publicKey: e.SUPABASE_ANON_KEY,
+    path: e.EDU_DB,
+  });
+  httpService(svc).listen(Number(e.PORT || 3041), "127.0.0.1");
+}

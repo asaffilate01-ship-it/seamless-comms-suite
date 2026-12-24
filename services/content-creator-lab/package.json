@@ -10,9 +10,11 @@
     "node": ">=24.0.0"
   },
   "scripts": {
+    "test:delivery": "node delivery/desk-browser.mjs",
     "test:interoperability": "node portability/series-browser.mjs && node portability/lab-browser.mjs",
     "start": "node hosted.js",
-    "test": "node --test delivery/operations.test.mjs portability/portable.test.mjs curriculum/library.test.mjs hosted.test.js device.test.js education/gateway.test.mjs",
+    "start:delivery": "node delivery/private-service.mjs",
+    "test": "node --test delivery/private.test.mjs delivery/operations.test.mjs portability/portable.test.mjs curriculum/library.test.mjs hosted.test.js device.test.js education/gateway.test.mjs",
     "test:storage": "node education/storage.test.mjs && node education/cloud.test.mjs",
     "test:browser": "node devices.cjs && node portability/browser.mjs"
   },

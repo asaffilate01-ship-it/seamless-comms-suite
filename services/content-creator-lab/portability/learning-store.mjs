@@ -189,13 +189,13 @@ export function learningStore(db, principal) {
       ensure(
         list.length > 0 && list.length <= 100 && (!key || !Array.isArray(data)),
       );
-      db.exec("BEGIN IMMEDIATE");
+      db.exec("SAVEPOINT statement_batch");
       try {
         const ids = list.map((x) => accept(x, key));
-        db.exec("COMMIT");
+        db.exec("RELEASE statement_batch");
         return key ? reply(204) : reply(200, ids);
       } catch (e) {
-        db.exec("ROLLBACK");
+        db.exec("ROLLBACK TO statement_batch; RELEASE statement_batch");
         throw e;
       }
     } catch (e) {
