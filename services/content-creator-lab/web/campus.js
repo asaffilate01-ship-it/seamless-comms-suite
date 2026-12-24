@@ -1,3 +1,4 @@
+import { sessionPanel } from "./session.js";
 import { manifest, compare, fork } from "./revisions.js";
 import { present } from "./presenter.js";
 import { assistant } from "./assistant.js";
@@ -14,6 +15,7 @@ const client = window.supabase.createClient(url, key, {
   },
 });
 equipment($("work"));
+const showSession = sessionPanel($("sessionPanel"), download);
 let factor,
   c,
   i = 0,
@@ -188,7 +190,7 @@ $("approve").onclick = safe(async () => {
   const outcome = await cloud("approve", current);
   $("cloudState").textContent =
     outcome.delivery === "staged"
-      ? "Review recorded. A delivery reached the private LMS inbox for local review."
+      ? "Review recorded. This revision reached the private LMS inbox for local review."
       : "Review recorded. Refresh the library to retry outstanding deliveries.";
 });
 async function open() {
@@ -255,6 +257,7 @@ $("work").addEventListener("input", (e) => {
   if (e.target.id !== "compare") resetMap();
 });
 function render() {
+  showSession(c,i);
   resetMap();
   $("frequency").value = c.frequency;
   $("minutes").value = c.minutes;
