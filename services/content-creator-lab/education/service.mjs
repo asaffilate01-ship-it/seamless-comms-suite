@@ -64,7 +64,7 @@ export async function service(request,{compass,rpc,targets,remote=fetch}) {
     }
     if(action==='save'){
       const draft=validate(data.draft,true);
-      if(draft.school!==schools[institution]||draft.frequency!==1||draft.count!==6||
+      if(draft.school!==schools[institution]||draft.count!==6||
           draft.classes.some((c,i)=>c.ids.length!==1||c.ids[0]!==i))return reply({},400);
       Object.assign(args,{draft,learner:project(draft,institution)});
     }
