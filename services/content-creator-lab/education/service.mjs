@@ -3,7 +3,7 @@ import { validate, schools } from '../web/course.js';
 
 const reply = (body, status=200) => Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
-export async function deliver(institution,space,rpc,targets,remote=fetch) {
+export async function deliver(institution,space,rpc,targets,remote=fetch,expected=null) {
   const target = targets[institution];
   if (!target) return 'unbound';
   const binding = await rpc('omni_delivery_v1',{p_space:space});
@@ -26,7 +26,7 @@ export async function deliver(institution,space,rpc,targets,remote=fetch) {
   const receipt=await response.json();
   if(receipt?.durable!==true || receipt.id!==event.id) throw Error('Missing durable receipt');
   if((await run('ack',event.id))?.id!==event.id) throw Error('Missing acknowledgement');
-  return 'staged';
+  return expected && event.id!==expected ? 'pending' : 'staged';
 }
 
 export async function service(request,{compass,rpc,targets,remote=fetch}) {
@@ -71,7 +71,7 @@ export async function service(request,{compass,rpc,targets,remote=fetch}) {
     const result=await rpc('omni_course_v1',{p_space:space,p_subject:user.id,p_action:action,p_data:args});
     if(action==='approve'||action==='list'){
       // Commit approval before network delivery. Reopening a library retries the oldest outstanding event.
-      const delivery=await deliver(institution,space,rpc,targets,remote).catch(()=>'pending');
+      const delivery=await deliver(institution,space,rpc,targets,remote,action==='approve'?result.id:null).catch(()=>'pending');
       if(action==='approve')return reply({id:result.id,delivery});
     }
     return reply(result);
