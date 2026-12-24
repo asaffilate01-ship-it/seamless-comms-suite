@@ -6,7 +6,7 @@ const { chromium } = require("playwright"),
     {
       COMPASS_URL: "https://example.invalid",
       COMPASS_PUBLIC_KEY: "sb_publishable_mock",
-      STUDIO_GRANTS: '{"staff":["unipathway","traindirekt"]}',
+      STUDIO_GRANTS: '{"staff":["unipathway","traindirekt","lessonahead"]}',
     },
     async (p) =>
       Response.json(
@@ -144,6 +144,37 @@ const { chromium } = require("playwright"),
         () => document.getElementById("lesson").options.length === 48,
       );
       assert.equal(errors.length, 0);
+      await page.locator("#sessionPanel summary").click();
+      await page.fill(
+        "#meeting",
+        "https://teams.microsoft.com.invalid/meet/123",
+      );
+      assert.equal(await page.isVisible("#join"), false);
+      await page.fill(
+        "#meeting",
+        "https://teams.microsoft.com/meet/123?p=synthetic",
+      );
+      assert(await page.isVisible("#join"));
+      await page.fill("#sessionDate", "2027-01-04");
+      await page.fill("#online", "12");
+      await page.fill("#inRoom", "8");
+      const receipt = page.waitForEvent("download");
+      await page.click("#logSession");
+      const raw = require("node:fs").readFileSync(
+        await (await receipt).path(),
+        "utf8",
+      );
+      assert.equal(JSON.parse(raw).online, 12);
+      assert(!raw.includes("synthetic"));
+      await page.selectOption("#org", "lessonahead");
+      await page.waitForFunction(
+        () =>
+          document.getElementById("title").value ===
+          "Driving lesson reflection",
+      );
+      assert.equal(await page.inputValue("#meeting"), "");
+      assert.equal(await page.inputValue("#online"), "");
+      assert.equal(await page.isVisible("#join"), false);
       await page.selectOption("#org", "traindirekt");
       await page.waitForFunction(
         () => document.getElementById("title").value === "IT-Grundlagen",
