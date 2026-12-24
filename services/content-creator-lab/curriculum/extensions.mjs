@@ -4,14 +4,14 @@ export const extraPlans = [
     "finance",
     "Financial accounting skills clinic",
     "skillfinch unipathway",
-    "stock asset accrual profit cash group ratio",
+    "stock asset accrual profit cash group ratio irrecoverable allowance disposal equity",
     "Independent FA preparation • scope review pending",
   ],
   [
     "controls",
     "Bookkeeping controls clinic",
     "skillfinch unipathway",
-    "credit ledger bank trial",
+    "credit ledger bank trial orders daybook settle duplicate",
     "Independent AAT practice • scope review pending",
   ],
   [
@@ -53,7 +53,7 @@ export const extraPlans = [
     "urdu",
     "کاروباری اردو",
     "unipathway",
-    "urmail urtime urreply",
+    "urmail urtime urreply urquantity urhandover",
     "Urdu workplace communication",
   ],
 ];
@@ -66,11 +66,23 @@ export const extend = {
   storage: "access cost",
   service: "assist transfer",
   returns: "weights recovery",
-  language: "termin nachricht",
+  language: "termin nachricht deauftrag deuebergabe",
   debrief: "reflect target",
 };
 // Columns: key, topic, goal, principle, model, application, checkpoint, correct, two distractors, reasoning, follow-up, criteria.
-const rows = `stock|Closing inventory|Apply the lower of cost and net realisable value.|Compare cost with the expected selling price less completion and selling costs for each item.|A unit costs £30 and could sell for £34 after £7 of further costs. Carry it at £27.|Make a table for 12 units costing £50 each. Selling price is £54 with £9 selling costs.|What is the total carrying value?|£540|£600|£648|The recoverable £45 per unit is below cost.|Recalculate if selling costs fall to £2.|Use £50 per unit, £600 total. Do not write up beyond cost.
+const rows = `irrecoverable|Writing off a balance|Remove an irrecoverable trade balance.|In this exercise no allowance exists. Debit the expense and credit receivables once.|A £90 write-off reduces £700 outstanding to £610. The expense increases by £90.|A ledger includes £140 confirmed irrecoverable in total receivables of £2,900. Prepare the entry.|What is the revised receivables balance?|£2,760|£3,040|£2,900|The write-off reduces an asset and increases an expense. No cash moves.|Show the effect on profit and on cash if the entry is omitted.|Profit and receivables are overstated by £140. Cash is unchanged.
+allowance|Closing allowance|Distinguish a closing allowance from its period movement.|Calculate the target balance on the adjusted receivables and compare it with the opening allowance. Use the exercise rate only.|A 3% target on £5,000 gives £150. An opening allowance of £90 needs a £60 increase.|Adjusted receivables are £12,000. The exercise sets a 2% closing allowance. The opening credit balance is £300.|What is the required movement?|£60 decrease|£240 increase|£60 increase|The closing credit must be £240. Reduce it by £60.|Prepare the journal and show net receivables.|Debit allowance £60 and credit the expense £60. Net receivables are £11,760.
+disposal|Disposal of equipment|Compare sale proceeds with carrying value.|Remove the asset cost and accumulated depreciation. Compare net proceeds with carrying value at disposal.|Cost £700 less accumulated depreciation £500 leaves £200. Selling for £230 gives a £30 gain.|Equipment cost £2,400. Accumulated depreciation to sale is £1,500. Net proceeds are £810.|What is the result?|£90 loss|£90 gain|£1,590 loss|The carrying value is £900. The proceeds fall short by £90.|Write a balanced entry assuming immediate payment.|Debit bank £810, depreciation reserve £1,500 and disposal loss £90. Credit equipment cost £2,400.
+equity|Owner capital reconciliation|Reconcile opening and closing capital.|Add new capital and profit. Subtract personal drawings. Treat owner transactions separately from trading expenses.|Opening £900 plus £400 profit less £100 drawings gives £1,200.|Opening capital £6,500, new capital £700, profit £1,300 and drawings £400. Prepare a movement table.|What is closing capital?|£8,100|£8,500|£7,400|Add £700 and £1,300 then deduct £400.|The £400 was incorrectly charged as an expense in a separate draft. Explain the correction.|Reverse the expense and record drawings. Profit rises £400 and the drawings deduction offsets the profit change in capital.
+orders|Match a supplier invoice|Check quantities and prices before posting.|Compare the order, receipt and invoice. Keep the original references when querying a difference.|Ten units ordered at £4 and nine received give £36 of supported delivery. Query a bill for £40.|Order P4 shows 25 folders at £3 each. Receipt R6 shows 23 delivered. Invoice I8 bills all 25. Ignore tax.|Which amount needs investigation?|£6|£69|£75|Two undelivered folders at £3 create a £6 discrepancy.|Draft a short query that avoids alleging an error before confirmation.|Reference P4, R6 and I8. Identify the two units, ask about a separate delivery or adjustment and record the response.
+daybook|Sales day book|Separate credit sales from other transactions.|For this exercise use the sales day book for ordinary credit invoices. Use separate records for cash and returns.|Credit sales of £70 and £90 total £160. A £20 cash receipt stays separate.|Sort credit invoices £180 and £240, cash sale £60 and credit note £30 into three records. Ignore tax.|What is the credit invoice total?|£420|£480|£390|Only the two original credit invoices belong in the invoice total.|Compute the receivables movement after the credit note if nothing is collected.|£390 net increase. Keep invoices £420 and the £30 credit adjustment traceable.
+settle|Supplier payments|Allocate a payment to the correct invoice.|Use the remittance reference and keep unmatched amounts visible. A payment reduces a supplier balance.|A payment of £50 against a £70 invoice leaves £20 open.|Supplier S has invoices A for £260 and B for £90. A payment of £200 names A. Allocate it and list open items.|What remains on A?|£60|£150|£90|The named payment reduces only A. Invoice B is unpaid.|Enter the payment and reconcile the total due.|Debit trade payables £200 and credit bank £200. A £60 plus B £90 gives £150.
+duplicate|Digital posting checks|Flag possible duplicate entries for review.|Compare supplier, invoice number, date and value against original evidence before correcting a record.|Supplier S and supplier T can both issue invoice 8. A number alone is weak evidence.|Three rows show S-17 £80 twice on Monday and T-17 £80 on Tuesday. Identify a candidate pair.|Which rows should be checked together first?|Both S rows|Both suppliers combined|Only the T row|Matching supplier, number, date and amount warrant a check. They do not prove duplication.|If one S row is confirmed duplicated and all invoices are unpaid, reconcile the balance.|£240 falls to £160. Record an authorised reversal with references and preserve the history.
+deauftrag|Aufträge klären|Eine fehlende Angabe höflich erfragen.|Nennen Sie den Auftrag und stellen Sie eine genaue Frage.|Zum Auftrag 18 fehlt der Liefertermin. Wann können Sie liefern?|In der Bestellung 27 fehlt die Stückzahl. Schreiben Sie eine kurze Rückfrage.|Welche Frage klärt die Lücke?|Wie viele Stück benötigen Sie?|Wann liefern Sie?|Wer fährt mit?|Die Stückzahl beschreibt die Menge.|Bitten Sie zusätzlich um eine Antwort bis Mittwoch.|Auftragsnummer, Mengenfrage, Frist und höfliche Anrede müssen enthalten sein.
+deuebergabe|Schichtübergabe|Erledigte und offene Aufgaben unterscheiden.|Beschreiben Sie den Stand, die nächste Aufgabe und die zuständige Person.|Die Liste ist fertig. Ali prüft sie morgen bis zehn Uhr.|Der Bericht ist geschrieben. Jana soll ihn am Freitag prüfen. Formulieren Sie die Übergabe.|Was ist noch offen?|Die Prüfung durch Jana|Das Schreiben des Berichts|Der Versand einer Rechnung|Nur die Prüfung steht noch aus.|Ergänzen Sie eine Uhrzeit und bitten Sie um Bestätigung.|Zum Beispiel erklärt die Nachricht, dass Jana den fertigen Bericht am Freitag bis 11 Uhr prüft und kurz Rückmeldung gibt.
+urquantity|مقدار کی تصدیق|آرڈر کی مقدار کے بارے میں واضح سوال لکھیے۔|سوال میں آرڈر نمبر اور مطلوبہ معلومات شامل کریں۔|آرڈر نمبر ۱۲ کے لیے کتنی کرسیاں درکار ہیں؟|آرڈر نمبر ۱۸ میں میزوں کی تعداد درج نہیں ہے۔ خریدار سے سوال کریں۔|کون سا سوال مناسب ہے؟|کتنی میزیں چاہییں؟|دفتر کہاں ہے؟|قیمت کیا ہے؟|تعداد معلوم کرنے کے لیے کتنی کا لفظ مناسب ہے۔|جمعرات تک جواب کی درخواست شامل کریں۔|آرڈر نمبر، میزوں کی تعداد کا سوال، مہلت اور شائستہ انداز شامل ہوں۔
+urhandover|کام کی حوالگی|مکمل اور باقی کام میں فرق واضح کیجیے۔|کام کی موجودہ حالت، اگلا قدم اور ذمہ دار شخص بتائیں۔|فہرست تیار ہے۔ علی کل اس کی جانچ کرے گا۔|رپورٹ تیار ہے۔ مریم نے جمعے کو اس کا جائزہ لینا ہے۔ ایک مختصر پیغام لکھیں۔|کون سا کام باقی ہے؟|رپورٹ کا جائزہ|رپورٹ لکھنا|قیمت طے کرنا|رپورٹ پہلے ہی تیار ہے۔|پیغام میں وقت اور تصدیق کی درخواست شامل کریں۔|مثلاً رپورٹ تیار ہے۔ مریم جمعے کو گیارہ بجے تک اس کا جائزہ لے کر تصدیق کرے گی۔
+stock|Closing inventory|Apply the lower of cost and net realisable value.|Compare cost with the expected selling price less completion and selling costs for each item.|A unit costs £30 and could sell for £34 after £7 of further costs. Carry it at £27.|Make a table for 12 units costing £50 each. Selling price is £54 with £9 selling costs.|What is the total carrying value?|£540|£600|£648|The recoverable £45 per unit is below cost.|Recalculate if selling costs fall to £2.|Use £50 per unit, £600 total. Do not write up beyond cost.
 asset|Depreciation|Calculate straight-line depreciation for part of a year.|Allocate cost less residual value over useful life. Start when available for use.|Equipment costing £9,000 with £1,000 residual value over four years costs £2,000 a year.|A machine costing £14,000 has a £2,000 residual value and a six-year life. It is ready on 1 July. Work to 31 December.|What is the six-month charge?|£1,000|£2,000|£1,167|The annual charge of £2,000 is halved.|Prepare the first two year-end carrying values.|£13,000 and £11,000 if estimates remain unchanged.
 accrual|Unbilled expenses|Record an expense incurred before the invoice arrives.|Recognise the amount consumed in the period and the outstanding obligation.|December cleaning of £180 billed in January gives a debit to cleaning and credit to accruals in December.|The last three weeks of December cost £95 per week. No invoice has arrived. Draw the two accounts.|How much should be accrued?|£285|£95|£0|Three weeks of work have been received.|Explain profit and liabilities if the accrual is omitted.|Profit is £285 too high and liabilities are £285 too low.
 profit|Income statement|Reconcile gross profit with operating profit.|Revenue less cost of sales gives gross profit. Deduct operating expenses next.|Revenue £2,000, goods sold £1,100 and admin £300 produce £900 gross and £600 operating profit.|Build a statement using sales £8,000, opening inventory £900, purchases £4,300, closing inventory £700 and overheads £1,200.|What is operating profit?|£2,300|£3,500|£2,100|Cost of sales is £4,500. Gross profit is £3,500.|Show the effect of overstating closing inventory by £100.|Reported cost of sales falls £100 and profit rises £100.
@@ -141,7 +153,7 @@ export const extraCases = (rows + "\n" + additions)
       key,
     ] = line.split("|");
     if (!key) throw Error("Incomplete case " + k);
-    const de = ["termin", "nachricht"].includes(k),
+    const de = ["termin", "nachricht", "deauftrag", "deuebergabe"].includes(k),
       ur = k.startsWith("ur");
     const options = [b, c],
       correct = (i * 7 + 2) % 3;
