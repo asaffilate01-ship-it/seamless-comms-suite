@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { randomUUID as uuid,randomBytes } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { institutions } from './connector.mjs';
-import { service } from './service.mjs';
+import { service, deliver } from './service.mjs';
 import { pack } from '../curriculum/pilots.mjs';
 import { annual } from '../curriculum/year.mjs';
 import { catalog } from '../catalog.js';
@@ -14,7 +14,7 @@ create table tenant_products(tenant_id uuid,product_key text,status text,primary
 `+file('001_course_studio.sql')+`
 create function public.omni_course_space_v1(p_institution text) returns uuid language sql security definer set search_path='' as $$
 select id from course_studio.spaces where institution=p_institution and enabled
-$$;`+file('002_delivery.sql'));
+$$;`+file('002_delivery.sql')+file('003_lessonahead.sql'));
 const rpc=async(name,args)=>{
  const values=Object.values(args);
  return (await db.query('select public.'+name+'('+values.map((_,i)=>'$'+(i+1)).join(',')+') as result',values.map(x=>typeof x==='object'?JSON.stringify(x):x))).rows[0].result;
@@ -64,6 +64,8 @@ for(const institution of institutions){
  assert.equal(stageCount,0);
  actor=reviewer;
  assert.equal((await (await call('approve',one)).json()).delivery,'pending');
+ // A successful retry for a previous approval is not a receipt for a new one.
+ assert.equal(await deliver(institution,space,rpc,{[institution]:{url:'https://'+institution+'.invalid',key:'test'}},remote,uuid()),'pending');
  await call('list');await call('list');
  assert.equal(stageCount,2);
  assert.equal((await db.query(`select * from ${schema}.drafts`)).rows.length,1);
@@ -71,4 +73,4 @@ for(const institution of institutions){
  await db.exec(`drop function public.${receiveName}(jsonb);drop schema ${schema} cascade;`);
 }
 await db.close();
-console.log('Passed eight isolated receiver cycles including lost ack and replay, classes:',classes);
+console.log('Passed nine isolated receiver cycles including lost ack and replay, classes:',classes);
