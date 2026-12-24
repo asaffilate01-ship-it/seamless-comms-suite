@@ -8,6 +8,7 @@ export const institutions = [
   "stemcoach",
   "aviation",
   "dispatchdeck",
+  "lessonahead",
 ];
 export const routes = {
   unipathway: "unipathways",
