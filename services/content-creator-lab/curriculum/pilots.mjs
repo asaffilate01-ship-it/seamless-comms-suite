@@ -350,13 +350,40 @@ export const plans = [
     "Stationary debrief only",
   ],
 ];
+import { extraCases, extraPlans, extend } from "./extensions.mjs";
+cases.push(...extraCases);
+for (const p of plans) if (extend[p[0]]) p[3] += " " + extend[p[0]];
+plans.push(...extraPlans);
 export function pack(id, org) {
   const plan = plans.find((p) => p[0] === id);
   if (!plan || !plan[2].split(" ").includes(org))
     throw Error("No scoped draft");
   const [, title, , keys, level] = plan;
   const de = id === "language",
-    L = (a, b) => (de ? b : a);
+    L = (a, b) => (de ? b : id === "urdu" ? translations[a] || a : a);
+  const translations = {
+    "Plain text and read-aloud prompts": "متن اور زبانی مشق",
+    "Ask what would count as evidence.": "جواب کی وجہ دریافت کریں۔",
+    "Core idea": "بنیادی تصور",
+    "Work through the example": "مثال",
+    "Pause before the result. Ask for a prediction.":
+      "نتیجے سے پہلے اندازہ لگائیں۔",
+    "In pairs": "گروہی مشق",
+    "Pair a remote observer with a speaker. Swap roles.": "کردار تبدیل کریں۔",
+    Workshop: "عملی مشق",
+    "Check your understanding": "اپنی سمجھ جانچیں",
+    "Write one prediction.": "ایک اندازہ لکھیں۔",
+    "Underline the key rule.": "اہم نکتے کو نمایاں کریں۔",
+    "Explain each step aloud.": "ہر قدم کی وضاحت کریں۔",
+    "Use chat or a paper response.": "تحریری جواب دیں۔",
+    "Keep your working for review.": "اپنا کام محفوظ کریں۔",
+    "Choose independently and justify your answer.": "اپنے جواب کی وجہ بتائیں۔",
+    "Revisit the worked example and bring a question to the tutorial.":
+      "مثال پڑھیں اور ایک سوال تیار کریں۔",
+    "Formative only. One point each for accuracy, supporting evidence, reasoning and clear communication. Explain one improvement.":
+      "درستی، شواہد، دلیل اور وضاحت کے لیے ایک ایک نمبر۔ بہتری تجویز کریں۔",
+  };
+
   const lessons = keys.split(" ").map((key) => cases.find((x) => x[0] === key));
   return validate(
     {
@@ -364,15 +391,15 @@ export function pack(id, org) {
       school: schools[org] || "LessonAhead",
       board: "Independent practice only",
       code: org + "-01",
-      version: id + ".v1",
+      version: id + (extend[id] ? ".v2" : ".v1"),
       source: "Original internal teaching cases • mapping pending",
       rights: "Private academic review only",
-      language: de ? "Deutsch" : "English",
+      language: de ? "Deutsch" : id === "urdu" ? "Urdu" : "English",
       support: L("Plain text and read-aloud prompts", "Text und Vorlesen"),
       level,
       delivery: "Hybrid",
-      weeks: 1,
-      frequency: lessons.length,
+      weeks: ["accounts", "books"].includes(id) ? 1 : lessons.length,
+      frequency: ["accounts", "books"].includes(id) ? lessons.length : 1,
       minutes: 90,
       count: 6,
       outcomes: lessons.map((x) => x[2]),
