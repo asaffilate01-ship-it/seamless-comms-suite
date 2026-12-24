@@ -56,9 +56,8 @@ test("all pilots validate, unsupported institutions fail, learner projections om
       c.classes[0].content.markScheme = "PRIVATE-KEY";
       c.classes[0].content.slides[0].notes = "PRIVATE-NOTE";
       assert.doesNotMatch(handout(c), /PRIVATE-/);
-      if (org !== "lessonahead")
-        assert.doesNotMatch(JSON.stringify(project(c, org)), /PRIVATE-/);
-      else assert.throws(() => project(c, org));
+      assert.doesNotMatch(JSON.stringify(project(c, org)), /PRIVATE-/);
+      assert.throws(() => project(c, "wrong"));
     }
     assert.throws(() => pack(id, "unknown"));
   }
