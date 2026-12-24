@@ -33,19 +33,20 @@ export function handout(draft) {
 <h1 id="name"></h1>
 <label for="classes">${de ? "Unterricht" : "Workshop session"}</label><select id="classes"></select>
 <p id="goal"></p>
-<section id="stage" aria-live="polite"><small id="counter"></small><h2 id="heading"></h2><div id="body"></div><p><small id="hint"></small></p></section>
+<section id="stage" dir="auto" aria-live="polite"><small id="counter"></small><h2 id="heading"></h2><div id="body"></div><p><small id="hint"></small></p></section>
 <progress id="progress" max="6" aria-label="Slides"></progress>
 <nav><button id="back">${de ? "Zurück" : "Previous"}</button><button id="print">${de ? "Drucken" : "Print handout"}</button><button class="primary" id="next">${de ? "Weiter" : "Next slide"}</button></nav>
 <details><summary>${de ? "Lokale Aufzeichnung" : "Watch a local class recording"}</summary><p>${de ? "Eine freigegebene lokale Datei wählen. Kein Upload." : "Choose an authorised video on this device. Nothing is uploaded. Select the matching class above."}</p><input type=file id=video accept="video/*" aria-label="Video"><video id=film controls hidden></video></details>
-<section><small>01 &nbsp; / &nbsp; ${de ? "HANDOUT" : "DIGITAL HANDOUT"}</small><h2 id="topic"></h2><p id="explanation"></p><p id="example"></p><h3>${de ? "Zusammenarbeit" : "In class or live online"}</h3><p id="activity"></p><h3>${de ? "Selbststudium" : "Independent and catch-up work"}</h3><p id="lab"></p><p id="reading"></p></section>
-<section><small>02 &nbsp; / &nbsp; ${de ? "ÜBUNG OHNE NOTE" : "UNGRADED PRACTICE"}</small><h2 id="prompt"></h2><div id="choices"></div><output id="feedback" aria-live="polite"></output></section>
-<section><small>03 &nbsp; / &nbsp; ${de ? "AUFGABE" : "COURSEWORK"}</small><h2>${de ? "Lösungsweg" : "Show your working"}</h2><p id="task"></p>
+<section dir="auto"><small>01 &nbsp; / &nbsp; ${de ? "HANDOUT" : "DIGITAL HANDOUT"}</small><h2 id="topic"></h2><p id="explanation"></p><p id="example"></p><h3>${de ? "Zusammenarbeit" : "In class or live online"}</h3><p id="activity"></p><h3>${de ? "Selbststudium" : "Independent and catch-up work"}</h3><p id="lab"></p><p id="reading"></p></section>
+<section dir="auto"><small>02 &nbsp; / &nbsp; ${de ? "ÜBUNG OHNE NOTE" : "UNGRADED PRACTICE"}</small><h2 id="prompt"></h2><div id="choices"></div><output id="feedback" aria-live="polite"></output></section>
+<section dir="auto"><small>03 &nbsp; / &nbsp; ${de ? "AUFGABE" : "COURSEWORK"}</small><h2>${de ? "Lösungsweg" : "Show your working"}</h2><p id="task"></p>
 <label for="work">${de ? "Eigene Notizen" : "Your working and reflection"}</label><textarea id="work" maxlength="20000"></textarea>
 <p>${de ? "Keine persönlichen Angaben. Vor dem Schließen speichern." : "Keep personal details out. Save before closing. This file does not submit or grade your work."}</p><button id="save" class="primary">${de ? "Alle Notizen speichern" : "Save all responses"}</button></section>
 <script>
 const data=${JSON.stringify(data).replaceAll("<", "\\u003c")},de=${de}
 const $=x=>document.getElementById(x),put=(x,y)=>$(x).textContent=y
 let i=0,j=0,url
+for(const n of document.querySelectorAll("h1,h2,p,textarea,option"))n.dir="auto";
 const notes=data.classes.map(()=>''), answers=data.classes.map(()=>null)
 put('name',data.title);put('version',data.version)
 data.classes.forEach((l,n)=>$('classes').add(new Option((n+1)+' · '+l.title,n)))
