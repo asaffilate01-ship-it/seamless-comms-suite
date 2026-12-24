@@ -29,3 +29,11 @@ Compare the report against the source. Correct omissions and accidental headings
 Run node curriculum/paper.mjs OUTPUT after node curriculum/export.mjs OUTPUT from the content creator service. The paper script writes only the practice HTML and teacher key. assessment.mjs is a local state transition rehearsal, not a connected gradebook. Its caller must supply the verified institution, role, identities, evidence and policy. Do not pass live records. Preserve independent review, appeals, identity checks and institutional audit storage before operational use.
 
 The new language examples need native academic review. Urdu lesson text has English navigation and requires typography checks on target devices. LessonAhead remains a separate offline draft without an institutional receiver. No video recordings, live meetings, regulated grades, exam bookings, accreditations, paid content, publication or commercial licence are included.
+
+## Commissioning checks
+
+Use test:storage for isolated inbox rehearsals, including the candidate 003 migration. Verify the central constraint name and allowed institutions against the deployment first. A rollback requires checking that no LessonAhead space exists before restoring the previous constraint. The standalone receiver template needs a separate reviewed deployment in LessonAhead with SCHOOL replaced by lessonahead. Never reuse another organisation’s credentials. Verify a denied request, a synthetic delivery, replay and the local review hold before enabling staff access. Keep secrets outside Git.
+
+The hybrid panel opens approved Teams meeting links at staff request. It previews local files, clears inputs when classes change and exports counts only. There is no synchronised register or recording upload. Keep using the institution’s authorised register.
+
+review-store.mjs stores a synthetic assessment history for regression testing. It requires a separately verified LMS identity, rubric, role assignment and tenant. Never expose open or submit directly to a client. Use synthetic data only. Each attempt has its own revision and request history. An appeal does not erase earlier marks. AI feedback remains restricted to permitted internal practice. A qualified assessor must independently assess each criterion. No grade is published by this adapter.
