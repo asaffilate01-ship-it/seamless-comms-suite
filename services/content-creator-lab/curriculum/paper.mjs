@@ -88,7 +88,7 @@ export function paper() {
  <button id=mark>Check Part A</button><button id=save>Save responses for tutor</button><output id=result aria-live=polite></output>
  <script>
  const keys=${JSON.stringify(questions.map((q) => [q.key, q.why]))},sets=Array.from(document.querySelectorAll('fieldset')),read=()=>sets.map(s=>s.querySelector(':checked')?.value??'')
- document.onchange=()=>{document.querySelector('nav').textContent=read().filter(x=>x!=='').length+' / 35 answered';document.querySelector('#result').textContent='';sets.forEach(s=>s.querySelector('output').textContent='')}
+ document.onchange=(event)=>{if(event.target.type!=='radio')return;document.querySelector('nav').textContent=read().filter(x=>x!=='').length+' / 35 answered';document.querySelector('#result').textContent='';sets.forEach(s=>s.querySelector('output').textContent='')}
  document.querySelector('#mark').onclick=()=>{let points=0;read().forEach((v,i)=>{const right=v===String(keys[i][0]);if(right)points+=2;sets[i].querySelector('output').textContent=v===''?'Unanswered':(right?'Correct. ':'Review. ')+keys[i][1]});document.querySelector('#result').textContent=points+' / 70 practice marks. Part B requires tutor review. No final grade.'}
  document.querySelector('#save').onclick=()=>{let a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify({paper:'Independent reporting 01',selections:read().map((s,n)=>s===''?null:sets[n].querySelectorAll('label')[Number(s)].textContent.trim()),written:Array.from(document.querySelectorAll('textarea'),t=>t.value)},null,2)],{type:'application/json'}));a.download='accounting-responses.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
  </script></html>`;
