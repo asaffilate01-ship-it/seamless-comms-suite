@@ -2,16 +2,17 @@ import { DatabaseSync } from "node:sqlite";
 import { records, analytics, requireValue } from "./records.mjs";
 import { cases, plans } from "../curriculum/pilots.mjs";
 import { randomUUID } from "node:crypto";
-export function bankFor(org) {
+export function bankFor(org, plan = "") {
   const keys = new Set(
     plans
-      .filter((p) => p[2].split(" ").includes(org))
+      .filter((p) => (!plan || p[0] === plan) && p[2].split(" ").includes(org))
       .flatMap((p) => p[3].split(" ")),
   );
   return cases
     .filter((row) => keys.has(row[0]))
-    .map(([id, title, outcome, , , , , prompt, options, key]) => ({
-      prompt: title + " · " + prompt,
+    .map(([id, title, outcome, , , , scenario, prompt, options, key, why]) => ({
+      prompt: title + " · " + scenario + " " + prompt,
+      why,
       options,
       key,
       outcome,
@@ -47,15 +48,31 @@ export function rehearsal() {
       mfa: true,
     };
     const store = records(entry.db, actor);
-    const bank = bankFor(org);
+    const programmes = plans
+      .filter((p) => p[2].split(" ").includes(org))
+      .map(([id, title]) => ({ id, title }));
+    const previous = entry.id ? store.resume(entry.id) : null;
+    const retry = body.action === "start" && body.revise === true;
+    const selected =
+      body.action === "start" && !retry
+        ? (body.plan ?? "")
+        : (entry.plan ?? "");
+    requireValue(selected === "" || programmes.some((p) => p.id === selected));
+    const bank = bankFor(org, selected);
     if (body.action === "start") {
       requireValue(entry.count < 30 && [0, 5, 10].includes(body.extra));
+      requireValue(!previous || previous.result);
+      const topics = [...new Set(bank.map((q) => q.outcome))];
+      const rotation = (entry.count * 10) % topics.length;
+      const requested = retry
+        ? previous?.result?.revise
+        : [...topics.slice(rotation), ...topics.slice(0, rotation)];
+      requireValue(requested?.length);
       const blueprint = Object.fromEntries(
-        [...new Set(bank.map((q) => q.outcome))]
-          .slice(0, 10)
-          .map((x) => [x, 1]),
+        requested.slice(0, 10).map((x) => [x, 1]),
       );
       entry.id = store.start("studio-v1", bank, blueprint, 10, body.extra).id;
+      entry.plan = selected;
       entry.count++;
     } else if (body.action === "answer" || body.action === "submit") {
       requireValue(entry.id && entry.id === body.id);
@@ -69,7 +86,20 @@ export function rehearsal() {
     const attempt = entry.id ? store.resume(entry.id) : null;
     return {
       attempt,
+      programmes,
+      selected,
       available: bank.length,
+      review: attempt?.result
+        ? attempt.items.map((item, i) => {
+            const q = bank.find((x) => x.prompt === item.prompt);
+            return {
+              prompt: item.prompt,
+              choice: item.options[attempt.answers[i]] ?? null,
+              answer: q.options[q.key],
+              why: q.why,
+            };
+          })
+        : [],
       events: store.pending(),
       analysis: attempt?.result
         ? analytics(entry.db, { ...actor, role: "assessor" }, "studio-v1")

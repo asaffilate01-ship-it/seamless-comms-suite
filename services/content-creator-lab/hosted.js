@@ -1,5 +1,5 @@
-import { rehearsal,bankFor } from "./portability/practice.mjs";
-import { packCourse,questionArchive } from "./portability/pack.mjs";
+import { rehearsal, bankFor } from "./portability/practice.mjs";
+import { packCourse, questionArchive } from "./portability/pack.mjs";
 import { annual } from "./curriculum/year.mjs";
 import { gateway } from "./education/gateway.mjs";
 import { createServer } from "node:http";
@@ -12,8 +12,8 @@ import { deck, handbook, assessment, player } from "./exports.js";
 import { schools, learner, validate } from "./web/course.js";
 
 const assets = {
-  "/inspect.js":"web/inspect.js",
-  "/practice.js":"web/practice.js",
+  "/inspect.js": "web/inspect.js",
+  "/practice.js": "web/practice.js",
   "/session.js": "web/session.js",
   "/presenter.js": "web/presenter.js",
   "/equipment.js": "web/equipment.js",
@@ -149,8 +149,13 @@ export function hosted(env, remote = fetch) {
       const body = JSON.parse(Buffer.concat(parts));
       const { org, i, course, format } = body;
       if (!orgs.includes(org)) return send({}, 403);
-      if(path==="/question-bank")return send(await questionArchive(bankFor(org)),200,"application/octet-stream");
-      if(path==="/practice")return send(practice(org,user.id,body));
+      if (path === "/question-bank")
+        return send(
+          await questionArchive(bankFor(org)),
+          200,
+          "application/octet-stream",
+        );
+      if (path === "/practice") return send(practice(org, user.id, body));
       if (cloud && (path === "/api/education/v1" || path === "/availability")) {
         const probe = path === "/availability";
         if (!probe && body.institution !== org) return send({}, 403);
@@ -217,10 +222,14 @@ export function hosted(env, remote = fetch) {
         out = await handbook(org, c, format === "guide", "draft");
       else if (format === "paper" || format === "key")
         out = await assessment(c, format === "key");
-      else if (format === "scorm12" || format === "scorm2004") out = await packCourse(c, format);
+      else if (format === "scorm12" || format === "scorm2004")
+        out = await packCourse(c, format);
       else if (format === "html")
         out =
-          !c.classes.some(x=>x.content.slides.some(s=>s.kind)) && org !== "lessonahead" && c.title === catalog[org].title && c.version === catalog[org].version
+          !c.classes.some((x) => x.content.slides.some((s) => s.kind)) &&
+          org !== "lessonahead" &&
+          c.title === catalog[org].title &&
+          c.version === catalog[org].version
             ? player(learner(c), schools[org] + " · Draft")
             : handout(c);
       else return send({}, 422);

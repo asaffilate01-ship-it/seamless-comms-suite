@@ -19,6 +19,9 @@ export function practice(api, safe, download) {
       available,
       events,
       analysis,
+      programmes,
+      selected,
+      review,
     } = await api("practice", data);
     clearInterval(timer);
     root.replaceChildren();
@@ -31,10 +34,22 @@ export function practice(api, safe, download) {
       root.append(node("p", "No scoped practice questions yet."));
       return;
     }
-    if (!a || a.result)
+    if (!a || a.result) {
+      const label = node("label", "Choose a teaching pack");
+      const select = node("select", "");
+      select.add(new Option("Across this institution", ""));
+      for (const p of programmes) select.add(new Option(p.title, p.id));
+      select.value = selected;
+      label.append(select);
+      root.append(label);
       button("Start new practice", () =>
-        run({ action: "start", extra: Number(extra.value) }),
+        run({
+          action: "start",
+          plan: select.value,
+          extra: Number(extra.value),
+        }),
       );
+    }
     if (!a) return;
     const { id, revision, result } = a;
     if (result) {
@@ -49,6 +64,25 @@ export function practice(api, safe, download) {
       );
       for (const outcome of result.revise)
         root.append(node("p", "Revisit · " + outcome));
+      if (result.revise.length)
+        button("Practise missed outcomes", () =>
+          run({ action: "start", revise: true, extra: Number(extra.value) }),
+        );
+      for (const row of review) {
+        const detail = node("details", "");
+        detail.append(
+          node(
+            "summary",
+            (row.choice === row.answer ? "Correct" : "Revisit") +
+              " · " +
+              row.prompt,
+          ),
+          node("p", "Your response · " + (row.choice ?? "Skipped")),
+          node("p", "Answer · " + row.answer),
+          node("p", row.why),
+        );
+        root.append(detail);
+      }
       const report = node("details", "");
       report.append(
         node("summary", "Question analysis across completed rehearsals"),

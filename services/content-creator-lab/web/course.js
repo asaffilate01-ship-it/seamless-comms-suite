@@ -44,18 +44,36 @@ export function check(ok, msg = "Check all required fields") {
 const str = (v, max = 300) =>
   typeof v === "string" && v.trim() && v.length <= max;
 export const kinds = {
- text:"Explanation",flashcard:"Flashcard · title as prompt",checklist:"Checklist · one item per line",
- sequence:"Ordering · enter correct order by line",timeline:"Timeline · one event per line",
- decision:"Decision · choice | consequence per line",glossary:"Glossary · term | meaning per line",
- recall:"Exact recall · public answer in support"
-}
-export function slideKind(s){
- const kind=s.kind??"text"
- check(typeof kind==="string"&&Object.hasOwn(kinds,kind),"Unknown slide type")
- const lines=s.body.split("\n").filter(x=>x.trim())
- if(["decision","glossary"].includes(kind))check(lines.every(x=>x.split("|").length===2&&x.split("|").every(v=>v.trim())),"Use label | explanation on each line")
- if(["sequence","decision"].includes(kind))check(lines.length>=2&&new Set(lines.map(x=>x.split("|")[0].trim())).size===lines.length,"Use at least two distinct options")
- return kind==="text"?{}:{kind}
+  text: "Explanation",
+  flashcard: "Flashcard · title as prompt",
+  checklist: "Checklist · one item per line",
+  sequence: "Ordering · enter correct order by line",
+  timeline: "Timeline · one event per line",
+  decision: "Decision · choice | consequence per line",
+  glossary: "Glossary · term | meaning per line",
+  recall: "Exact recall · public answer in support",
+};
+export function slideKind(s) {
+  const kind = s.kind ?? "text";
+  check(
+    typeof kind === "string" && Object.hasOwn(kinds, kind),
+    "Unknown slide type",
+  );
+  const lines = s.body.split("\n").filter((x) => x.trim());
+  if (["decision", "glossary"].includes(kind))
+    check(
+      lines.every(
+        (x) => x.split("|").length === 2 && x.split("|").every((v) => v.trim()),
+      ),
+      "Use label | explanation on each line",
+    );
+  if (["sequence", "decision"].includes(kind))
+    check(
+      lines.length >= 2 &&
+        new Set(lines.map((x) => x.split("|")[0].trim())).size === lines.length,
+      "Use at least two distinct options",
+    );
+  return kind === "text" ? {} : { kind };
 }
 export function lesson(l, n) {
   check(
@@ -77,7 +95,7 @@ export function lesson(l, n) {
   return {
     title: l.title,
     ...pick(l, materials),
-    slides: l.slides.map((s) => ({...pick(s, fields),...slideKind(s)})),
+    slides: l.slides.map((s) => ({ ...pick(s, fields), ...slideKind(s) })),
   };
 }
 function pick(o, keys) {
@@ -177,7 +195,10 @@ export function learner(c) {
       ids,
       title: l.title,
       ...pick(l, studentKeys),
-      slides: l.slides.map((s) => ({...pick(s, ["title", "body", "support"]),...slideKind(s)})),
+      slides: l.slides.map((s) => ({
+        ...pick(s, ["title", "body", "support"]),
+        ...slideKind(s),
+      })),
     })),
   };
 }

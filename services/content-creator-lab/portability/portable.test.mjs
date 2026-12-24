@@ -103,3 +103,24 @@ test("runtime rejects invalid state, unsupported fields and failed storage", () 
   assert.equal(r.Commit(""), "false");
   assert.equal(r.Terminate(""), "false");
 });
+test("course scopes, context, answer explanations and targeted revision", () => {
+  const run = rehearsal();
+  const go = (body) => run("skillfinch", "one", body);
+  const plans = go({ action: "resume" }).programmes;
+  assert.throws(() => go({ action: "start", plan: "no-such-pack", extra: 0 }));
+  const first = go({ action: "start", plan: plans[0].id, extra: 0 });
+  assert.equal(first.review.length, 0);
+  assert.throws(() => go({ action: "start", extra: 0 }));
+  const done = go({ action: "submit", id: first.attempt.id, revision: 0 });
+  assert(done.review.every((r) => r.why && r.answer));
+  const retry = go({ action: "start", revise: true, extra: 0 });
+  assert.deepEqual(
+    new Set(retry.attempt.items.map((q) => q.outcome)),
+    new Set(done.attempt.result.revise),
+  );
+  assert.equal(retry.selected, plans[0].id);
+  const bank = bankFor("skillfinch");
+  assert(
+    bank.some((q) => q.prompt.includes("£2,400") && q.prompt.includes("£810")),
+  );
+});

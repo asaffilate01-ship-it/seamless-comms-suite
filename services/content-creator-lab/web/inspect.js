@@ -95,6 +95,9 @@ export async function inspect(file) {
     ),
   );
   check(resources.length);
+  const refs = new Set(
+    nodes("item").map((x) => x.getAttribute("identifierref")),
+  );
   for (const resource of resources) {
     const path = decodeURIComponent(
       (resource.getAttribute("href") || "").split(/[?#]/)[0],
@@ -102,12 +105,8 @@ export async function inspect(file) {
     check(
       safe(path) &&
         files.has(path) &&
-        nodes("item").some(
-          (item) =>
-            item.getAttribute("identifierref") ===
-              resource.getAttribute("identifier") &&
-            resource.getAttribute("identifier"),
-        ),
+        resource.getAttribute("identifier") &&
+        refs.has(resource.getAttribute("identifier")),
     );
   }
   return (

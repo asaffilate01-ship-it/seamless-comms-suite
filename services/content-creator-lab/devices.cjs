@@ -75,21 +75,31 @@ const { chromium } = require("playwright"),
       await page.click("#challenge button.primary");
       await page.waitForSelector("#editor h2");
       await page.click("#resumePractice");
-      await page.getByText("Start new practice",{exact:true}).click();
+      await page.getByText("Start new practice", { exact: true }).click();
       await page.locator("#practice input").first().check();
       await page.click("#resumePractice");
-      assert.equal(await page.locator("#practice input:checked").count(),1);
-      page.once("dialog",d=>d.accept());
-      await page.getByText("Submit practice",{exact:true}).click();
+      assert.equal(await page.locator("#practice input:checked").count(), 1);
+      page.once("dialog", (d) => d.accept());
+      await page.getByText("Submit practice", { exact: true }).click();
       await page.waitForSelector("#practice h3");
       const zipDownload = page.waitForEvent("download");
       await page.click("#scorm2004");
       const zip = await zipDownload;
       await page.setInputFiles("#inspectZip", await zip.path());
-      await page.waitForFunction(()=>document.getElementById("inspection").textContent.includes("1 launch"));
-      await page.setInputFiles("#inspectZip",{name:"invalid.zip",mimeType:"application/zip",buffer:Buffer.from("bad")});
-      await page.waitForFunction(()=>document.getElementById("inspection").textContent.includes("Unable"));
-      assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+      await page.waitForFunction(() =>
+        document.getElementById("inspection").textContent.includes("1 launch"),
+      );
+      await page.setInputFiles("#inspectZip", {
+        name: "invalid.zip",
+        mimeType: "application/zip",
+        buffer: Buffer.from("bad"),
+      });
+      await page.waitForFunction(() =>
+        document.getElementById("inspection").textContent.includes("Unable"),
+      );
+      assert(
+        await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+      );
       assert(
         await page.evaluate(() => document.body.scrollWidth <= innerWidth),
       );
@@ -191,6 +201,17 @@ const { chromium } = require("playwright"),
       assert.equal(await page.inputValue("#meeting"), "");
       assert.equal(await page.inputValue("#online"), "");
       assert.equal(await page.isVisible("#join"), false);
+      let approvals = 0;
+      await page.route("**/availability", (r) =>
+        r.fulfill({ json: { configured: true } }),
+      );
+      await page.route("**/api/education/v1", (r) => {
+        const action = r.request().postDataJSON().action;
+        if (action === "approve") approvals++;
+        return r.fulfill({
+          json: action === "save" ? { id: "draft", revision: 1 } : [],
+        });
+      });
       await page.selectOption("#org", "traindirekt");
       await page.waitForFunction(
         () => document.getElementById("title").value === "IT-Grundlagen",
@@ -198,6 +219,32 @@ const { chromium } = require("playwright"),
       const down = page.waitForEvent("download");
       await page.click("#pptx");
       assert((await down).suggestedFilename().endsWith("pptx"));
+      if (!(await page.isVisible("#upload"))) await page.getByText("Omniqora cloud library and review").click();
+      await page.click("#upload");
+      await page.waitForFunction(() =>
+        document
+          .getElementById("cloudState")
+          .textContent.includes("Saved revision"),
+      );
+      await page.fill("#title", "Local change");
+      await page.click("#save");
+      await page.click("#approve");
+      assert.match(await page.innerText("#status"), /unchanged cloud revision/);
+      assert.equal(approvals, 0);
+      await page.selectOption(
+        '[aria-label="Learning interaction"]',
+        "flashcard",
+      );
+      await page.click("#upload");
+      assert.match(await page.innerText("#status"), /six plain slides/);
+      if (!(await page.isVisible("#slideCount"))) await page.getByText("Hybrid curriculum and syllabus revisions").click();
+      await page.fill("#slideCount", "7");
+      await page.click("#resizeSlides");
+      assert.equal(
+        await page.locator("#editor button[aria-pressed]").count(),
+        7,
+      );
+      assert.deepEqual(errors, []);
       await page.close();
     }
   } finally {
