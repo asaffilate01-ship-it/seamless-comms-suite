@@ -13,7 +13,7 @@ test("portable private schema, no auto-release or duplicate teaching module", as
   const db = new DatabaseSync(":memory:");
   snapshot(db);
   const count = (q) => db.prepare(q).get().n;
-  assert.equal(count("select count(*) n from lesson"), 128);
+  assert.equal(count("select count(*) n from lesson"), 180);
   assert.equal(
     count("select count(*) n from programme_module where module_id='ledgers'"),
     2,
@@ -116,4 +116,62 @@ test("local tools restrict discovery and deny marks, cross-institution data and 
   assert.ok(call("constructor").error);
   assert.throws(() => tools(db, "unrecognised"));
   db.close();
+});
+import { advance } from "./assessment.mjs";
+import { questions, long, paper } from "./paper.mjs";
+test("independent practice totals and no tutor long-form solutions in HTML", () => {
+  assert.equal(questions.length, 35);
+  assert.equal(questions.length * 2 + long.length * 15, 100);
+  assert.equal(new Set(questions.map((q) => q.prompt)).size, 35);
+  for (const q of questions)
+    assert(q.options[q.key] && new Set(q.options).size === 3 && q.why);
+  for (const q of long) assert(!paper().includes(q[2]));
+});
+test("human-only, independent review, appeal and policy boundaries", () => {
+  const s = {
+    org: "s",
+    policy: "human_only",
+    phase: "submitted",
+    assistant: "bot",
+    assessor: "a",
+    moderator: "m",
+    learner: "l",
+    appealReviewer: "r",
+    history: [],
+    rubric: "r1",
+    maxima: [2, 3],
+  };
+  const actor = (role) => ({ org: s.org, id: s[role], role, mfa: true });
+  const p = { reason: "fictional evidence", fullReview: true, marks: [2, 2] };
+  assert.throws(() =>
+    advance(s, actor("assistant"), "suggest", { text: "x", reason: "test" }),
+  );
+  assert.throws(() =>
+    advance(s, { ...actor("assessor"), org: "x" }, "mark", p),
+  );
+  assert.throws(() =>
+    advance(s, actor("assessor"), "mark", { ...p, marks: [3, 2] }),
+  );
+  const marked = advance(s, actor("assessor"), "mark", p);
+  assert.throws(() =>
+    advance(
+      { ...marked, moderator: "a" },
+      { ...actor("moderator"), id: "a" },
+      "confirm",
+      p,
+    ),
+  );
+  const reviewed = advance(marked, actor("moderator"), "confirm", p);
+  const appeal = advance(reviewed, actor("learner"), "appeal", p);
+  const back = advance(appeal, actor("appealReviewer"), "reassess", p);
+  const again = advance(back, actor("assessor"), "mark", {
+    ...p,
+    marks: [2, 3],
+  });
+  assert.equal(again.history.length, 5);
+  assert.deepEqual(again.history[0].marks, [2, 2]);
+  assert.deepEqual(s.history, []);
+  assert.throws(() =>
+    advance({ ...s, policy: "external" }, actor("assessor"), "mark", p),
+  );
 });
