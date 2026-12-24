@@ -81,6 +81,15 @@
           <label>Teaching pack<select id="packs"></select></label>
           <button id="pilot">Open a private copy</button>
           <p id="schedule"></p>
+          <div class="bar">
+            <label
+              >Slides per class (3–30)<input
+                type="number"
+                min="3"
+                max="30"
+                id="slideCount" /></label
+            ><button id="resizeSlides">Resize all classes</button>
+          </div>
           <label
             >Classes per teaching week<input
               type="number"
@@ -129,21 +138,96 @@
         </section>
         <details id="sessionPanel">
           <summary>Hybrid class and recording preview</summary>
-          <p>Use an approved meeting and consent-cleared files. Previews stay on this device. Changing class clears the fields.</p>
-          <label>Teams meeting link<input id="meeting" type="url" autocomplete="off" /></label>
+          <p>
+            Use an approved meeting and consent-cleared files. Previews stay on
+            this device. Changing class clears the fields.
+          </p>
+          <label
+            >Teams meeting link<input
+              id="meeting"
+              type="url"
+              autocomplete="off"
+          /></label>
           <span id="meetingState" role="status"></span>
-          <a id="join" target="_blank" rel="noopener noreferrer" hidden>Open Teams</a>
-          <label>Local video<input id="clip" type="file" accept="video/mp4,video/webm" /></label>
+          <a id="join" target="_blank" rel="noopener noreferrer" hidden
+            >Open Teams</a
+          >
+          <label
+            >Local video<input
+              id="clip"
+              type="file"
+              accept="video/mp4,video/webm"
+          /></label>
           <label>Captions<input id="vtt" type="file" accept=".vtt" /></label>
-          <video id="recording" width="240" controls playsinline preload="metadata"></video>
-          <p>Count each participant once. Keep named attendance in your authorised register.</p>
-          <label>Local class date<input type="date" id="sessionDate" required /></label>
-          <label>In room<input type="number" min="0" max="10000" required id="inRoom" /></label>
-          <label>Online<input type="number" min="0" max="10000" required id="online" /></label>
+          <video
+            id="recording"
+            width="240"
+            controls
+            playsinline
+            preload="metadata"
+          ></video>
+          <p>
+            Count each participant once. Keep named attendance in your
+            authorised register.
+          </p>
+          <label
+            >Local class date<input type="date" id="sessionDate" required
+          /></label>
+          <label
+            >In room<input
+              type="number"
+              min="0"
+              max="10000"
+              required
+              id="inRoom"
+          /></label>
+          <label
+            >Online<input
+              type="number"
+              min="0"
+              max="10000"
+              required
+              id="online"
+          /></label>
           <button id="logSession">Download class headcount</button>
         </details>
         <div id="editor"></div>
         <section>
+          <h2>Assessment rehearsal</h2>
+          <p>
+            Staff only · Original practice questions for this institution. Ten
+            minutes plus your adjustment. Answers stay in this server process
+            for up to one hour. No official results.
+          </p>
+          <div class="bar">
+            <label
+              >Extra time for next attempt
+              <select id="extraTime">
+                <option value="0">None</option>
+                <option value="5">5 minutes</option>
+                <option value="10">10 minutes</option>
+              </select></label
+            ><button id="resumePractice">Open / resume practice</button>
+          </div>
+          <div id="practice"></div>
+          <button id="questionBank">
+            Export institution practice bank · QTI 3 draft with answers
+          </button>
+          <h2>Learning packages</h2>
+          <p>
+            Private review only. Confirm rights before sharing. Session
+            completion tracks self-review and awards no marks.
+          </p>
+          <div class="bar">
+            <button id="scorm12">SCORM 1.2 draft</button
+            ><button id="scorm2004">SCORM 2004 draft</button>
+          </div>
+          <label
+            >Check a supplier ZIP on this device<input
+              type="file"
+              id="inspectZip"
+              accept=".zip" /></label
+          ><output role="status" id="inspection"></output>
           <h2>Teaching materials</h2>
           <div class="bar">
             <button id="guide">Teacher guide</button

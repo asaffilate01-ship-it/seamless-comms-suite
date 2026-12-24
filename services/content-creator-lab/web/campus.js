@@ -1,9 +1,11 @@
+import { inspect } from "./inspect.js";
+import { practice } from "./practice.js";
 import { sessionPanel } from "./session.js";
 import { manifest, compare, fork } from "./revisions.js";
 import { present } from "./presenter.js";
 import { assistant } from "./assistant.js";
 import { equipment } from "./equipment.js";
-import { schools, materials, fields, validate } from "./course.js";
+import { schools, kinds, materials, fields, validate } from "./course.js";
 const $ = (id) => document.getElementById(id),
   say = (t) => ($("status").textContent = t);
 const { url, key } = await (await fetch("/config")).json();
@@ -35,6 +37,7 @@ const safe = (fn) => async (e) => {
     document.body.inert = false;
   }
 };
+const resetPractice = practice(api, safe, download);
 const check = ({ data, error }) => {
   if (error)
     throw Error(
@@ -123,7 +126,8 @@ onbeforeunload = (e) => {
     e.returnValue = true;
   }
 };
-let current = null;
+let current = null,
+  cloudSnapshot = "";
 function localDraft() {
   current = null;
   $("cloudState").textContent =
@@ -157,6 +161,7 @@ async function library() {
       )
         throw Error("Wrong course or class format.");
       c = draft;
+      cloudSnapshot = JSON.stringify(draft);
       current = { id: row.id, revision: row.revision };
       dirty = false;
       i = j = 0;
@@ -169,17 +174,25 @@ async function library() {
 $("sync").onclick = safe(library);
 $("upload").onclick = safe(async () => {
   const draft = validate(c, true);
+  if (
+    draft.count !== 6 ||
+    draft.classes.some((x) => x.content.slides.some((s) => s.kind))
+  )
+    throw Error(
+      "Save this layout as a staff file. Native receivers support six plain slides only.",
+    );
   const revision = await cloud("save", {
     ...(current || { id: crypto.randomUUID(), revision: 0 }),
     draft,
   });
   current = revision;
+  cloudSnapshot = JSON.stringify(draft);
   dirty = false;
   $("cloudState").textContent = "Saved revision " + revision.revision;
   await library();
 });
 $("approve").onclick = safe(async () => {
-  if (!current || dirty)
+  if (!current || dirty || JSON.stringify(validate(c, true)) !== cloudSnapshot)
     throw Error("Open an unchanged cloud revision for independent review.");
   if (
     !confirm(
@@ -198,6 +211,8 @@ async function open() {
   try {
     const data = await api("template", { org: next });
     org = next;
+    resetPractice();
+    $("inspection").textContent = "";
     localDraft();
     $("brand").textContent = schools[org];
     c = data;
@@ -257,10 +272,12 @@ $("work").addEventListener("input", (e) => {
   if (e.target.id !== "compare") resetMap();
 });
 function render() {
-  showSession(c,i);
+  showSession(c, i);
   resetMap();
   $("frequency").value = c.frequency;
   $("minutes").value = c.minutes;
+  $("minutes").min = c.count;
+  $("slideCount").value = c.count;
   $("schedule").textContent =
     c.version +
     " · " +
@@ -308,7 +325,49 @@ function render() {
     }
   }
   show();
-  card.append(bar, p);
+  const type = document.createElement("select");
+  type.setAttribute("aria-label", "Learning interaction");
+  for (const [key, label] of Object.entries(kinds))
+    type.add(new Option(label, key));
+  type.value = s.kind || "text";
+  type.onchange = () => {
+    s.kind = type.value;
+    dirty = true;
+  };
+  const tip = document.createElement("p");
+  tip.textContent =
+    "Interactions appear in SCORM and interactive handouts. Support text and recall answers are public. Save as a staff file for editing.";
+  function move(from, to) {
+    if (from === to) return;
+    l.slides.splice(to, 0, ...l.slides.splice(from, 1));
+    j = to;
+    dirty = true;
+    render();
+    $("editor").querySelector("[aria-pressed=true]").focus();
+  }
+  let source;
+  Array.from(bar.children).forEach((btn, n) => {
+    btn.draggable = true;
+    btn.ondragstart = () => {
+      source = n;
+    };
+    btn.ondragend = () => {
+      source = undefined;
+    };
+    btn.ondragover = (e) => e.preventDefault();
+    btn.ondrop = (e) => {
+      e.preventDefault();
+      if (Number.isInteger(source)) move(source, n);
+    };
+  });
+  for (const d of [-1, 1]) {
+    const btn = document.createElement("button");
+    btn.textContent = d < 0 ? "Move earlier" : "Move later";
+    btn.disabled = !l.slides[j + d];
+    btn.onclick = () => move(j, j + d);
+    bar.append(btn);
+  }
+  card.append(bar, p, tip, type);
   for (const k of fields)
     edit(card, s, k, k === "notes" ? "Private speaker notes" : k);
   card.oninput = show;
@@ -406,13 +465,15 @@ $("load").onchange = safe(async (e) => {
     !Number.isInteger(d.frequency) ||
     d.frequency < 1 ||
     d.weeks * d.frequency !== d.classes.length ||
-    d.count !== 6 ||
+    !Number.isInteger(d.count) ||
+    d.count < 3 ||
+    d.count > 30 ||
     d.classes.length !== d.outcomes?.length ||
     !d.classes.every(
       (x, n) =>
         x.ids?.length === 1 &&
         x.ids[0] === n &&
-        x.content?.slides?.length === 6 &&
+        x.content?.slides?.length === d.count &&
         x.content.slides.every((s) =>
           fields.every((k) => typeof s[k] === "string"),
         ),
@@ -438,6 +499,34 @@ $("pilot").onclick = safe(async () => {
   if (discard())
     fresh(validate(await api("pilot", { id: $("packs").value }), true));
 });
+$("resizeSlides").onclick = safe(() => {
+  const n = $("slideCount").valueAsNumber;
+  if (!Number.isInteger(n) || n < 3 || n > 30 || n > c.minutes)
+    throw Error("Choose 3–30 slides and allow at least one minute per slide.");
+  if (n === c.count) return;
+  if (
+    n < c.count &&
+    !confirm(
+      "Remove all slides after " +
+        n +
+        " in EVERY class of this local draft? Save a private copy first if needed.",
+    )
+  )
+    return;
+  for (const row of c.classes) {
+    const slides = row.content.slides;
+    slides.splice(n);
+    while (slides.length < n)
+      slides.push(Object.fromEntries(fields.map((k) => [k, ""])));
+  }
+  j = Math.min(j, n - 1);
+  c.count = n;
+  dirty = true;
+  render();
+  say(
+    "Class layout changed. Complete all slides before export. Native transfer requires six plain slides.",
+  );
+});
 $("pace").onclick = safe(() => {
   const f = $("frequency").valueAsNumber,
     m = $("minutes").valueAsNumber;
@@ -446,11 +535,11 @@ $("pace").onclick = safe(() => {
     f < 1 ||
     c.classes.length % f !== 0 ||
     !Number.isInteger(m) ||
-    m < 6 ||
+    m < c.count ||
     m > 240
   )
     throw Error(
-      "Choose an equal number of classes per week and 6–240 minutes per class.",
+      "Choose an equal number of classes per week and at least one minute per slide (240 minutes maximum).",
     );
   c.frequency = f;
   c.weeks = c.classes.length / f;
@@ -487,7 +576,7 @@ $("fork").onclick = safe(() => {
     fork(c, pending, (title) => ({
       title,
       ...Object.fromEntries(materials.map((k) => [k, ""])),
-      slides: Array.from({ length: 6 }, () =>
+      slides: Array.from({ length: c.count }, () =>
         Object.fromEntries(fields.map((k) => [k, ""])),
       ),
     })),
@@ -501,6 +590,8 @@ for (const format of [
   "paper",
   "key",
   "html",
+  "scorm12",
+  "scorm2004",
 ])
   $(format).onclick = safe(async () => {
     const course = validate(c, true);
@@ -512,7 +603,9 @@ for (const format of [
           ? "class-" + (i + 1) + ".pptx"
           : format === "html"
             ? "course.html"
-            : format + ".docx",
+            : format.startsWith("scorm")
+              ? format + "-draft.zip"
+              : format + ".docx",
     );
   });
 $("print").onclick = () => {
@@ -528,3 +621,23 @@ $("print").onclick = () => {
   print.remove();
 };
 $("present").onclick = () => present(c.classes[i].content, j);
+$("inspectZip").onchange = safe(async (event) => {
+  const input = event.target;
+  const file = input.files[0];
+  input.value = "";
+  $("inspection").textContent = "";
+  try {
+    $("inspection").textContent = await inspect(file);
+  } catch {
+    $("inspection").textContent =
+      "Unable to confirm package structure. Check the root manifest, internal launch paths and standard ZIP format (up to 32 MiB).";
+  }
+});
+$("questionBank").onclick = safe(async () => {
+  if (
+    confirm(
+      "This file contains the full institutional practice bank and scoring keys. Save only to private staff storage?",
+    )
+  )
+    download(await api("question-bank", {}, true), "staff-practice-qti3.zip");
+});

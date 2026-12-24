@@ -11,9 +11,9 @@
   },
   "scripts": {
     "start": "node hosted.js",
-    "test": "node --test curriculum/library.test.mjs hosted.test.js device.test.js education/gateway.test.mjs",
+    "test": "node --test portability/portable.test.mjs curriculum/library.test.mjs hosted.test.js device.test.js education/gateway.test.mjs",
     "test:storage": "node education/storage.test.mjs && node education/cloud.test.mjs",
-    "test:browser": "node devices.cjs"
+    "test:browser": "node devices.cjs && node portability/browser.mjs"
   },
   "dependencies": {
     "jszip": "3.10.1",
