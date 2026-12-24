@@ -363,7 +363,7 @@ export function pack(id, org) {
   if (!plan || !plan[2].split(" ").includes(org))
     throw Error("No scoped draft");
   const [, title, , keys, level] = plan;
-  const de = ["language", "deberuf", "dehotel"].includes(id),
+  const de = ["language", "deberuf", "dehotel", "deoffice"].includes(id),
     L = (a, b) => (de ? b : id === "urdu" ? translations[a] || a : a);
   const translations = {
     "Plain text and read-aloud prompts": "متن اور زبانی مشق",

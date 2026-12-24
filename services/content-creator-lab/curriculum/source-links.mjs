@@ -1,5 +1,8 @@
 // Official reference targets for subject review only. No permission, approval or mapping inferred.
 export const links = {
+  ukmath: "https://assets.publishing.service.gov.uk/media/66311914f3e54f33b3bb08a5/Functional_Skills_Mathematics_Conditions_and_Requirements_2024.pdf",
+  pkaccounts: "https://navttc.gov.pk/LessonPlans/3Months/ComputerizedAccounting.pdf",
+  deoffice: "https://www.bibb.de/dienst/berufesuche/en/index_berufesuche.php/profile/apprenticeship/kfmfb25",
   skills:
     "https://learn.microsoft.com/en-us/certifications/resources/study-guides/AZ-900",
   aws: "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02.html",

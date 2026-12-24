@@ -1,0 +1,448 @@
+const $ = (id) => document.getElementById(id);
+const body = $("body"),
+  runs = $("runs"),
+  status = $("status");
+function add(parent, tag, text) {
+  const e = document.createElement(tag);
+  if (text != null) e.textContent = text;
+  parent.append(e);
+  return e;
+}
+let api,
+  busy = false;
+async function request(path, body) {
+  const {
+    data: { session },
+  } = await api.auth.getSession();
+  if (!session) throw Error();
+  const res = await fetch("./runs" + path, {
+    method: body ? "POST" : "GET",
+    body: body ? JSON.stringify(body) : undefined,
+    headers: {
+      Authorization: "Bearer " + session.access_token,
+      "Content-Type": "application/json",
+    },
+    cache: "no-store",
+    redirect: "error",
+  });
+  if (!res.ok) throw Error(res.status === 409 ? "conflict" : "unavailable");
+  return res.json();
+}
+async function perform(task) {
+  if (busy) return;
+  busy = true;
+  runs.disabled = $("reload").disabled = true;
+  body.inert = true;
+  status.textContent = "Checking programme…";
+  try {
+    await task();
+    status.textContent = runs.value ? "Up to date" : "No programmes assigned";
+  } catch (err) {
+    if (err.message === "conflict")
+      status.textContent =
+        "Action declined. Check the evidence and current stage. Copy any unsaved work before refreshing.";
+    else {
+      body.replaceChildren();
+      runs.replaceChildren();
+      $("role").textContent = "";
+      status.textContent =
+        "Request unavailable. Check your MFA session and refresh before retrying. Confirm any previous action in the record first.";
+    }
+  } finally {
+    busy = false;
+    runs.disabled = $("reload").disabled = false;
+    body.inert = false;
+  }
+}
+const rules = [
+  ["author", "unstarted", "draft", "Prepare draft", ""],
+  [
+    "reviewer",
+    "draft",
+    "review",
+    "Record independent review",
+    "rights accuracy assessment accessibility mapping",
+  ],
+  [
+    "registrar",
+    "reviewed",
+    "enrol",
+    "Register learner",
+    "route consent eligibility supportReview tutorCheck",
+  ],
+  [
+    "finance",
+    "enrolled",
+    "budget",
+    "Record approved budget",
+    "minor authority provider offer period",
+  ],
+  [
+    "finance",
+    "planned studying assessing decision",
+    "payment",
+    "Record payment evidence",
+    "minor reference",
+  ],
+  [
+    "finance",
+    "planned studying assessing decision",
+    "refund",
+    "Record refund evidence",
+    "minor reference",
+  ],
+  [
+    "tutor",
+    "planned studying",
+    "session",
+    "Schedule lesson",
+    "lesson mode room start",
+  ],
+  ["tutor", "studying", "attend", "Confirm attendance", "lesson evidence"],
+  ["learner", "studying", "submit", "Submit coursework", "work evidence"],
+  [
+    "assessor",
+    "submitted returned",
+    "mark",
+    "Record criterion marks",
+    "marks fullReview",
+  ],
+  ["moderator", "marked", "return", "Return for marking", ""],
+  ["moderator", "marked", "confirm", "Confirm moderated marks", ""],
+  ["learner", "decision", "appeal", "Request independent review", ""],
+  ["learner", "decision", "acknowledge", "Acknowledge reviewed result", ""],
+  ["appealReviewer", "appealed", "uphold", "Uphold assessment", ""],
+  ["appealReviewer", "appealed", "reassess", "Request reassessment", ""],
+  ["director", "decision", "close", "Record board decision and close", "board"],
+];
+const labels = {
+  minor: "Amount in minor units",
+  start: "Start in your local time",
+  lesson: "Lesson number",
+  marks: "Criterion marks, four integers from 0 to 2 separated by commas",
+  fullReview: "I have reviewed the full submission",
+  reason: "Decision and supporting reason",
+  tutorCheck: "Tutor check",
+  supportReview: "Support review",
+  work: "Your response",
+};
+const choices = {
+  to: [
+    "author",
+    "reviewer",
+    "registrar",
+    "finance",
+    "tutor",
+    "learner",
+    "assessor",
+    "moderator",
+    "appealReviewer",
+    "director",
+  ],
+  route: ["private", "employer", "adult", "apprenticeship", "public"],
+  mode: ["classroom", "live", "recorded", "self-study"],
+};
+function formFor(role, view, market, base) {
+  for (const [owner, phases, action, title, fields] of [
+    ...rules,
+    [
+      role,
+      "draft reviewed enrolled planned studying assessing decision",
+      "message",
+      "Add a private message",
+      "to",
+    ],
+  ]) {
+    if (
+      role !== owner ||
+      !phases
+        .split(" ")
+        .includes(
+          action !== "message" &&
+            ["assessor", "moderator", "appealReviewer"].includes(role)
+            ? view.stage
+            : view.phase,
+        )
+    )
+      continue;
+    const panel = add(body, "details");
+    add(panel, "summary", title);
+    const form = add(panel, "form");
+    const currency = { UK: "GBP", DE: "EUR", PK: "PKR" }[market];
+    if (role === "finance" && action !== "message")
+      add(
+        form,
+        "p",
+        currency + " · Records evidence only. No funds are transferred.",
+      );
+    for (const k of (fields + " reason").trim().split(" ")) {
+      const l = add(
+        form,
+        "label",
+        labels[k] || k[0].toUpperCase() + k.slice(1) + " reference",
+      );
+      const field = add(
+        l,
+        choices[k]
+          ? "select"
+          : ["reason", "work"].includes(k)
+            ? "textarea"
+            : "input",
+      );
+      field.name = k;
+      field.required = true;
+      if (choices[k])
+        for (const v of choices[k].filter((x) => k !== "to" || x !== role))
+          add(field, "option", v);
+      else if (k === "fullReview") field.type = "checkbox";
+      else if (k === "start") field.type = "datetime-local";
+      else if (["lesson", "minor"].includes(k)) {
+        field.type = "number";
+        field.min = k === "lesson" ? 1 : 0;
+      } else if (k === "marks") field.pattern = "[0-2](, *[0-2]){3}";
+      else if (["reason", "work"].includes(k)) {
+        field.minLength = 4;
+        field.maxLength = 1200;
+      } else {
+        field.pattern = "[A-Za-z0-9_\\-]{1,80}";
+        field.title = "Letters, numbers, underscores and hyphens only";
+      }
+    }
+    add(form, "button", title);
+    let key = crypto.randomUUID();
+    form.oninput = () => {
+      key = crypto.randomUUID();
+    };
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const payload = Object.fromEntries(new FormData(form));
+      if (role === "finance" && action !== "message")
+        payload.currency = currency;
+      if (payload.start) payload.start = new Date(payload.start).getTime();
+      if (payload.marks) {
+        payload.marks = payload.marks.split(",").map(Number);
+        payload.fullReview = true;
+      }
+      for (const k of ["minor", "lesson"])
+        if (k in payload) payload[k] = Number(payload[k]);
+      if (!confirm(title + "? This decision will be recorded.")) return;
+      perform(async () => {
+        await request(base + "/decisions", {
+          action,
+          request: key,
+          revision: view.revision,
+          payload,
+        });
+        await refresh();
+      });
+    };
+  }
+}
+async function lesson(base) {
+  const { attempt: a, course } = await request(base + "/study");
+  const unit = a.units[a.current],
+    l = course.classes[0],
+    slides = l.slides;
+  let page = Number(unit.location.split(".")[1]);
+  const panel = add(body, "section");
+  body.insertBefore(panel, body.children[1] || null);
+  function draw() {
+    panel.replaceChildren();
+    const bar = add(panel, "progress");
+    bar.value = a.progress;
+    bar.max = 1;
+    bar.setAttribute("aria-label", "Programme progress");
+    add(
+      panel,
+      "p",
+      "Lesson " +
+        (a.current + 1) +
+        " of " +
+        a.units.length +
+        " · Slide " +
+        (page + 1) +
+        " of " +
+        slides.length,
+    );
+    add(panel, "h2", slides[page].title);
+    add(panel, "p", slides[page].body);
+    add(panel, "small", slides[page].support);
+    const nav = add(panel, "nav");
+    function go(label, target, move, done = false) {
+      add(nav, "button", label).onclick = () =>
+        perform(async () => {
+          const complete = done || unit.completion_status === "completed";
+          const values = {
+            location: "0." + target,
+            suspend_data: JSON.stringify({
+              i: 0,
+              j: target,
+              done: complete ? [0] : [],
+            }),
+            completion_status: complete ? "completed" : "incomplete",
+            progress_measure: complete ? 1 : 0,
+            exit: complete ? "" : "suspend",
+          };
+          const result = await request(base + "/sequence", {
+            revision: a.revision,
+            current: a.current,
+            move,
+            values,
+          });
+          if (move !== "stay" || done) {
+            panel.remove();
+            detail.remove();
+            await lesson(base);
+            return;
+          }
+          page = target;
+          a.revision = result.revision;
+          draw();
+        });
+    }
+    if (page > 0) go("Previous", page - 1, "stay");
+    else if (a.current) go("Previous lesson", page, "previous");
+    if (page < slides.length - 1) go("Next slide", page + 1, "stay");
+    else if (a.current < a.units.length - 1)
+      go("Finish and continue", page, "continue", true);
+    else if (!a.complete) go("Finish study", page, "stay", true);
+    else add(nav, "b", "Study complete");
+  }
+  draw();
+  const detail = add(body, "details");
+  panel.after(detail);
+  add(detail, "summary", "Handout and coursework");
+  for (const key of [
+    "explanation",
+    "workedExample",
+    "activity",
+    "quiz",
+    "homework",
+    "reading",
+  ])
+    add(detail, "p", l[key]);
+}
+async function refresh() {
+  body.replaceChildren();
+  if (!runs.value) return;
+  const base = "/" + runs.value;
+  const { role, market, view: row } = await request(base);
+  const view = row || { phase: "unstarted", revision: 0 };
+  const panel = add(body, "section");
+  add(
+    panel,
+    "p",
+    market + " · " + view.phase + " · Revision " + view.revision,
+  ).className = "stage";
+  add(panel, "h2", row?.title || "Awaiting first draft");
+  if (row)
+    add(
+      panel,
+      "p",
+      view.completed + " of " + view.lessons + " attendances confirmed",
+    );
+  for (const slot of view.sessions || [])
+    add(
+      panel,
+      "p",
+      "Lesson " +
+        slot.lesson +
+        " · " +
+        new Date(slot.start).toLocaleString() +
+        " · " +
+        slot.mode +
+        " · " +
+        slot.room,
+    );
+  if (view.budget != null)
+    add(
+      panel,
+      "p",
+      "Budget " +
+        view.budget / 100 +
+        " " +
+        view.currency +
+        " · Received net " +
+        view.net / 100 +
+        " " +
+        view.currency,
+    );
+  if (view.log?.length) {
+    const log = add(panel, "details");
+    add(log, "summary", "Decision history");
+    for (const event of view.log)
+      add(
+        log,
+        "p",
+        event.revision +
+          " · " +
+          event.action +
+          " · " +
+          new Date(event.at).toLocaleString(),
+      );
+  }
+  for (const message of view.notifications || [])
+    add(panel, "p", message.from + " → " + message.to + " · " + message.text);
+  if (view.work) add(panel, "p", view.work);
+  if (view.rubric) add(panel, "p", view.rubric);
+  if (view.marks)
+    add(panel, "p", "Criterion marks · " + view.marks.join(" / "));
+  if (view.feedback) add(panel, "p", view.feedback);
+  if (view.transcript)
+    add(
+      panel,
+      "p",
+      view.transcript.total +
+        " / " +
+        view.transcript.maximum +
+        " · " +
+        view.transcript.notice,
+    );
+  if (["author", "reviewer"].includes(role)) {
+    const c = await request(base + "/curriculum");
+    for (const l of c.classes) {
+      const d = add(body, "details");
+      add(d, "summary", l.content.title);
+      add(d, "p", l.ids.map((i) => c.outcomes[i]).join(" · "));
+      for (const slide of l.content.slides) {
+        add(d, "h3", slide.title);
+        add(d, "p", slide.body);
+        add(d, "p", slide.notes);
+      }
+      for (const k of ["quiz", "answer", "homework", "rubric", "markScheme"])
+        add(d, "p", l.content[k]);
+    }
+  }
+  if (role === "learner" && view.phase === "studying") await lesson(base);
+  formFor(role, view, market, base);
+}
+async function load() {
+  body.replaceChildren();
+  runs.replaceChildren();
+  $("role").textContent = "";
+  const config = await (
+    await fetch("./settings", { cache: "no-store" })
+  ).json();
+  api ??= window.supabase.createClient(config.auth, config.publicKey, {
+    auth: { detectSessionInUrl: false },
+  });
+  if (!window.deskListening) {
+    window.deskListening = true;
+    api.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        body.replaceChildren();
+        runs.replaceChildren();
+        $("role").textContent = "";
+        status.textContent = "Signed out";
+      }
+    });
+  }
+  const list = await request("");
+  $("role").textContent = list.role;
+  for (const x of list.runs)
+    add(runs, "option", x.title + " · " + x.id.slice(0, 8)).value = x.id;
+  await refresh();
+}
+runs.onchange = () => perform(refresh);
+$("reload").onclick = () => perform(load);
+perform(load);
