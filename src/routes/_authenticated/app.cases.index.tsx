@@ -1,3 +1,4 @@
+import EducationCases from "@/components/EducationCases";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -102,6 +103,7 @@ function Cases() {
         ) : null
       }
     >
+      {tenantId && !tenantLoading && <EducationCases key={tenantId} brand="omniqora" centre={tenantId} />}
       {tenantLoading || loading ? (
         <Skeleton className="h-72 w-full rounded-xl" />
       ) : rows.length === 0 ? (
