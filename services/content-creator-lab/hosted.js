@@ -10,6 +10,7 @@ import { deck, handbook, assessment, player } from "./exports.js";
 import { schools, learner, validate } from "./web/course.js";
 
 const assets = {
+  "/session.js": "web/session.js",
   "/presenter.js": "web/presenter.js",
   "/equipment.js": "web/equipment.js",
   "/device.js": "web/device.js",
@@ -36,7 +37,7 @@ export function hosted(env, remote = fetch) {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' data:; connect-src 'self' " +
+      "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self' " +
         url,
     );
     function send(value, status = 200, type = "application/json") {
@@ -211,7 +212,7 @@ export function hosted(env, remote = fetch) {
         out = await assessment(c, format === "key");
       else if (format === "html")
         out =
-          c.title === catalog[org].title && c.version === catalog[org].version
+          org !== "lessonahead" && c.title === catalog[org].title && c.version === catalog[org].version
             ? player(learner(c), schools[org] + " · Draft")
             : handout(c);
       else return send({}, 422);
