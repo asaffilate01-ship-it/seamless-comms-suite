@@ -74,6 +74,22 @@ const { chromium } = require("playwright"),
       await page.fill("[name=otp]", "123456");
       await page.click("#challenge button.primary");
       await page.waitForSelector("#editor h2");
+      await page.click("#resumePractice");
+      await page.getByText("Start new practice",{exact:true}).click();
+      await page.locator("#practice input").first().check();
+      await page.click("#resumePractice");
+      assert.equal(await page.locator("#practice input:checked").count(),1);
+      page.once("dialog",d=>d.accept());
+      await page.getByText("Submit practice",{exact:true}).click();
+      await page.waitForSelector("#practice h3");
+      const zipDownload = page.waitForEvent("download");
+      await page.click("#scorm2004");
+      const zip = await zipDownload;
+      await page.setInputFiles("#inspectZip", await zip.path());
+      await page.waitForFunction(()=>document.getElementById("inspection").textContent.includes("1 launch"));
+      await page.setInputFiles("#inspectZip",{name:"invalid.zip",mimeType:"application/zip",buffer:Buffer.from("bad")});
+      await page.waitForFunction(()=>document.getElementById("inspection").textContent.includes("Unable"));
+      assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
       assert(
         await page.evaluate(() => document.body.scrollWidth <= innerWidth),
       );

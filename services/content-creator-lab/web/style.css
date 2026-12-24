@@ -292,3 +292,9 @@ video {
   gap: 10px;
   margin-top: 16px;
 }
+#practice fieldset{min-width:0;border:1px solid #bdc9da;border-radius:14px;margin:20px 0;padding:16px}
+#practice legend{max-width:100%;font-weight:650}
+#practice label{display:flex;align-items:center;gap:12px;padding:10px;cursor:pointer}
+#practice label:has(:checked){background:#e0f2ff;border-radius:8px}
+#practice input{width:20px;height:20px;flex:none;margin:0;accent-color:#4241aa}
+#practice button{margin:8px 8px 8px 0}

@@ -1,9 +1,11 @@
+import {inspect} from "./inspect.js";
+import { practice } from "./practice.js";
 import { sessionPanel } from "./session.js";
 import { manifest, compare, fork } from "./revisions.js";
 import { present } from "./presenter.js";
 import { assistant } from "./assistant.js";
 import { equipment } from "./equipment.js";
-import { schools, materials, fields, validate } from "./course.js";
+import { schools, kinds, materials, fields, validate } from "./course.js";
 const $ = (id) => document.getElementById(id),
   say = (t) => ($("status").textContent = t);
 const { url, key } = await (await fetch("/config")).json();
@@ -35,6 +37,7 @@ const safe = (fn) => async (e) => {
     document.body.inert = false;
   }
 };
+const resetPractice=practice(api,safe,download);
 const check = ({ data, error }) => {
   if (error)
     throw Error(
@@ -169,6 +172,7 @@ async function library() {
 $("sync").onclick = safe(library);
 $("upload").onclick = safe(async () => {
   const draft = validate(c, true);
+  if(draft.classes.some(x=>x.content.slides.some(s=>s.kind)))throw Error("Interactive slides require a staff file. Native receivers support plain slides only.")
   const revision = await cloud("save", {
     ...(current || { id: crypto.randomUUID(), revision: 0 }),
     draft,
@@ -198,6 +202,8 @@ async function open() {
   try {
     const data = await api("template", { org: next });
     org = next;
+    resetPractice();
+    $("inspection").textContent="";
     localDraft();
     $("brand").textContent = schools[org];
     c = data;
@@ -308,7 +314,34 @@ function render() {
     }
   }
   show();
-  card.append(bar, p);
+  const type=document.createElement("select")
+  type.setAttribute("aria-label","Learning interaction")
+  for(const [key,label] of Object.entries(kinds))type.add(new Option(label,key))
+  type.value=s.kind||"text"
+  type.onchange=()=>{s.kind=type.value;dirty=true}
+  const tip=document.createElement("p")
+  tip.textContent="Interactions appear in SCORM and interactive handouts. Support text and recall answers are public. Save as a staff file for editing."
+  function move(from,to){
+   if(from===to)return
+   l.slides.splice(to,0,...l.slides.splice(from,1))
+   j=to;dirty=true;render();$("editor").querySelector("[aria-pressed=true]").focus()
+  }
+  let source
+  Array.from(bar.children).forEach((btn,n)=>{
+   btn.draggable=true
+   btn.ondragstart=()=>{source=n}
+   btn.ondragend=()=>{source=undefined}
+   btn.ondragover=e=>e.preventDefault()
+   btn.ondrop=e=>{e.preventDefault();if(Number.isInteger(source))move(source,n)}
+  })
+  for(const d of [-1,1]){
+   const btn=document.createElement("button")
+   btn.textContent=d<0?"Move earlier":"Move later"
+   btn.disabled=!l.slides[j+d]
+   btn.onclick=()=>move(j,j+d)
+   bar.append(btn)
+  }
+  card.append(bar,p,tip,type);
   for (const k of fields)
     edit(card, s, k, k === "notes" ? "Private speaker notes" : k);
   card.oninput = show;
@@ -501,6 +534,7 @@ for (const format of [
   "paper",
   "key",
   "html",
+  "scorm12","scorm2004",
 ])
   $(format).onclick = safe(async () => {
     const course = validate(c, true);
@@ -512,7 +546,7 @@ for (const format of [
           ? "class-" + (i + 1) + ".pptx"
           : format === "html"
             ? "course.html"
-            : format + ".docx",
+            : format.startsWith("scorm") ? format + "-draft.zip" : format + ".docx",
     );
   });
 $("print").onclick = () => {
@@ -528,3 +562,15 @@ $("print").onclick = () => {
   print.remove();
 };
 $("present").onclick = () => present(c.classes[i].content, j);
+$("inspectZip").onchange=safe(async event=>{
+ const input=event.target
+ const file=input.files[0]
+ input.value=""
+ $("inspection").textContent=""
+ try{$("inspection").textContent=await inspect(file)}
+ catch{$("inspection").textContent="Unable to confirm package structure. Check the root manifest, internal launch paths and standard ZIP format (up to 32 MiB)."}
+})
+$("questionBank").onclick=safe(async()=>{
+ if(confirm("This file contains the full institutional practice bank and scoring keys. Save only to private staff storage?"))
+ download(await api("question-bank",{},true),"staff-practice-qti3.zip")
+})

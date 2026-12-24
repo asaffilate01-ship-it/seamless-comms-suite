@@ -1,7 +1,8 @@
+import { interact } from "../web/interactions.js";
 import { learner, validate } from "../web/course.js";
 import { cases } from "./pilots.mjs";
 // Formative feedback is deliberately visible offline. No summative keys or staff fields.
-export function handout(draft) {
+export function handout(draft, runtime=null, modern=false) {
   const c = validate(draft, true),
     data = learner(c);
   for (const [i, row] of data.classes.entries()) {
@@ -26,7 +27,7 @@ export function handout(draft) {
   const html = `<!doctype html><html lang="${de ? "de" : "en"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>Omniqora · Workshop</title>
 <style>
-*{box-sizing:border-box}body{background:#f2f4fc;color:#181e3c;font:17px/1.55 system-ui;margin:auto;padding:clamp(12px,4vw,58px);max-width:1130px;overflow-wrap:anywhere}header,nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}h1{font-size:clamp(24px,4vw,46px);line-height:1.12;letter-spacing:-.04em}h2{line-height:1.2}section,details{background:white;border:1px solid #dce1f1;border-radius:18px;padding:clamp(16px,3vw,38px);margin:16px 0}#stage{background:#22225b;color:white;font-size:clamp(19px,2.2vw,30px);min-height:350px;display:flex;flex-direction:column;justify-content:space-between}#stage small{color:#adeee9;font-size:16px}button,input,select,textarea{max-width:100%;padding:12px;border:1px solid #abb6d4;border-radius:10px;background:white;font:inherit;color:inherit}select,textarea,video{width:100%}button,summary{cursor:pointer;font-weight:600}button{margin:4px 4px 4px 0}button:focus-visible,summary:focus-visible,select:focus-visible,textarea:focus-visible{outline:4px solid #d0740d}button:disabled{opacity:.5}button.primary{background:#4541b0;color:white;border-color:#4541b0}progress{width:100%;accent-color:#5652d7}output{display:block;font-weight:600;margin-top:12px}small{font-size:14px;letter-spacing:.045em}textarea{min-height:145px}label{display:block;font-weight:600;margin:14px 0 6px}#goal{color:#474c72}#choices button[aria-pressed=true]{box-shadow:inset 0 0 0 3px #4b4ab1}
+*{box-sizing:border-box}body{background:#f2f4fc;color:#181e3c;font:17px/1.55 system-ui;margin:auto;padding:clamp(12px,4vw,58px);max-width:1130px;overflow-wrap:anywhere}header,nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}h1{font-size:clamp(24px,4vw,46px);line-height:1.12;letter-spacing:-.04em}h2{line-height:1.2}section,details{background:white;border:1px solid #dce1f1;border-radius:18px;padding:clamp(16px,3vw,38px);margin:16px 0}#stage{background:#22225b;color:white;font-size:clamp(19px,2.2vw,30px);min-height:350px;display:flex;flex-direction:column;justify-content:space-between}#stage small{color:#adeee9;font-size:16px}section#stage button,section#stage input{color:#181e3c}button,input,select,textarea{max-width:100%;padding:12px;border:1px solid #abb6d4;border-radius:10px;background:white;font:inherit;color:inherit}select,textarea,video{width:100%}button,summary{cursor:pointer;font-weight:600}button{margin:4px 4px 4px 0}button:focus-visible,summary:focus-visible,select:focus-visible,textarea:focus-visible{outline:4px solid #d0740d}button:disabled{opacity:.5}button.primary{background:#4541b0;color:white;border-color:#4541b0}progress{width:100%;accent-color:#5652d7}output{display:block;font-weight:600;margin-top:12px}small{font-size:14px;letter-spacing:.045em}textarea{min-height:145px}label{display:block;font-weight:600;margin:14px 0 6px}#goal{color:#474c72}#choices button[aria-pressed=true]{box-shadow:inset 0 0 0 3px #4b4ab1}
 @media print{button,video,input,nav,details,textarea,select{display:none}section,#stage{break-inside:avoid;background:white;color:black;min-height:auto}#stage small{color:black}}
 </style>
 <header><small>OMNIQORA &nbsp; / &nbsp; ${de ? "ÜBUNG · ENTWURF" : "INDEPENDENT PRACTICE · DRAFT"}</small><small id="version"></small></header>
@@ -50,10 +51,12 @@ for(const n of document.querySelectorAll("h1,h2,p,textarea,option"))n.dir="auto"
 const notes=data.classes.map(()=>''), answers=data.classes.map(()=>null)
 put('name',data.title);put('version',data.version)
 data.classes.forEach((l,n)=>$('classes').add(new Option((n+1)+' · '+l.title,n)))
+${interact.toString()}
 function slide(){
 const l=data.classes[i],s=l.slides[j]
 put('counter',(de?'FOLIE ':'SLIDE ')+(j+1)+' / '+l.slides.length)
 put('heading',s.title);put('body',s.body);put('hint',s.support)
+interact(s,de)
 $('progress').max=l.slides.length;$('progress').value=j+1
 $('back').disabled=j===0;$('next').disabled=j===l.slides.length-1
 }
@@ -78,7 +81,8 @@ $('next').onclick=()=>{j++;slide()};$('back').onclick=()=>{j--;slide()}
 $('print').onclick=()=>window.print()
 $('video').onchange=()=>{let f=$('video').files[0];if(!f||!f.type.startsWith('video/'))return;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);$('film').src=url;$('film').hidden=false}
 $('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data.title+' · '+data.version+'\\n'+notes.map((v,n)=>data.classes[n].title+'\\n'+data.classes[n].homework+'\\n'+v).join('\\n\\n')],{type:'text/plain'}));a.download='workshop.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
-show()
+show();
+${runtime?'('+runtime.toString()+')('+modern+');':''}
 </script></html>`;
   return html;
 }
