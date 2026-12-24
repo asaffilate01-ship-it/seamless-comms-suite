@@ -73,6 +73,41 @@
           /></label>
         </div>
         <details>
+          <summary>Hybrid curriculum and syllabus revisions</summary>
+          <p>
+            Private teaching drafts only. Use original, authorised outcome
+            summaries. Keep publisher files and student data out of this editor.
+          </p>
+          <label>Teaching pack<select id="packs"></select></label>
+          <button id="pilot">Open a private copy</button>
+          <p id="schedule"></p>
+          <label
+            >Classes per teaching week<input
+              type="number"
+              id="frequency"
+              min="1"
+              max="120"
+          /></label>
+          <label
+            >Minutes per class<input
+              type="number"
+              id="minutes"
+              min="6"
+              max="240"
+          /></label>
+          <button id="pace">Apply timetable</button>
+          <p>
+            Use one block per timetable pattern. Split long programmes into
+            linked blocks of up to 120 classes.
+          </p>
+          <button id="manifest">Save outcome map</button>
+          <label
+            >Compare a new map<input type="file" accept=".json" id="compare"
+          /></label>
+          <p id="impact" role="status"></p>
+          <button id="fork" disabled>Start separate revision</button>
+        </details>
+        <details>
           <summary>Omniqora cloud library and review</summary>
           <p id="cloudState" role="status"></p>
           <div class="bar" id="cloudActions" hidden>
