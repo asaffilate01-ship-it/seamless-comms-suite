@@ -1,3 +1,4 @@
+import { catalog } from "../catalog.js";
 import { chromium } from "playwright";
 import { lab } from "./local-lab.mjs";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -11,7 +12,7 @@ const browser = await chromium.launch({
 });
 let server;
 try {
-  for (const org of ["skillfinch", "unipathway", "traindirekt"])
+  for (const org of Object.keys(catalog))
     for (const edition of ["scorm12", "scorm2004"]) {
       const launch = () => lab({ org, edition, database });
       server = await launch();

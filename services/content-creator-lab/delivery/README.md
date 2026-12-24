@@ -2,6 +2,8 @@
 
 Run in services/content-creator-lab on Node 24 using npm ci, npm test and npm run test:browser. Set CHROME_PATH to an installed Chromium binary. Run node portability/lab-browser.mjs separately to rehearse local restart and conflict handling. Follow existing Studio authentication and grant setup. No new credentials, automatic grants, cloud migration or deployment are required.
 
+Run node portability/series-browser.mjs for an additional isolated browser test of every institution template. The test follows manifest resource order, checks separate completion state for each SCO, and resumes the first SCO per course. It does not validate LMS sequencing or rollup.
+
 ## Teaching workflow
 
 Choose an institution, load a workshop, inspect the outcomes and revise the sessions. Generate separate learner and tutor materials. For a recorded lesson use the local media picker and captions. Select the pause time for a question. Confirm rights, language, accessible alternatives, subject accuracy and specialist moderation before any distribution.
