@@ -13,7 +13,7 @@ test("portable private schema, no auto-release or duplicate teaching module", as
   const db = new DatabaseSync(":memory:");
   snapshot(db);
   const count = (q) => db.prepare(q).get().n;
-  assert.equal(count("select count(*) n from lesson"), 180);
+  assert.equal(count("select count(*) n from lesson"), 192);
   assert.equal(
     count("select count(*) n from programme_module where module_id='ledgers'"),
     2,
@@ -173,4 +173,80 @@ test("human-only, independent review, appeal and policy boundaries", () => {
   assert.throws(() =>
     advance({ ...s, policy: "external" }, actor("assessor"), "mark", p),
   );
+});
+import { reviewStore } from "./review-store.mjs";
+test("private gradebook rehearsal isolates tenants, retries and challenged marks", () => {
+  const db = new DatabaseSync(":memory:");
+  const s = {
+    org: "skillfinch",
+    tenant: "mock-centre",
+    attempt: "a1",
+    rubric: "r2",
+    maxima: [2, 3],
+    policy: "internal_formative",
+    allowSuggestions: true,
+    learner: "student",
+    assistant: "bot",
+    assessor: "tutor",
+    moderator: "other",
+    appealReviewer: "panel",
+  };
+  const { open, submit } = reviewStore(db);
+  assert.throws(() => open({ ...s, assistant: s.assessor }));
+  assert.throws(() => open({ ...s, policy: "human_only" }));
+  open(s);
+  const actor = (role) => ({
+    role,
+    id: s[role],
+    mfa: true,
+    org: s.org,
+    tenant: s.tenant,
+  });
+  const step = (action, revision, extra = {}) => ({
+    attempt: s.attempt,
+    action,
+    request: "req-" + revision,
+    revision,
+    payload: { reason: "synthetic criterion evidence", ...extra },
+  });
+  const draft = step("suggest", 0, { text: "Check the subtotal." });
+  assert.throws(() =>
+    submit({ ...actor("assistant"), tenant: "other" }, draft),
+  );
+  assert.throws(() =>
+    submit(
+      actor("assistant"),
+      step("suggest", 0, { marks: [1, 1], text: "x" }),
+    ),
+  );
+  assert.equal(submit(actor("assistant"), draft), 1);
+  assert.equal(submit(actor("assistant"), draft), 1);
+  assert.throws(() =>
+    submit(actor("assistant"), step("suggest", 0, { text: "edited" })),
+  );
+  const mark = step("mark", 1, { fullReview: true, marks: [2, 2] });
+  assert.throws(() => submit(actor("assessor"), { ...mark, revision: 0 }));
+  assert.equal(submit(actor("assessor"), mark), 2);
+  assert.throws(() => submit(actor("assessor"), step("confirm", 2)));
+  assert.equal(submit(actor("moderator"), step("confirm", 2)), 3);
+  assert.equal(submit(actor("learner"), step("appeal", 3)), 4);
+  assert.equal(
+    reviewStore(db).submit(actor("appealReviewer"), step("reassess", 4)),
+    5,
+  );
+  assert.equal(
+    submit(
+      actor("assessor"),
+      step("mark", 5, { fullReview: true, marks: [2, 3] }),
+    ),
+    6,
+  );
+  assert.equal(submit(actor("moderator"), step("confirm", 6)), 7);
+  const stored = JSON.parse(
+    db.prepare("select body from mock_review").get().body,
+  );
+  assert.deepEqual(stored.history[1].marks, [2, 2]);
+  assert.deepEqual(stored.marks, [2, 3]);
+  assert.equal(db.prepare("select count(*) n from mock_change").get().n, 7);
+  db.close();
 });
