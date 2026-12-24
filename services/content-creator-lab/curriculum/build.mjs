@@ -126,7 +126,7 @@ export function snapshot(db, refs = [], sources = []) {
       }
     }
     for (const [org, c] of Object.entries(catalog))
-      programme("studio-" + org, c, [org], [[org, c.title, c.classes.length]]);
+      if (org !== "lessonahead") programme("studio-" + org, c, [org], [[org, c.title, c.classes.length]]);
     for (const [id, title, scope] of plans) {
       const orgs = scope.split(" "),
         c = pack(id, orgs[0]);
