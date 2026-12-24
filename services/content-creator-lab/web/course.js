@@ -7,6 +7,7 @@ export const schools = {
   stemcoach: "StemCoach",
   aviation: "Aviation Academy",
   dispatchdeck: "DispatchDeck",
+  lessonahead: "LessonAhead",
 };
 export const materials = [
   "explanation",

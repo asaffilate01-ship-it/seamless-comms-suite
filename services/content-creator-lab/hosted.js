@@ -1,18 +1,23 @@
+import { annual } from "./curriculum/year.mjs";
 import { gateway } from "./education/gateway.mjs";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { handout } from "./curriculum/player.mjs";
+import { plans, pack } from "./curriculum/pilots.mjs";
 import { catalog } from "./catalog.js";
 import { deck, handbook, assessment, player } from "./exports.js";
 import { schools, learner, validate } from "./web/course.js";
 
 const assets = {
+  "/session.js": "web/session.js",
   "/presenter.js": "web/presenter.js",
   "/equipment.js": "web/equipment.js",
   "/device.js": "web/device.js",
   "/assistant.js": "web/assistant.js",
   "/style.css": "web/style.css",
   "/campus.js": "web/campus.js",
+  "/revisions.js": "web/revisions.js",
   "/course.js": "web/course.js",
   "/auth.js": "node_modules/@supabase/supabase-js/dist/umd/supabase.js",
   "/": "web/campus.html",
@@ -22,7 +27,9 @@ export function hosted(env, remote = fetch) {
     key = env.COMPASS_PUBLIC_KEY;
   if (!url.startsWith("https://") || !key?.startsWith("sb_publishable_"))
     throw Error("Missing Compass public settings");
-  const cloud = env.RENDER_SERVICE_ID === "srv-dcm5fbpksfps73cqgvvg" && !env.OQ_EDUCATION_SPACES;
+  const cloud =
+    env.RENDER_SERVICE_ID === "srv-dcm5fbpksfps73cqgvvg" &&
+    !env.OQ_EDUCATION_SPACES;
   const grants = JSON.parse(env.STUDIO_GRANTS || "{}");
   return createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store, private");
@@ -30,7 +37,7 @@ export function hosted(env, remote = fetch) {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' data:; connect-src 'self' " +
+      "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self' " +
         url,
     );
     function send(value, status = 200, type = "application/json") {
@@ -43,7 +50,11 @@ export function hosted(env, remote = fetch) {
         if (path === "/health")
           return send({
             ok: true,
-            mode: cloud ? "omniqora-proxy" : env.OQ_EDUCATION_SPACES ? "configured" : "file",
+            mode: cloud
+              ? "omniqora-proxy"
+              : env.OQ_EDUCATION_SPACES
+                ? "configured"
+                : "file",
             courses: Object.keys(catalog).length,
           });
         if (path === "/config") return send({ url, key });
@@ -135,14 +146,26 @@ export function hosted(env, remote = fetch) {
       if (!orgs.includes(org)) return send({}, 403);
       if (cloud && (path === "/api/education/v1" || path === "/availability")) {
         const probe = path === "/availability";
-        if (!probe && body.institution !== org) return send({},403);
-        const result = await remote("https://omniqora.itechlounge.co.uk/api/education/v1", {
-          method: "POST", headers: {authorization, "content-type":"application/json"},
-          body: JSON.stringify({institution:org,action:probe?"list":body.action,data:probe?{}:body.data}),
-          redirect:"error", signal:AbortSignal.timeout(35000)
-        });
-        if (probe) return send({configured:result.ok && Array.isArray(await result.json())});
-        if (!result.ok) return send({},result.status);
+        if (!probe && body.institution !== org) return send({}, 403);
+        const result = await remote(
+          "https://omniqora.itechlounge.co.uk/api/education/v1",
+          {
+            method: "POST",
+            headers: { authorization, "content-type": "application/json" },
+            body: JSON.stringify({
+              institution: org,
+              action: probe ? "list" : body.action,
+              data: probe ? {} : body.data,
+            }),
+            redirect: "error",
+            signal: AbortSignal.timeout(35000),
+          },
+        );
+        if (probe)
+          return send({
+            configured: result.ok && Array.isArray(await result.json()),
+          });
+        if (!result.ok) return send({}, result.status);
         return send(await result.json());
       }
       if (path === "/availability") {
@@ -156,6 +179,21 @@ export function hosted(env, remote = fetch) {
           ),
         });
       }
+      if (path === "/pilots")
+        return send(
+          [
+            ...plans,
+            [
+              "year",
+              "Applied digital skills · 48 weeks",
+              "skillfinch unipathway",
+            ],
+          ]
+            .filter((p) => p[2].split(" ").includes(org))
+            .map(([id, title]) => ({ id, title })),
+        );
+      if (path === "/pilot")
+        return send(body.id === "year" ? annual(org) : pack(body.id, org));
       if (path === "/template") return send(catalog[org]);
       if (path !== "/file") return send({}, 404);
       const c = validate(course, true);
@@ -173,7 +211,10 @@ export function hosted(env, remote = fetch) {
       else if (format === "paper" || format === "key")
         out = await assessment(c, format === "key");
       else if (format === "html")
-        out = player(learner(c), schools[org] + " · Draft");
+        out =
+          org !== "lessonahead" && c.title === catalog[org].title && c.version === catalog[org].version
+            ? player(learner(c), schools[org] + " · Draft")
+            : handout(c);
       else return send({}, 422);
       return send(out, 200, "application/octet-stream");
     } catch {

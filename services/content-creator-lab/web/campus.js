@@ -1,3 +1,5 @@
+import { sessionPanel } from "./session.js";
+import { manifest, compare, fork } from "./revisions.js";
 import { present } from "./presenter.js";
 import { assistant } from "./assistant.js";
 import { equipment } from "./equipment.js";
@@ -13,6 +15,7 @@ const client = window.supabase.createClient(url, key, {
   },
 });
 equipment($("work"));
+const showSession = sessionPanel($("sessionPanel"), download);
 let factor,
   c,
   i = 0,
@@ -150,7 +153,6 @@ async function library() {
         draft.school !== schools[org] ||
         draft.code !== org + "-01" ||
         draft.count !== 6 ||
-        draft.frequency !== 1 ||
         draft.classes.some((x, n) => x.ids.length !== 1 || x.ids[0] !== n)
       )
         throw Error("Wrong course or class format.");
@@ -187,7 +189,9 @@ $("approve").onclick = safe(async () => {
     return;
   const outcome = await cloud("approve", current);
   $("cloudState").textContent =
-    outcome.delivery === "staged" ? "Review recorded. A delivery reached the private LMS inbox for local review." : "Review recorded. Refresh the library to retry outstanding deliveries.";
+    outcome.delivery === "staged"
+      ? "Review recorded. This revision reached the private LMS inbox for local review."
+      : "Review recorded. Refresh the library to retry outstanding deliveries.";
 });
 async function open() {
   const next = $("org").value;
@@ -197,6 +201,16 @@ async function open() {
     localDraft();
     $("brand").textContent = schools[org];
     c = data;
+    $("packs").replaceChildren();
+    try {
+      for (const p of await api("pilots"))
+        $("packs").add(new Option(p.title, p.id));
+    } catch {
+      say(
+        "Private teaching packs unavailable. Reopen the institution to retry.",
+      );
+    }
+    $("pilot").disabled = !$("packs").length;
     dirty = false;
     i = j = 0;
     render();
@@ -233,7 +247,30 @@ function edit(parent, obj, k, label) {
   l.append(t);
   parent.append(l);
 }
+let pending;
+function resetMap() {
+  pending = null;
+  $("fork").disabled = true;
+  $("impact").textContent = "";
+}
+$("work").addEventListener("input", (e) => {
+  if (e.target.id !== "compare") resetMap();
+});
 function render() {
+  showSession(c,i);
+  resetMap();
+  $("frequency").value = c.frequency;
+  $("minutes").value = c.minutes;
+  $("schedule").textContent =
+    c.version +
+    " · " +
+    c.weeks +
+    " teaching week(s) · " +
+    c.classes.length +
+    " classes · " +
+    c.classes.length * c.minutes +
+    " minutes";
+
   $("title").value = c.title;
   $("lesson").replaceChildren(
     ...c.classes.map((r, n) => new Option(n + 1 + " · " + r.content.title, n)),
@@ -309,6 +346,7 @@ function add() {
   i = c.classes.length;
   j = 0;
   c.weeks = i + 1;
+  c.frequency = 1;
   c.outcomes.push("");
   c.classes.push({
     ids: [i],
@@ -331,6 +369,9 @@ $("new").onclick = () => {
   if (discard()) {
     current = null;
     c.title = "Untitled";
+    c.version = "draft";
+    c.board = "Independent practice";
+    c.rights = "Pending review";
     c.classes = [];
     c.outcomes = [];
     c.source = "Staff draft";
@@ -362,7 +403,9 @@ $("load").onchange = safe(async (e) => {
     !Array.isArray(d.classes) ||
     !d.classes.length ||
     d.classes.length > 120 ||
-    d.frequency !== 1 ||
+    !Number.isInteger(d.frequency) ||
+    d.frequency < 1 ||
+    d.weeks * d.frequency !== d.classes.length ||
     d.count !== 6 ||
     d.classes.length !== d.outcomes?.length ||
     !d.classes.every(
@@ -381,6 +424,74 @@ $("load").onchange = safe(async (e) => {
   dirty = false;
   i = j = 0;
   render();
+});
+function fresh(draft) {
+  current = null;
+  c = draft;
+  i = j = 0;
+  dirty = true;
+  render();
+  $("cloudState").textContent =
+    "Separate local draft. Check rights and assessment rules before review.";
+}
+$("pilot").onclick = safe(async () => {
+  if (discard())
+    fresh(validate(await api("pilot", { id: $("packs").value }), true));
+});
+$("pace").onclick = safe(() => {
+  const f = $("frequency").valueAsNumber,
+    m = $("minutes").valueAsNumber;
+  if (
+    !Number.isInteger(f) ||
+    f < 1 ||
+    c.classes.length % f !== 0 ||
+    !Number.isInteger(m) ||
+    m < 6 ||
+    m > 240
+  )
+    throw Error(
+      "Choose an equal number of classes per week and 6–240 minutes per class.",
+    );
+  c.frequency = f;
+  c.weeks = c.classes.length / f;
+  c.minutes = m;
+  dirty = true;
+  render();
+});
+$("manifest").onclick = safe(() => {
+  download(new Blob([JSON.stringify(manifest(c), null, 2)]), "outcomes.json");
+});
+$("compare").onchange = safe(async (e) => {
+  resetMap();
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  if (file.size > 500000) throw Error("Outcome map exceeds 500 KB.");
+  const next = JSON.parse(await file.text());
+  const report = compare(c, next);
+  $("impact").textContent = [
+    report.source ? "Recheck source and permissions." : "",
+    report.assessment ? "Recheck exam format, timing, mocks and marking." : "",
+    ...report.actions.map((x) => x.action + " · " + x.key),
+    ...report.removed.map((x) => "Exclude from new edition · " + x),
+    "Changed and new classes start blank. Save your original first.",
+  ]
+    .filter(Boolean)
+    .join(" / ");
+  pending = next;
+  $("fork").disabled = false;
+});
+$("fork").onclick = safe(() => {
+  if (!pending || !discard()) return;
+  fresh(
+    fork(c, pending, (title) => ({
+      title,
+      ...Object.fromEntries(materials.map((k) => [k, ""])),
+      slides: Array.from({ length: 6 }, () =>
+        Object.fromEntries(fields.map((k) => [k, ""])),
+      ),
+    })),
+  );
 });
 for (const format of [
   "pptx",

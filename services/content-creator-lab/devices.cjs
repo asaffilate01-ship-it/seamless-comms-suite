@@ -6,7 +6,7 @@ const { chromium } = require("playwright"),
     {
       COMPASS_URL: "https://example.invalid",
       COMPASS_PUBLIC_KEY: "sb_publishable_mock",
-      STUDIO_GRANTS: '{"staff":["unipathway","traindirekt"]}',
+      STUDIO_GRANTS: '{"staff":["unipathway","traindirekt","lessonahead"]}',
     },
     async (p) =>
       Response.json(
@@ -25,6 +25,7 @@ const { chromium } = require("playwright"),
   try {
     for (const [width, height] of [
       [360, 800],
+      [390, 844],
       [768, 1024],
       [1440, 920],
     ]) {
@@ -106,6 +107,74 @@ const { chromium } = require("playwright"),
       assert(
         await page.evaluate(() => document.body.scrollWidth <= innerWidth),
       );
+      await page.getByText("Hybrid curriculum and syllabus revisions").click();
+      await page.selectOption("#packs", "accounts");
+      await page.click("#pilot");
+      await page.waitForFunction(() =>
+        document.getElementById("title").value.startsWith("Bookkeeping"),
+      );
+      assert.equal(await page.locator("#lesson option").count(), 4);
+      assert(
+        await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+      );
+      const outcome = page.waitForEvent("download");
+      await page.click("#manifest");
+      const map = JSON.parse(
+        require("node:fs").readFileSync(await (await outcome).path(), "utf8"),
+      );
+      map.version = "v2";
+      map.outcomes[1].objective = "Explain supplier invoices";
+      await page.setInputFiles("#compare", {
+        name: "next.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify(map)),
+      });
+      await page.waitForFunction(
+        () => !document.getElementById("fork").disabled,
+      );
+      assert.match(await page.innerText("#impact"), /Update · invoice/);
+      page.on("dialog", (d) => d.accept());
+      await page.click("#fork");
+      await page.waitForFunction(() =>
+        document.getElementById("schedule").textContent.includes("v2"),
+      );
+      await page.selectOption("#packs", "year");
+      await page.click("#pilot");
+      await page.waitForFunction(
+        () => document.getElementById("lesson").options.length === 48,
+      );
+      assert.equal(errors.length, 0);
+      await page.locator("#sessionPanel summary").click();
+      await page.fill(
+        "#meeting",
+        "https://teams.microsoft.com.invalid/meet/123",
+      );
+      assert.equal(await page.isVisible("#join"), false);
+      await page.fill(
+        "#meeting",
+        "https://teams.microsoft.com/meet/123?p=synthetic",
+      );
+      assert(await page.isVisible("#join"));
+      await page.fill("#sessionDate", "2027-01-04");
+      await page.fill("#online", "12");
+      await page.fill("#inRoom", "8");
+      const receipt = page.waitForEvent("download");
+      await page.click("#logSession");
+      const raw = require("node:fs").readFileSync(
+        await (await receipt).path(),
+        "utf8",
+      );
+      assert.equal(JSON.parse(raw).online, 12);
+      assert(!raw.includes("synthetic"));
+      await page.selectOption("#org", "lessonahead");
+      await page.waitForFunction(
+        () =>
+          document.getElementById("title").value ===
+          "Driving lesson reflection",
+      );
+      assert.equal(await page.inputValue("#meeting"), "");
+      assert.equal(await page.inputValue("#online"), "");
+      assert.equal(await page.isVisible("#join"), false);
       await page.selectOption("#org", "traindirekt");
       await page.waitForFunction(
         () => document.getElementById("title").value === "IT-Grundlagen",

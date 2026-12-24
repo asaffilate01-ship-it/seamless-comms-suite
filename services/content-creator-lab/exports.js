@@ -19,6 +19,7 @@ export async function deck(org, c, i, staff, state) {
     "5040B5",
     "205F98",
     "33536D",
+    "155B64",
   ][Object.keys(schools).indexOf(org)];
   l.slides.forEach((s, j) => {
     const slide = ppt.addSlide();

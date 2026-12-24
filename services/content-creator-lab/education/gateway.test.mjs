@@ -129,5 +129,5 @@ assert.equal(last.p_subject, author);
 assert.equal(last.p_space, space);
 assert(!JSON.stringify(last.p_data.learner).includes("SECRET"));
 console.log(
-  "Eight projections, access, revision handoff and durable receipt checks passed",
+  "Nine projections, access, revision handoff and durable receipt checks passed",
 );

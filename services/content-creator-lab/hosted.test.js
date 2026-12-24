@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { hosted } from "./hosted.js";
 import { catalog } from "./catalog.js";
 import { schools } from "./web/course.js";
-test("All eight drafts + Compass MFA, role and scope", async (t) => {
+test("All nine drafts + Compass MFA, role and scope", async (t) => {
   assert.deepEqual(Object.keys(catalog), Object.keys(schools));
   let admin = true,
     verified = true;

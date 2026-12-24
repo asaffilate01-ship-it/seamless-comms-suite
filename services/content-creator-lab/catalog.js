@@ -1,3 +1,4 @@
+import { pack } from "./curriculum/pilots.mjs";
 import { readFileSync } from "node:fs";
 import { schools, validate } from "./web/course.js";
 export const catalog = Object.create(null);
@@ -139,3 +140,4 @@ for (const block of readFileSync(
   }
   catalog[org] = validate(c, true);
 }
+catalog.lessonahead = pack("debrief", "lessonahead");
