@@ -391,7 +391,13 @@ export function pack(id, org) {
       school: schools[org] || "LessonAhead",
       board: "Independent practice only",
       code: org + "-01",
-      version: id + (extend[id] ? ".v2" : ".v1"),
+      version:
+        id +
+        (id === "language"
+          ? ".v3"
+          : extend[id] || ["finance", "controls", "urdu"].includes(id)
+            ? ".v2"
+            : ".v1"),
       source: "Original internal teaching cases • mapping pending",
       rights: "Private academic review only",
       language: de ? "Deutsch" : id === "urdu" ? "Urdu" : "English",
