@@ -4,6 +4,8 @@ import { randomUUID as uuid,randomBytes } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { institutions } from './connector.mjs';
 import { service } from './service.mjs';
+import { pack } from '../curriculum/pilots.mjs';
+import { annual } from '../curriculum/year.mjs';
 import { catalog } from '../catalog.js';
 const db=new PGlite(),file=name=>readFileSync(new URL(name,import.meta.url),'utf8');
 await db.exec(`create role anon;create role authenticated;create role service_role;
@@ -23,7 +25,8 @@ let classes=0;
 for(const institution of institutions){
  const schema=institution==='aviation'?'oq_aviation_inbox':'oq_inbox';
  const receiveName=institution==='aviation'?'oq_aviation_stage_v1':'oq_stage_v1';
- const draft=catalog[institution],space=uuid(),connector=uuid(),id=uuid(),token=randomBytes(32).toString('hex');
+ const draft=process.env.HYBRID_TEST==='1' && institution==='skillfinch'?pack('accounts',institution):
+ process.env.HYBRID_TEST==='1' && institution==='unipathway'?annual(institution):catalog[institution],space=uuid(),connector=uuid(),id=uuid(),token=randomBytes(32).toString('hex');
  classes+=draft.classes.length;
  await db.exec(`insert into course_studio.spaces values ('${space}','${tenant}','${institution}','omniqora',true);
  insert into course_studio.members values ('${space}','${owner}','author'),('${space}','${reviewer}','reviewer'),('${space}','${connector}','connector');
