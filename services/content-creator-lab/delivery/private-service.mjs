@@ -145,6 +145,26 @@ export function delivery(config, send = fetch) {
             market: r.market,
             title: r.course.title,
             phase: r.op.view(actor, id)?.phase || "unstarted",
+            ...(["director", "finance"].includes(actor.role)
+              ? {
+                  reviews: [
+                    ...new Set(
+                      accounts
+                        .view(id, actor)
+                        .fees.filter(
+                          (f) =>
+                            f.balance > 0 &&
+                            ![
+                              "Upcoming",
+                              "Grace period",
+                              "Await funder response",
+                            ].includes(f.next),
+                        )
+                        .map((f) => f.next),
+                    ),
+                  ],
+                }
+              : {}),
           })),
         });
       const [, root, id, ...parts] = url.pathname.split("/"),
@@ -207,6 +227,13 @@ export function delivery(config, send = fetch) {
         registration,
         course.classes.map((c) => c.content.slides.length),
       );
+      if (route === "study" || route === "sequence") {
+        // Preserve work saved before the first deployment of fee review.
+        session.get().units.forEach((unit, i) => {
+          if (unit.completion_status !== "not attempted")
+            accounts.remember(id, actor, i);
+        });
+      }
       if (method === "GET" && route === "study") {
         const state = session.get(),
           lesson = learner(course);

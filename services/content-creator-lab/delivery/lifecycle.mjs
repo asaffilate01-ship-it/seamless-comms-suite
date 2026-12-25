@@ -450,5 +450,10 @@ export function lifecycle(db, config, now = Date.now) {
     if (open) sql("INSERT OR IGNORE INTO opened VALUES(?,?)", id, lesson);
     return true;
   }
-  return { view, apply, access };
+  function remember(id, actor, lesson) {
+    context(id, actor);
+    check(actor.role === "learner" && Number.isInteger(lesson) && lesson >= 0);
+    sql("INSERT OR IGNORE INTO opened VALUES(?,?)", id, lesson);
+  }
+  return { view, apply, access, remember };
 }

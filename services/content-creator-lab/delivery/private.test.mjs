@@ -315,3 +315,82 @@ test("SCORM Commit and Terminate persist scoped progress and enforce ordering", 
   assert.equal(first.navigate("continue").current, 1);
   assert.equal(record.get().progress, 0.5);
 });
+
+test("a reviewed hold blocks only new lessons and stops when liability is withdrawn", async (t) => {
+  const { config, staff, id, act, call, restart } = setup(t);
+  config.runs[id].personalLiability = {
+    learner: staff.learner,
+    verified: true,
+    evidence: "agreement",
+    maxMinor: 500,
+  };
+  await act("author", "draft");
+  await act("reviewer", "review", {
+    rights: "R",
+    accuracy: "A",
+    assessment: "B",
+    accessibility: "C",
+    mapping: "D",
+  });
+  await act("registrar", "enrol", {
+    route: "private",
+    consent: "a",
+    eligibility: "b",
+    supportReview: "c",
+    tutorCheck: "d",
+  });
+  await act("finance", "budget", {
+    currency: "GBP",
+    minor: 500,
+    authority: "agreement",
+  });
+  await act("tutor", "session", {
+    lesson: 1,
+    start: 1700000000000,
+    room: "one",
+    mode: "live",
+  });
+  await act("tutor", "attend", { lesson: 1, evidence: "present" });
+  const study = async () => await (await call("learner", "/study")).json();
+  assert.equal((await study()).attempt.current, 0);
+  const office = (role, action, revision, payload) =>
+    call(role, "/office", "POST", {
+      request: randomUUID(),
+      action,
+      revision,
+      payload: { reference: "one", reason: "Verified review", ...payload },
+    });
+  assert.equal(
+    (
+      await office("finance", "invoice", 0, {
+        minor: 500,
+        payer: "learner",
+        due: "2020-01-01",
+        evidence: "agreement",
+      })
+    ).status,
+    200,
+  );
+  assert.equal(
+    (await office("director", "restrict", 1, { evidence: "review" })).status,
+    200,
+  );
+  restart();
+  assert.equal((await study()).attempt.current, 0);
+  const next = () =>
+    call("learner", "/sequence", "POST", {
+      revision: 0,
+      current: 0,
+      move: "continue",
+      values: {
+        location: "0.5",
+        completion_status: "completed",
+        progress_measure: 1,
+        suspend_data: JSON.stringify({ i: 0, j: 5, done: [0] }),
+      },
+    });
+  assert.equal((await next()).status, 409);
+  config.runs[id].personalLiability.verified = false;
+  assert.equal((await next()).status, 200);
+  assert.equal((await study()).attempt.current, 1);
+});

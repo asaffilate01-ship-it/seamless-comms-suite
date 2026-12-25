@@ -337,6 +337,35 @@ async function refresh() {
   if (!runs.value) return;
   const base = "/" + runs.value;
   const { role, market, view: row } = await request(base);
+  if (["finance", "director"].includes(role)) {
+    const list = await request("");
+    const entries = list.runs.filter((x) => x.reviews?.length);
+    const queue = add(body, "details");
+    add(
+      queue,
+      "summary",
+      "Fee and funding reviews · " + entries.length + " programmes",
+    );
+    if (!entries.length)
+      add(queue, "p", "No outstanding reviews for assigned programmes.");
+    for (const item of entries) {
+      const jump = add(
+        queue,
+        "button",
+        item.title +
+          " · " +
+          item.id.slice(0, 8) +
+          " · " +
+          item.reviews.join(", "),
+      );
+      jump.disabled = item.id === runs.value;
+      jump.onclick = () =>
+        perform(async () => {
+          runs.value = item.id;
+          await refresh();
+        });
+    }
+  }
   const view = row || { phase: "unstarted", revision: 0 };
   const panel = add(body, "section");
   add(
