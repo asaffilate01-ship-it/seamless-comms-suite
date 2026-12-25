@@ -350,19 +350,7 @@ export default function ControlPlaneWorkspace() {
             <div>Audit</div>
           </div>
 
-          {query.isLoading && (
-            <CardContent className="p-6">Loading portfolio inventory…</CardContent>
-          )}
-          {query.error && (
-            <CardContent className="p-6 text-destructive">
-              {query.error instanceof Error
-                ? query.error.message
-                : 'Unable to load control plane'}
-            </CardContent>
-          )}
-          {!query.isLoading &&
-            !query.error &&
-            filtered.map((asset) => (
+          {filtered.map((asset) => (
               <AssetRow
                 key={asset.id}
                 asset={asset}
@@ -370,7 +358,7 @@ export default function ControlPlaneWorkspace() {
                 onUpdate={(item, patch) => mutation.mutate({ asset: item, patch })}
               />
             ))}
-          {!query.isLoading && !query.error && filtered.length === 0 && (
+          {filtered.length === 0 && (
             <CardContent className="p-6 text-sm text-muted-foreground">
               No portfolio rows match these filters.
             </CardContent>
