@@ -381,6 +381,18 @@ function ControlPlane() {
         </Button>
       }
     >
+      {selectedTenantId && (productLocationLinks.isError || dishbeeFamilyReadiness.isError || haccoraReadiness.isError) && (
+        <section role="alert" className="mb-4 rounded-xl border border-amber-500/50 bg-amber-500/5 p-4 text-sm">
+          <h2 className="font-semibold">Setup checks unavailable for this workspace</h2>
+          <ul className="my-2 list-disc pl-5">
+            {productLocationLinks.isError && <li>Product location mapping</li>}
+            {dishbeeFamilyReadiness.isError && <li>Dishbee family readiness</li>}
+            {haccoraReadiness.isError && <li>Haccora compliance connection</li>}
+          </ul>
+          <p>Confirm administrator access and database upgrades before provisioning. Refresh to check again.</p>
+          <a className="inline-flex min-h-11 items-center underline" href="/app/integrations">Review product connections</a>
+        </section>
+      )}
       {catalogue.error && (
         <p
           role="alert"

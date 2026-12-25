@@ -36,3 +36,19 @@ test("receipt pilots cannot carry customer content or invoke tools", () => {
     }
   }
 });
+
+test("every catalogue key has an explicit contract and check-only sources reject content", async () => {
+  const { readFileSync } = await import("node:fs");
+  const catalogue = JSON.parse(readFileSync("src/modules/ecosystem/catalogue.json","utf8"));
+  const keys = new Set(CONNECT_PRODUCT_MANIFESTS.map(m=>m.product));
+  assert.equal(keys.size, CONNECT_PRODUCT_MANIFESTS.length);
+  for (const row of catalogue) assert.ok(keys.has(row.product), row.product);
+  for (const item of CONNECT_PRODUCT_MANIFESTS.filter(m=>m.events.includes("connection.check"))) {
+    assert.equal(item.receiptOnly,true);
+    assert.deepEqual(item.events,["connection.check"]);
+    assert.deepEqual(item.tools,[]);
+    assert.equal(receiptAllowed(item.product,{metadata:{}}),true);
+    for (const extra of [{message:{}},{recipient:{}},{metadata:{name:"fixture"}}])
+      assert.equal(receiptAllowed(item.product,{metadata:{},...extra}),false);
+  }
+});

@@ -1,7 +1,7 @@
 import {ApiDirectory} from "@/modules/connect/ApiDirectory";
 import {WorkspaceSetup} from "@/modules/control-plane/WorkspaceSetup";
 import {ConnectUsage} from "@/modules/connect/ConnectUsage";
-import {connectManifest} from "@/modules/connect/product-manifests";
+import {connectManifest, CONNECT_PRODUCT_MANIFESTS} from "@/modules/connect/product-manifests";
 import {createFileRoute} from '@tanstack/react-router';
 import {useServerFn} from '@tanstack/react-start';
 import {useQuery,useMutation} from '@tanstack/react-query';
@@ -12,6 +12,105 @@ import catalogue from '@/modules/ecosystem/catalogue.json';
 import {getBridgeStatus,checkConnectionReadiness} from '@/modules/ecosystem/ecosystem.functions';
 import {Input} from '@/components/ui/input';
 import {Button} from '@/components/ui/button';
+
+const destinations = [
+  ['/app/crm', 'CRM'],
+  ['/app/campaigns', 'Campaigns'],
+  ['/app/workflows', 'Automation'],
+  ['/app/ai-employees', 'AI employees'],
+  ['/app/connected-operations', 'Operations & Screens'],
+  ['/app/dispatch', 'Dispatch'],
+  ['/app/access-control', 'Access control'],
+  ['/app/service-desk', 'Service desk'],
+  ['/app/control-plane', 'SaaS Factory'],
+  ['/landlord', 'Landlord Control Centre'],
+  ['/app/tenant-factory', 'Dishbee & tenant setup'],
+  ['/app/connector-hub', 'Connector health'],
+  ['/app/whatsapp', 'WhatsApp numbers'],
+  ['/app/inbox', 'Team inbox'],
+  ['/api/education/v1', 'Education health (JSON)'],
+];
+
+const productNames = new Map(catalogue.map(p => [p.product, p.name] as const));
+for (const entry of CONNECT_PRODUCT_MANIFESTS) productNames.set(entry.product, entry.name);
+const coverage = Array.from(productNames, ([key, name]) => {
+  const entry = connectManifest(key);
+  const status = entry?.receiptOnly && entry.events.includes('connection.check') ? 'Check only' : !entry ? 'No contract' : entry.receiptOnly ? 'Receipt only' : 'Events defined';
+  return { key, name, entry, status };
+}).sort((a, b) => a.name.localeCompare(b.name, 'en'));
+
+function PortfolioMessaging({ showLab }: { showLab: boolean }) {
+  const [term, setTerm] = useState('');
+  const [filter, setFilter] = useState('All');
+  const query = term.trim().toLowerCase();
+  const matches = coverage.filter(row =>
+    (filter === 'All' || row.status === filter) &&
+    [row.name, row.key, ...(row.entry?.events ?? [])].some(value => value.toLowerCase().includes(query))
+  );
+  return (
+    <section className="mb-5 rounded-xl border bg-card p-4 sm:p-6" aria-labelledby="portfolio-messaging">
+      <h2 className="text-lg font-semibold" id="portfolio-messaging">Portfolio &amp; messaging</h2>
+      <nav aria-label="Portfolio shortcuts" className="my-3 flex flex-wrap gap-2">
+        {destinations.map(([href, title]) => (
+          <a key={href} href={href} className="inline-flex min-h-11 items-center rounded-lg border px-3 text-sm font-medium hover:bg-muted">{title}</a>
+        ))}
+        {showLab && <a href="#lab-heading" className="inline-flex min-h-11 items-center px-3 text-sm underline">Content Creator Lab</a>}
+      </nav>
+      <details>
+        <summary className="cursor-pointer py-3 font-medium">Messaging coverage across {coverage.length} product keys</summary>
+        <p className="text-sm text-muted-foreground">This list combines the deployment catalogue and Connect contracts. Check only accepts an empty connection.check receipt after authorisation. Receipt-only products cannot send messages through this integration. Check the workspace, sender and delivery history separately before enabling WhatsApp.</p>
+        <div className="my-4 flex flex-wrap gap-3">
+          <Input type="search" className="min-w-0 flex-1 basis-56" aria-label="Search messaging products or events" placeholder="Product, key or event" value={term} onChange={e => setTerm(e.target.value)} />
+          <select aria-label="Messaging contract" className="min-h-10 max-w-full rounded-md border bg-background px-2 text-sm" value={filter} onChange={e => setFilter(e.target.value)}>
+            {['All', 'Events defined', 'Receipt only', 'Check only', 'No contract'].map(label => (
+              <option key={label} value={label}>{label} ({coverage.filter(row => label === 'All' || row.status === label).length})</option>
+            ))}
+          </select>
+        </div>
+        <p role="status" className="mb-2 text-sm">{matches.length ? matches.length + ' matching products' : 'No matches. Change the search or contract filter.'}</p>
+        <ul className="max-h-96 divide-y overflow-y-auto">
+          {matches.map(({ key, name, entry, status }) => (
+            <li key={key} className="break-words py-3 text-sm">
+              <div className="flex flex-wrap justify-between gap-1"><strong>{name}</strong><span>{status}</span></div>
+              <code className="text-xs text-muted-foreground">{key}</code>
+              {entry && <p className="mt-1 break-all">{entry.events.join(' · ')}</p>}
+            </li>
+          ))}
+        </ul>
+      </details>
+    </section>
+  );
+}
+
+function EducationStatus() {
+  const status = useQuery({
+    queryKey: ['education-receiver-health'],
+    enabled: false, retry: false,
+    queryFn: async () => {
+      const response = await fetch('/api/education/v1', { cache: 'no-store', signal: AbortSignal.timeout(18000) });
+      if (!response.ok) throw new Error('Health unavailable');
+      const data = await response.json();
+      if (data?.service !== 'Omniqora Education v1' || !Number.isInteger(data.storage) ||
+          !Number.isInteger(data.receivers) || data.receivers < 0 || data.storage < data.receivers)
+        throw new Error('Unexpected result');
+      return {storage: Number(data.storage), receivers: Number(data.receivers)};
+    },
+  });
+  return <section aria-label="Education connections" className="mb-5 rounded-xl border bg-card p-4">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h2 className="text-lg font-semibold">Education connections</h2>
+      <Button variant="outline" disabled={status.isFetching} onClick={() => void status.refetch()}>
+        {status.isFetching ? 'Checking…' : 'Check education receivers'}
+      </Button>
+    </div>
+    <p className="my-2 text-sm">SkillFinch · UniPathway · TrainDirekt · Aldermere · STEMCoach · Aviation · DispatchDeck · Quantminster</p>
+    <p role="status" className="text-sm font-medium">{status.isFetching ? 'Checking storage and delivery endpoints…' :
+      status.isError ? 'Health unavailable. Retry before releasing material.' :
+      status.data ? status.data.storage + ' storage spaces · ' + status.data.receivers + ' receivers ready · checked ' +
+        new Date(status.dataUpdatedAt).toLocaleTimeString() : 'No check run in this session.'}</p>
+    <p className="mt-1 text-xs text-muted-foreground">Aggregate v1 results may be cached for several minutes. Confirm academic approval and the separate v2 delivery receipt before release.</p>
+  </section>;
+}
 
 const checkLabels:Record<string,string>={project_active:'Project is active',ai_enabled:'AI is enabled',data_sharing_approved:'Data sharing is approved',profile_authorised:'Source role can use this specialist',model_bound:'Model is assigned to this tenant and project',provider_configuration_present:'Provider configuration is present'};
 function ConnectionReadiness({tenantId,connectionId}:{tenantId:string;connectionId:string}){
@@ -50,6 +149,9 @@ function Integrations(){
   (p.name+' '+p.product+' '+p.profile).toLowerCase().includes(term));
  const clearFilters=()=>{setSearch('');setSourceStatus('all');};
  return <AppShell title="Product connections" subtitle="Manage source-specific access, configuration and readiness across your SaaS portfolio.">
+  {canInspect && <PortfolioMessaging showLab={/^https:\/\/[a-z0-9.-]+$/i.test(labUrl)} />}
+  {tenantId && canInspect && <WorkspaceSetup key={tenantId} tenantId={tenantId}/>}
+  {canInspect && <EducationStatus />}
   {canInspect && <ApiDirectory key={tenantId}/>}
   {canInspect && /^https:\/\/[a-z0-9.-]+$/i.test(labUrl) && (
    <section className="mb-5 rounded-xl border bg-card p-4" aria-labelledby="lab-heading">
@@ -58,7 +160,7 @@ function Integrations(){
     <a href={labUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-medium underline">Open Content Creator Lab ↗</a>
    </section>
   )}
-  {tenantId && canInspect && <WorkspaceSetup key={tenantId} tenantId={tenantId}/>}
+
   {tenantId && canInspect && connections.isSuccess && <ConnectUsage tenantId={tenantId}/>}
   <section className="mb-8 overflow-hidden rounded-2xl border bg-card shadow-sm" aria-labelledby="workspace-connections-heading">
    <div className="flex flex-wrap items-start justify-between gap-3 border-b p-4 sm:p-6">
@@ -110,7 +212,7 @@ function Integrations(){
     <Button variant="outline" type="button" onClick={clearFilters} disabled={!search&&sourceStatus==='all'}>Clear filters</Button>
    </div>
    <p aria-live="polite" className="mb-3 text-sm text-muted-foreground">Showing {products.length} of {catalogue.length} deployment records</p>
-   <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{products.map(p=><article key={p.id} className="min-w-0 rounded-xl border bg-card p-4 sm:p-5"><h3 className="break-words font-semibold">{p.name}</h3><p className="my-2 break-words text-xs font-medium text-muted-foreground">Source: {p.status.replaceAll('-',' ')}</p><p className="break-words text-sm leading-relaxed text-muted-foreground">{p.boundary}</p><p className="mt-3 text-xs font-medium">{connectManifest(p.product) ? `${connectManifest(p.product)?.events.length} Connect event types defined · activation unverified` : "No dedicated messaging contract"}</p></article>)}</div>
+   <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{products.map(p=><article key={p.id} className="min-w-0 rounded-xl border bg-card p-4 sm:p-5"><h3 className="break-words font-semibold">{p.name}</h3><p className="my-2 break-words text-xs font-medium text-muted-foreground">Source: {p.status.replaceAll('-',' ')}</p><p className="break-words text-sm leading-relaxed text-muted-foreground">{p.boundary}</p><p className="mt-3 text-xs font-medium">{connectManifest(p.product) ? connectManifest(p.product)?.receiptOnly ? "Receipt only · messaging disabled" : `${connectManifest(p.product)?.events.length} Connect event types defined · activation unverified` : "No dedicated messaging contract"}</p></article>)}</div>
    {!products.length&&<div className="rounded-xl border bg-card p-6 text-center"><p className="font-medium">No matching deployment records.</p><p className="mt-1 text-sm text-muted-foreground">Try another product or status.</p><Button variant="outline" className="mt-3" onClick={clearFilters}>Reset search</Button></div>}
   </section>
  </AppShell>;

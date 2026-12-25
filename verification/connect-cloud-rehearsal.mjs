@@ -162,6 +162,13 @@ assert.deepEqual(await activation(),beforeQm);
 await db.exec("begin;"+qmCandidate+"\ncommit;");
 assert.deepEqual((await activation()).slice(0,4),beforeQm.slice(0,4));
 assert.equal(await scalar("select default_enabled or required from product_services where product_key='quantminster' and service_key='omniqora.connect'"),false);
+const portfolio = await readFile(new URL("../docs/factory/portfolio-connect-candidate.sql",import.meta.url),"utf8");
+const prePortfolio = await activation();
+await db.exec("begin;"+portfolio+"\nrollback;");
+assert.deepEqual(await activation(),prePortfolio);
+await db.exec("begin;"+portfolio+"\n"+portfolio+"\ncommit;");
+assert.deepEqual(await activation(),prePortfolio);
+assert.equal(await scalar("select count(*)::int from product_services where product_key='bidlumo' and service_key='omniqora.connect' and not default_enabled and not required"),1);
 for (const {product} of CONNECT_PRODUCT_MANIFESTS) {
   const key = aliases[product] ?? product;
   assert.equal(await scalar("select exists(select 1 from product_services where product_key=$1 and service_key='omniqora.connect')",[key]),true,key);

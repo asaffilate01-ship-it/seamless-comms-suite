@@ -30,3 +30,19 @@ test("publish pins source identity and refuses to expose provider errors",async(
  }});
  await assert.rejects(client.publish({key:"order:123",eventType:"order.ready",recipient:{},message:{},tenantId:"foreign"}),/Connect request failed \(403\)/);
 });
+
+test("recordReceipt uses operator scope and never submits a recipient or message", async () => {
+ const calls=[];
+ const client=connectClient({...config,fetchImpl:async(url,init)=>{
+   calls.push(JSON.parse(init.body));
+   assert.equal(init.headers["idempotency-key"], "fixture-1");
+   assert.equal(init.redirect, "error");
+   return Response.json({id:"fixture",status:"queued"},{status:202});
+ }});
+ for (const extra of [{key:""},{message:{}},{recipient:{}},{metadata:{}},{tenantId:"other"},{scopeId:"other"}]) {
+   assert.throws(()=>client.recordReceipt({key:"fixture-1",...extra}),/Receipt requires/);
+ }
+ assert.equal((await client.recordReceipt({key:"fixture-1"})).status,"queued");
+ await client.recordReceipt({key:"fixture-1",eventType:"order.ready"});
+ assert.deepEqual(calls,["connection.check","order.ready"].map(eventType=>({eventType,tenantId:"uk",scopeId:"luton"})));
+});
