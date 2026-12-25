@@ -580,3 +580,73 @@ test("load balancer health fails when the database becomes unavailable",async t=
   up=false;
   assert.equal((await fetch(url)).status,503);
 });
+
+import { writeFileSync, chmodSync, unlinkSync } from "node:fs";
+import {createHash} from "node:crypto";
+import {project} from "../education/connector.mjs";
+import {releaseIssues} from "./release.mjs";
+
+function evidence(t,fixture){
+  const {id,staff,config,registration}=fixture;
+  const {org,tenant}=config,run=config.runs[id];
+  const origin="https://campus.invalid",service="https://desk.invalid",studioTenant=randomUUID();
+  const releaseDir=mkdtempSync(tmpdir()+"/evidence-");
+  t.after(()=>rmSync(releaseDir,{recursive:true,force:true}));
+  Object.assign(config,{requireRelease:true,releaseDir,studioTenant,origin,service});
+  run.exchange={course:randomUUID(),revision:1};
+  const course=pack(run.plan,org),payloadText=JSON.stringify(project(course,org));
+  const fingerprint=createHash("sha256").update(payloadText).digest("hex");
+  const event=randomUUID(),reviewer=randomUUID();
+  const common={institution:org,...run.exchange,event_id:event,fingerprint};
+  const expires=new Date(Date.now()+3600000).toISOString();
+  const e={org,tenant,origin,service,studioTenant,registration,run:id,payloadText,revoked:false,
+    issued:new Date(Date.now()-1000).toISOString(),expires,
+    bindings:[{org,tenant,origin,service,expires}],
+    reviewers:[{subject:reviewer,tenant_id:studioTenant,institution:org,mfa:true}],
+    grants:Object.entries(staff).map(([role,user_id])=>({org,tenant,role,user_id,active:true,mfa:true})),
+    central:[{...common,tenant_id:studioTenant,independent:true,acknowledged:true,author:randomUUID(),reviewer}],
+    inbox:[{...common,state:"pending_local_review"}],
+    local:{reviewer:staff.reviewer,registration,decision:randomUUID(),approved:true,event}};
+  const file=releaseDir+"/"+id+".json";
+  const save=obj=>writeFileSync(file,JSON.stringify(obj),{mode:0o600});
+  return {e,course,save,file};
+}
+for(const org of institutions)test(org+" rejects stale, ambiguous or re-used evidence",t=>{
+  const f=setup(t,org),{e,course,save,file}=evidence(t,f);
+  const issues=()=>releaseIssues(f.config,f.id,course);
+  assert.ok(issues().length);
+  save(e);assert.deepEqual(issues(),[]);
+  for(const change of [
+    x=>x.org="other",x=>x.registration=randomUUID(),x=>x.local.registration=randomUUID(),
+    x=>x.expires=x.issued,x=>x.revoked=true,x=>x.central[0].acknowledged=false,
+    x=>x.central[0].reviewer=x.central[0].author,x=>x.central[0].reviewer=randomUUID(),
+    x=>x.grants[0].mfa=false,x=>x.grants[0].active=false,x=>x.local.approved=false,
+    x=>x.local.reviewer=f.staff.author,x=>x.inbox.push(x.inbox[0]),
+    x=>x.inbox[0].event_id=randomUUID(),x=>x.bindings[0].service="https://other.invalid",
+    x=>x.payloadText+=" ",x=>x.central[0].course=randomUUID()
+  ]){
+    const changed=structuredClone(e);change(changed);save(changed);assert.ok(issues().length,String(change));
+  }
+  save(e);assert.ok(releaseIssues(f.config,f.id,{...course,title:"New content"}).length);
+  chmodSync(file,0o644);assert.ok(issues().length);
+});
+test("Hosted service blocks enrolment and removes revoked access immediately",async t=>{
+  const f=setup(t),{act,call,service,token,id}=f,{e,save,file}=evidence(t,f);
+  const list=async()=> (await (await service.handle({method:"GET",path:"/runs",headers:{authorization:token("learner")}})).json()).runs;
+  await act("author","draft");
+  await act("reviewer","review",{rights:"R",accuracy:"A",assessment:"B",accessibility:"C",mapping:"D"});
+  const details={route:"private",consent:"Yes",eligibility:"Yes",supportReview:"Yes",tutorCheck:"Yes"};
+  await act("registrar","enrol",details,409);
+  const check=await (await call("director","/office")).json();
+  assert.ok(check.checks.includes("Private approval file unavailable"));
+  save(e);assert.deepEqual(await list(),[]);
+  await act("registrar","enrol",details);
+  assert.equal((await list())[0].id,id);
+  assert.equal((await call("learner","/office")).status,200);
+  save({...e,revoked:true});
+  assert.deepEqual(await list(),[]);
+  for(const path of ["","/office","/study","/exchange","/assessment"])
+    assert.equal((await call("learner",path)).status,403);
+  save(e);assert.equal((await list()).length,1);
+  unlinkSync(file);assert.equal((await list()).length,0);
+});

@@ -36,6 +36,9 @@ export function runtime(e, mounts = () => readFileSync("/proc/self/mountinfo", "
   if (planning !== undefined && (!planning || Array.isArray(planning) || typeof planning !== "object"))
     throw Error("Invalid planning configuration");
   return {
+    requireRelease: hosted || e.EDU_BIND_ALL==="true" || Boolean(e.EDU_RELEASE_DIR),
+    releaseDir: hosted ? join(e.EDU_DATA_DIR,"releases") : e.EDU_RELEASE_DIR,
+    studioTenant:e.EDU_STUDIO_TENANT, origin:e.EDU_PORTAL_ORIGIN, service:e.EDU_SERVICE_ORIGIN || (hosted ? e.RENDER_EXTERNAL_URL : undefined),
     org:e.EDU_ORG, tenant:e.EDU_TENANT, auth:e.SUPABASE_URL, publicKey:key, path, runs, planning,
     faDraft:e.EDU_FA_FILE ? JSON.parse(readFileSync(e.EDU_FA_FILE,"utf8")) : undefined,
     ...Object.fromEntries(["contracts","receipts","staffTerms","assets","connection","mailIndex","recordingOrigins"]
