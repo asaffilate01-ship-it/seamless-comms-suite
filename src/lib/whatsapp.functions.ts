@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const channelSelect =
-  "id, label, product_key, external_tenant_id, scope_kind, scope_id, is_primary, ai_enabled, human_handoff_enabled, inbound_enabled, outbound_enabled, display_phone, phone_number_id, waba_id, verify_token, status, updated_at";
+  "id, label, product_key, external_tenant_id, scope_kind, scope_id, is_primary, ai_enabled, human_handoff_enabled, inbound_enabled, outbound_enabled, display_phone, phone_number_id, waba_id, status, updated_at";
 
 export const listChannels = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -56,7 +56,7 @@ const upsertSchema = z.object({
   isPrimary: z.boolean().default(false),
   aiEnabled: z.boolean().default(false),
   humanHandoffEnabled: z.boolean().default(true),
-  inboundEnabled: z.boolean().default(true),
+  inboundEnabled: z.boolean().default(false),
   outboundEnabled: z.boolean().default(false),
 });
 
@@ -71,10 +71,12 @@ export const upsertChannel = createServerFn({ method: "POST" })
       .eq("tenant_id", data.tenantId).eq("user_id", userId).maybeSingle();
     if (denied || !["owner", "admin"].includes(member?.role)) throw new Error("Workspace administrator required");
     const { connectManifest } = await import("@/modules/connect/product-manifests");
-    if (data.outboundEnabled && (connectManifest(data.productKey)?.receiptOnly || !data.wabaId)) {
-      throw new Error("Outbound setup requires a business account and a product that permits messaging");
-    }
-    const { error } = await db.from("whatsapp_channels").upsert(
+    const { mappingProblem } = await import("@/modules/connect/channel-policy");
+    const problem = mappingProblem({product:data.productKey, external:data.externalTenantId ?? null, kind:data.scopeKind, scope:data.scopeId ?? null},connectManifest(data.productKey));
+    if (problem) throw new Error(problem);
+    if (!data.wabaId || data.inboundEnabled || data.outboundEnabled || data.aiEnabled || data.isPrimary)
+      throw new Error("Save a paused number with a business account ID before activation");
+    const { error } = await db.from("whatsapp_channels").insert(
       {
         tenant_id: data.tenantId,
         label: data.label,
@@ -96,14 +98,13 @@ export const upsertChannel = createServerFn({ method: "POST" })
         status: "configured",
         updated_at: new Date().toISOString(),
       },
-      { onConflict: "phone_number_id" },
     );
-    if (error) throw new Error(error.message);
+    if (error) throw new Error("Unable to add number. Check the details and existing mappings.");
 
     await db.from("audit_log").insert({
       tenant_id: data.tenantId,
       actor: userId,
-      action: "channel.upsert",
+      action: "channel.prepared",
       entity: "whatsapp_channel",
       entity_id: data.phoneNumberId,
       payload: {
@@ -295,6 +296,10 @@ export const inspectMetaChannel = createServerFn({ method: "POST" })
       .select("phone_number_id,waba_id,access_token").eq("tenant_id", data.tenantId).eq("id", data.channelId).maybeSingle();
     if (error || !channel?.access_token || !/^\d{3,30}$/.test(channel.waba_id) || !/^\d{3,30}$/.test(channel.phone_number_id))
       throw new Error("Check the business account, phone ID and credentials");
+    return inspectProvider(channel);
+  });
+
+async function inspectProvider(channel: { waba_id: string; phone_number_id: string; access_token: string }) {
     const version = process.env.WHATSAPP_GRAPH_VERSION ?? "v21.0";
     if (!/^v\d+\.\d+$/.test(version)) throw new Error("Check the Graph API version");
     const read = async (edge: string) => {
@@ -304,20 +309,59 @@ export const inspectMetaChannel = createServerFn({ method: "POST" })
       });
       if (!res.ok) throw new Error("Meta access unavailable");
       return z.object({
-        data: z.array(z.object({ id: z.string(), status: z.string().optional() })),
+        data: z.array(z.object({ id: z.string(), status: z.string().optional(), name: z.string().max(512).optional(), language: z.string().max(40).optional() })),
         paging: z.object({ next: z.string().optional() }).optional()
       }).parse(await res.json());
     };
     try {
       const numbers = await read("phone_numbers?fields=id&limit=100");
       if (!numbers.data.some(n => n.id === channel.phone_number_id)) {
-        return { matched: false, more: !!numbers.paging?.next, approved: null, total: null };
+        return { matched: false, more: !!numbers.paging?.next, approved: null, total: null, templates: [] };
       }
-      const templates = await read("message_templates?fields=id,status&limit=100").catch(() => null);
+      const templates = await read("message_templates?fields=id,name,language,status&limit=100").catch(() => null);
       return { matched: true, more: !!templates?.paging?.next,
         approved: templates?.data.filter(t => t.status === "APPROVED").length ?? null,
-        total: templates?.data.length ?? null };
+        templates: templates?.data.map(t => ({ name:t.name ?? "Unnamed", language:t.language ?? "—", status:t.status ?? "UNKNOWN" })) ?? [], total: templates?.data.length ?? null };
     } catch {
       throw new Error("Could not verify the number. Check Meta permissions, account and Graph version.");
     }
+  }
+
+export const setChannelMode = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((raw: { tenantId:string; channelId:string; mode:"paused"|"receive"|"reply" }) =>
+    z.object({ tenantId:z.string().uuid(), channelId:z.string().uuid(), mode:z.enum(["paused","receive","reply"]) }).parse(raw))
+  .handler(async ({context,data}) => {
+    const db = context.supabase as any;
+    const {data:member,error:denied} = await db.from("tenant_members").select("role")
+      .eq("tenant_id",data.tenantId).eq("user_id",context.userId).maybeSingle();
+    if (denied || !["owner","admin"].includes(member?.role)) throw new Error("Workspace administrator required");
+    const {data:row,error} = await db.from("whatsapp_channels")
+      .select("id,updated_at,phone_number_id,waba_id,access_token,product_key,external_tenant_id,scope_kind,scope_id,status")
+      .eq("tenant_id",data.tenantId).eq("id",data.channelId).maybeSingle();
+    if (error || !row) throw new Error("Number unavailable");
+    if (data.mode !== "paused") {
+      if (context.claims.aal !== "aal2") throw new Error("Verify your authenticator in Settings first");
+      const {connectManifest}=await import("@/modules/connect/product-manifests");
+      const {mappingProblem}=await import("@/modules/connect/channel-policy");
+      const problem=mappingProblem({product:row.product_key,external:row.external_tenant_id,kind:row.scope_kind,scope:row.scope_id},connectManifest(row.product_key));
+      if (problem) throw new Error(problem);
+      if (row.status !== "configured" || !/^\d{3,30}$/.test(row.waba_id) || !/^\d{3,30}$/.test(row.phone_number_id) || !row.access_token)
+        throw new Error("Check the channel configuration");
+      if (row.product_key !== "omniqora") {
+        const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
+        const permit=await (supabaseAdmin as any).rpc("connect_authorised",{
+          p_tenant:data.tenantId,p_product:row.product_key,p_external:row.external_tenant_id,p_capability:"communication_event"
+        });
+        if (permit.error || permit.data !== true) throw new Error("Verify the product connection and Connect entitlement first");
+      }
+      if (!(await inspectProvider(row)).matched) throw new Error("Number ownership could not be verified");
+    }
+    const {data:changed,error:failed}=await db.from("whatsapp_channels").update({
+      inbound_enabled:data.mode !== "paused",outbound_enabled:data.mode === "reply",updated_at:new Date().toISOString()
+    }).eq("tenant_id",data.tenantId).eq("id",row.id).eq("updated_at",row.updated_at).select("id").maybeSingle();
+    if (failed || !changed) throw new Error("Could not confirm update. Refresh the number before retrying.");
+    const audit=await db.from("audit_log").insert({tenant_id:data.tenantId,actor:context.userId,action:"channel.mode",
+      entity:"whatsapp_channel",entity_id:row.id,payload:{mode:data.mode}});
+    return { recorded: !audit.error };
   });
