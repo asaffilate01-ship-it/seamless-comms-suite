@@ -211,3 +211,38 @@ test("Ilmvero local lesson preview is scoped and has no staff keys", () => {
   assert.throws(()=>teacherFile(course,"skillfinch"));
   assert.throws(()=>teacherFile(pack("algebra","skillfinch"),"ilmvero"));
 });
+
+
+test("Verified timetable checks are scoped, private and atomic for weekly sessions", () => {
+  const db=new DatabaseSync(":memory:");
+  const start=Date.UTC(2027,0,5,9), week=7*86400000;
+  const window={verified:true,from:start,until:start+3*3600000};
+  const room={...window,id:"A",capacity:10,modes:["classroom"]};
+  const policy={rooms:[{...room,id:"small",capacity:9},room,{...room,id:"B"}],availability:{[staff.tutor]:[window]}};
+  const op=operations(db,staff,()=>start-60000,policy,10);
+  let rev=0;
+  function run(role,action,p){
+    rev=op.apply(actor(role),"one","op"+rev,rev,action,{reason:"synthetic review",...p});
+  }
+  run("author","draft",{course});
+  run("reviewer","review",{rights:"A",accuracy:"B",assessment:"C",accessibility:"D",mapping:"E"});
+  run("registrar","enrol",{route:"adult",consent:"C",eligibility:"E",supportReview:"S",tutorCheck:"T"});
+  run("finance","budget",{currency:"GBP",minor:6300,authority:"mock",provider:"internal",offer:"example",period:"Y1"});
+  const view=role=>op.view(actor(role),"one");
+  assert.equal(view("learner").options,undefined);
+  assert.equal(view("director").options[0].room,"A");
+  const p={lesson:1,room:"A",mode:"classroom",start};
+  for(const change of [{mode:"live"},{room:"small"},{dates:[start,start+week]}])
+    assert.throws(()=>run("tutor","session",{...p,...change}));
+  assert.equal(view("tutor").sessions.length,0);
+  const occupy=db.prepare("insert into edu_session values('skillfinch',?, ?,1,?,?,?,?,'classroom')");
+  occupy.run("other","x",staff.tutor,"A",start,start+3600000);
+  assert.equal(view("registrar").options[0].room,"A");
+  occupy.run("lab","y","another","A",start,start+3600000);
+  assert.equal(view("tutor").options[0].room,"B");
+  assert.throws(()=>run("tutor","session",p));
+  room.verified=false;
+  run("tutor","session",{...p,room:"B"});
+  assert.ok(view("tutor").options.every(x=>x.start>=view("tutor").sessions[0].finish));
+  db.close();
+});

@@ -1,3 +1,4 @@
+import { planner } from "./planning.mjs";
 import { createHash } from "node:crypto";
 import { advance } from "../curriculum/assessment.mjs";
 import { schools, validate } from "../web/course.js";
@@ -22,7 +23,7 @@ const note = (v) =>
 const money = (v) => Number.isSafeInteger(v) && v >= 0 && v < 1000000000;
 const hash = (v) =>
   createHash("sha256").update(JSON.stringify(v)).digest("hex");
-export function operations(db, staff, now = () => Date.now()) {
+export function operations(db, staff, now = () => Date.now(), policy, seats) {
   check(
     roles.every((r) => ref(staff[r])) &&
       new Set(roles.map((r) => staff[r])).size === roles.length,
@@ -59,6 +60,15 @@ export function operations(db, staff, now = () => Date.now()) {
       stage: s.review?.phase,
       notifications: s.messages.filter((m) => m.to === role || m.from === role),
     };
+    if (policy !== undefined && ["tutor","director","registrar"].includes(role) &&
+        ["planned","studying"].includes(s.phase)) {
+      result.options = planner(db,ids,staff.tutor,policy,seats,now()).suggestions(s.minutes);
+      result.feedback = result.options.length
+        ? "Available sessions · provisional · UTC · " + result.options.map(x=>
+          new Date(x.start).toISOString().slice(0,16).replace("T"," ")+" · "+x.room+" · "+x.mode
+        ).join(" / ")
+        : "No verified slot in the next seven days. Check tutor availability, capacity and room hours.";
+    }
     if (["registrar", "finance", "director"].includes(role))
       Object.assign(result, {
         route: s.route,
@@ -268,6 +278,8 @@ export function operations(db, staff, now = () => Date.now()) {
               (!i || start > dates[i - 1]),
           );
           const end = start + s.minutes * 60000;
+          if (policy !== undefined && ["classroom","live"].includes(p.mode))
+            check(planner(db,ids,actor.id,policy,seats,now()).available(p.room,p.mode,start,end));
           check(
             Number.isSafeInteger(end) &&
               !db
@@ -405,3 +417,4 @@ export function operations(db, staff, now = () => Date.now()) {
 export const rehearsalStaff = Object.fromEntries(
   roles.map((r) => [r, "synthetic-" + r]),
 );
+
