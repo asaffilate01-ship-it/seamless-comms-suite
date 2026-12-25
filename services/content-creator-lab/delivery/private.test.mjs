@@ -169,6 +169,19 @@ test("budget, attendance, xAPI, sequencing, independent moderation, appeal and c
     });
     await act("tutor", "attend", { lesson, evidence: "attended" + lesson });
   }
+  const officeView=async role=>(await call(role,"/office")).json();
+  assert.equal((await officeView("learner")).history.filter(x=>x.action==="attend").length,3);
+  assert.equal((await officeView("tutor")).followUp.length,0);
+  assert.equal((await officeView("finance")).history,undefined);
+  const postPoll=async(role,action,payload)=>call(role,"/office","POST",{action,payload,request:randomUUID()});
+  assert.equal((await postPoll("learner","pollOpen",{question:"test",options:["A","B"]})).status,409);
+  const poll=await (await postPoll("tutor","pollOpen",{question:"Which?",options:["Yes","No"]})).json();
+  assert.ok(poll.id);
+  const vote=await (await postPoll("learner","pollVote",{poll:poll.id,choice:1})).json();
+  assert.equal(vote.choice,1);assert.equal(vote.counts,undefined);
+  restart();
+  assert.deepEqual((await officeView("tutor")).poll.counts,[0,1]);
+  assert.ok((await (await postPoll("tutor","pollClose",{poll:poll.id})).json()).closed);
   const study = async () => await (await call("learner", "/study")).json();
   const { attempt: a, course } = await study();
   assert.equal(course.classes[0].slides[0].notes, undefined);
@@ -490,4 +503,40 @@ test("finance batch and activity history enforce separate grants and revocation"
   revoke();
   assert.equal((await call("finance", "/review-batch")).status, 403);
   assert.equal((await timeline("director")).status, 403);
+});
+
+
+test("review threads survive restart, block signoff and require a current author reply",async t=>{
+ const {call,act,restart}=setup(t);
+ await act("author","draft");
+ let revision=0;
+ const post=async(role,action,data,status=200)=>{
+  const request=randomUUID();
+  const res=await call(role,"/office","POST",{request,revision,action,payload:{edition:1,lesson:1,slide:1,reason:"Clarify worked example",evidence:"REF1",...data}});
+  assert.equal(res.status,status,action);
+  if(status===200)revision++;
+  return request;
+ };
+ await post("reviewer","commentSlide",{slide:99},409);
+ const item=await post("reviewer","commentSlide",{});
+ restart();
+ const evidence={rights:"R",accuracy:"A",assessment:"B",accessibility:"C",mapping:"D"};
+ await act("reviewer","review",evidence,409);
+ await post("reviewer","resolveSlide",{item},409);
+ await post("author","replySlide",{item,edition:0},409);
+ await post("author","replySlide",{item});
+ await post("reviewer","resolveSlide",{item});
+ await act("reviewer","review",evidence);
+ await post("reviewer","commentSlide",{edition:2},409);
+ const task={kind:"renewal",date:"2099-05-01"};
+ await post("tutor","openAction",task,409);
+ await post("registrar","openAction",{...task,date:"2099-02-29"},409);
+ const ref=await post("registrar","openAction",task);
+ const office=async role=>(await call(role,"/office")).json();
+ assert.equal((await office("director")).centre.totals.open,1);
+ assert.equal((await office("learner")).actions.length,0);
+ assert.equal((await office("learner")).threads,undefined);
+ await post("director","checkAction",{item:ref},409);
+ await post("director","checkAction",{item:ref,evidence:"REF2"});
+ assert.equal((await office("director")).centre.totals.open,0);
 });

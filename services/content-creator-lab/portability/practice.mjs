@@ -2,15 +2,18 @@ import { learningStore } from "./learning-store.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { records, analytics, requireValue } from "./records.mjs";
 import { cases, plans } from "../curriculum/pilots.mjs";
+import { faBank } from "../curriculum/programmes.mjs";
 import { randomUUID } from "node:crypto";
-export function bankFor(org, plan = "") {
+export function bankFor(org, plan = "",source) {
+  if(plan==="fa2627") return faBank(org,source);
+  const digital=(!plan||plan==="year")&&["skillfinch","unipathway"].includes(org);
   const keys = new Set(
     plans
       .filter((p) => (!plan || p[0] === plan) && p[2].split(" ").includes(org))
       .flatMap((p) => p[3].split(" ")),
   );
   return cases
-    .filter((row) => keys.has(row[0]))
+    .filter((row) => keys.has(row[0]) || (digital && /^digital-\d+-\d+$/.test(row[0])))
     .map(([id, title, outcome, , , , scenario, prompt, options, key, why]) => ({
       prompt: title + " · " + scenario + " " + prompt,
       why,

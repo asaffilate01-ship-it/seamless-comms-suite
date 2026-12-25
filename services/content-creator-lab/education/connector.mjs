@@ -34,7 +34,8 @@ export function project(course, institution) {
     title: text(course.title),
     version: text(course.version),
     classes: course.classes.map(({ content: l, ids }) => {
-      if (!Array.isArray(l.slides) || l.slides.length !== 6 || ids.length !== 1)
+      if (!Array.isArray(l.slides) || !Number.isInteger(course.count ?? 6) || (course.count ?? 6) < 3 || (course.count ?? 6) > 30 ||
+          l.slides.length !== (course.count ?? 6) || l.slides.some(s=>s.kind && s.kind!=="text") || ids.length !== 1)
         throw Error("Invalid lesson structure");
       return {
         title: text(l.title),

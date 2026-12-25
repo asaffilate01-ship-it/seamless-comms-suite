@@ -177,8 +177,8 @@ export function annual(org) {
           rule,
           "List the facts and assumptions separately. Discuss which detail you would check first.",
           "Prepare a before-and-after sketch. " + make,
-          "Which detail in the case needs verification first, and why?",
-          check,
+          "What could go wrong here? "+problem+" Explain your first check.",
+          rule+" "+check,
           "Write a short error report with evidence, impact and a correction.",
         ],
         [
@@ -187,8 +187,8 @@ export function annual(org) {
           example,
           "One person builds the artefact while the other checks the steps. Change roles halfway. ",
           test,
-          "How would you test your output independently?",
-          check,
+          "How would you test this independently? "+make,
+          test+" "+check,
           "Submit the artefact, a test log and one annotated correction.",
         ],
         [
@@ -197,7 +197,7 @@ export function annual(org) {
           problem,
           "Give a two-minute demonstration. A peer asks one question about the evidence and one about limitations.",
           "Repeat the check independently, compare outcomes and log discrepancies.",
-          "Which evidence supports your conclusion and what remains uncertain?",
+          "What evidence would you retain for this check? "+test+" Name one limitation.",
           check,
           "Submit a final revision with a response to peer feedback and a short reflection.",
         ],
@@ -248,9 +248,16 @@ export function annual(org) {
               answer,
               homework,
               misconception: problem,
-              markScheme: check,
-              rubric:
-                "Tutor feedback only. Review accuracy, clarity, reproducibility and reflection. Request missing evidence.",
+              markScheme: ["Identify the principle and justify the answer. "+a+" · "+rule,
+                "Locate the error in the scenario. "+problem+" Explain a correction using this principle. "+rule,
+                "Check the submitted work against the test. "+test+" "+check,
+                "Require a reproducible demonstration and a stated limitation. "+check][p],
+              rubric: "Evidence for the outcome — "+goal+". "+[
+                "Credit the explanation and an annotated example. "+example,
+                "Credit identification of risk and a supported correction. "+problem,
+                "Credit a working artefact and an independent test log. "+test,
+                "Credit a reproducible comparison and a response to feedback. "+check
+              ][p]+" Tutor review only.",
               revision: rule,
               narration: slides.map((s) => s.body).join(" "),
               reading:

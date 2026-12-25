@@ -13,7 +13,7 @@ test("portable private schema, no auto-release or duplicate teaching module", as
   const db = new DatabaseSync(":memory:");
   snapshot(db);
   const count = (q) => db.prepare(q).get().n;
-  assert.equal(count("select count(*) n from lesson"), 255);
+  assert.equal(count("select count(*) n from lesson"), 283);
   assert.equal(
     count("select count(*) n from programme_module where module_id='ledgers'"),
     2,
@@ -253,4 +253,53 @@ test("private gradebook rehearsal isolates tenants, retries and challenged marks
   assert.deepEqual(stored.marks, [2, 3]);
   assert.equal(db.prepare("select count(*) n from mock_change").get().n, 7);
   db.close();
+});
+
+
+import {bankFor} from "../portability/practice.mjs";
+import {audit,extract} from "../web/production.js";
+import {reconcile} from "../education/reconcile.mjs";
+import JSZip from "jszip";
+import {randomUUID as uuid} from "node:crypto";
+test("two institutions receive distinct mapped formative tasks and protected projections",()=>{
+ for(const org of ["skillfinch","unipathway"]){
+  for(const [id,n] of [["accounts",4],["aat2",12],["care16",16],["year",48]]){
+   const c=id==="year"?annual(org):pack(id,org);
+   const b=bankFor(org,id);
+   assert.equal(c.classes.length,n);
+   assert.deepEqual(b.map(q=>q.outcome),c.outcomes);
+   assert.equal(new Set(b.map(q=>q.prompt)).size,n);
+   assert.ok(b.every(q=>new Set(q.options).size===3&&q.options[q.key]&&q.why));
+   if(id!=="accounts")assert.equal(audit(c).length,0);
+   for(const row of c.classes) row.content.slides.push(...row.content.slides.slice(0,2));
+   assert.throws(()=>project(c,org));
+   c.count=8;
+   assert.equal(project(c,org).classes[0].slides.length,8);
+   c.classes[0].content.slides[0].kind="flashcard";
+   assert.throws(()=>project(c,org));
+  }
+  assert.throws(()=>bankFor(org,"fa2627"));
+ }
+});
+test("same text cannot compensate for a different release, tenant, course or receipt",()=>{
+ const tenant_id=uuid(),institution="skillfinch";
+ const r={tenant_id,institution,revision:1,course:uuid(),event_id:uuid(),independent:true,acknowledged:true,fingerprint:"a".repeat(64)};
+ const d={...r,state:"pending_local_review"};
+ const result=(c,x)=>reconcile([c],[x],tenant_id,institution).issues[0];
+ assert.match(result(r,d),/Receipt matched/);
+ assert.match(result(r,{...d,course:uuid()}),/different identity/);
+ assert.match(result(r,{...d,event_id:uuid()}),/No matching/);
+ assert.match(result({...r,acknowledged:false},d),/missing/);
+ assert.throws(()=>result({...r,tenant_id:uuid()},d));
+ assert.throws(()=>result(r,{...d,institution:"unipathway"}));
+});
+test("local text importer rejects active markup, unrelated archive parts and oversized XML",async()=>{
+ const read=async(name,text)=>{
+  const zip=new JSZip();zip.file(name,text);
+  const data=await zip.generateAsync({type:"uint8array",compression:"DEFLATE"});
+  return extract({name:"test.docx",size:data.length,arrayBuffer:async()=>data},JSZip);
+ };
+ await assert.rejects(read("word/comments.xml","hidden"),/document/);
+ await assert.rejects(read("word/document.xml","<!DOCTYPE x>"),/markup/);
+ await assert.rejects(read("word/document.xml","q".repeat(4000001)),/4 MB/);
 });

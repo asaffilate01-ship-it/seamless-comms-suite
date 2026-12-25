@@ -24,6 +24,8 @@ const assets = {
   "/device.js": "web/device.js",
   "/assistant.js": "web/assistant.js",
   "/style.css": "web/style.css",
+  "/production.js": "web/production.js",
+  "/editions.js": "web/editions.js",
   "/campus.js": "web/campus.js",
   "/revisions.js": "web/revisions.js",
   "/course.js": "web/course.js",

@@ -1,3 +1,5 @@
+import {editionPanel} from "./editions.js";
+import {production} from "./production.js";
 import {operationPanel} from "./operations.js";
 import { inspect } from "./inspect.js";
 import { practice } from "./practice.js";
@@ -158,7 +160,7 @@ async function library() {
       if (
         draft.school !== schools[org] ||
         draft.code !== org + "-01" ||
-        draft.count !== 6 ||
+
         draft.classes.some((x, n) => x.ids.length !== 1 || x.ids[0] !== n)
       )
         throw Error("Wrong course or class format.");
@@ -177,11 +179,11 @@ $("sync").onclick = safe(library);
 $("upload").onclick = safe(async () => {
   const draft = validate(c, true);
   if (
-    draft.count !== 6 ||
+
     draft.classes.some((x) => x.content.slides.some((s) => s.kind))
   )
     throw Error(
-      "Save this layout as a staff file. Native receivers support six plain slides only.",
+      "Save this layout as a staff file. Interactive slides require a separate export. Plain slides can be saved without resizing.",
     );
   const revision = await cloud("save", {
     ...(current || { id: crypto.randomUUID(), revision: 0 }),
@@ -275,8 +277,12 @@ function resetMap() {
 $("work").addEventListener("input", (e) => {
   if (e.target.id !== "compare") resetMap();
 });
+let currentMeasure;
 function render() {
   showSession(c, i);
+  const measure=editionPanel($("editionHub"),c,i,safe,download,Array.from($("org").options,o=>o.value),fresh,()=>{dirty=true;render();say("Quiz changed. Check the marking guide and slides.");});
+  let timer; $("work").oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(measure===currentMeasure)measure()},300)};currentMeasure=measure;
+  production($("production"),c,i,j,safe,download,()=>{dirty=true;render();say("Draft updated. Review all supporting materials before saving.");});
   resetMap();
   $("frequency").value = c.frequency;
   $("minutes").value = c.minutes;
@@ -460,6 +466,10 @@ $("load").onchange = safe(async (e) => {
   if (!file || !discard()) return;
   if (file.size > 12000000) throw Error("File too large");
   const d = JSON.parse(await file.text());
+  // The original private archive predates the transport code convention.
+  if (["skillfinch","unipathway"].includes(org) && d.code===org+"-fa-2627" &&
+      d.version===org+"-fa-2627.v1-draft" && d.count===8 && d.classes?.length===32)
+    d.code=org+"-01";
   if (
     d.school !== schools[org] ||
     d.code !== c.code ||
@@ -485,7 +495,7 @@ $("load").onchange = safe(async (e) => {
   )
     throw Error("Choose a staff file from this institution.");
   current = null;
-  c = d;
+  c = validate(d,true);
   dirty = false;
   i = j = 0;
   render();

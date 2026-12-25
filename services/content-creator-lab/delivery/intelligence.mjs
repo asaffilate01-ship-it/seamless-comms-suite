@@ -92,11 +92,19 @@ export function exams(db, config, clock = Date.now) {
         actor.tenant === config.tenant &&
         cfg.staff[actor.role] === actor.id,
     );
-    const bank = bankFor(actor.org, cfg.plan);
+    const bank = bankFor(actor.org, cfg.plan,config.faDraft);
     const edition = createHash("sha256")
       .update(JSON.stringify([cfg.plan, bank]))
       .digest("hex");
     const row = db.prepare("SELECT * FROM exam_sitting WHERE run=?").get(id);
+    if(p.action==="preparation"){
+      check(actor.role==="tutor" && phase==="studying");
+      if(!row)return [];
+      check(row.edition===edition&&row.person===cfg.staff.learner);
+      const saved=db.prepare("SELECT body FROM practice WHERE id=? AND org=? AND tenant=? AND person=?").get(row.attempt,actor.org,actor.tenant,row.person);
+      const result=JSON.parse(saved.body).result;
+      return !result||result.expired?[]:result.revise;
+    }
     if (p.action === "timeline") {
       check(["assessor", "director", "moderator"].includes(actor.role));
       if (!row) return { events: [], flags: 0 };

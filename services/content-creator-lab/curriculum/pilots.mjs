@@ -358,6 +358,10 @@ for (const p of plans) if (extend[p[0]]) p[3] += " " + extend[p[0]];
 plans.push(...extraPlans, ...pathways);
 cases.push(...workshops);
 for (const p of plans) if (["algebra","coding","networks","networksupport","ai"].includes(p[0])) p[2] += " ilmvero";
+import { foundationCases, foundationPlans } from "./foundation.mjs";
+import {digitalCases} from "./programmes.mjs";
+cases.push(...foundationCases,...digitalCases);
+plans.push(...foundationPlans);
 export function pack(id, org) {
   const plan = plans.find((p) => p[0] === id);
   if (!plan || !plan[2].split(" ").includes(org))
@@ -402,7 +406,9 @@ export function pack(id, org) {
           : extend[id] || ["finance", "controls", "urdu"].includes(id)
             ? ".v2"
             : ".v1"),
-      source: Object.hasOwn(sources, id)
+      source: id==="aat2" ? "Independent preparation • https://www.aat.org.uk/publications/course-guide/world/aat-accounting-qualifications"
+        : id==="care16" ? "March 2025 standards • https://www.skillsforcare.org.uk/resources/documents/Developing-your-workforce/Care-Certificate/Care-Certificate-Standards/Care-Certificate-standards-March-2025.pdf"
+        : Object.hasOwn(sources, id)
         ? "Scope review pending • " + links[sources[id]]
         : "Original internal teaching cases • mapping pending",
       rights: "Private academic review only",
@@ -496,8 +502,8 @@ export function pack(id, org) {
             answer: choices[correct],
             misconception,
             homework,
-            markScheme: answers + " " + markScheme,
-            rubric: L(
+            markScheme: answers === markScheme ? answers : answers + " " + markScheme,
+            rubric: ["aat2","care16"].includes(id) ? "Formative criteria for "+title+". "+markScheme+" Record observed evidence, a reason for the judgement and one action. No automatic award." : L(
               "Formative only. One point each for accuracy, supporting evidence, reasoning and clear communication. Explain one improvement.",
               "Nur zur Übung. Je ein Punkt für Richtigkeit, Belege, Begründung und Verständlichkeit. Einen Verbesserungsvorschlag geben.",
             ),

@@ -223,6 +223,12 @@ test("admission, asset reservation, contracted teaching hours, moderation and in
   act("moderator", "verifyModule", { ...payload, minutes: 90 });
   academic.lessons = 1;
   academic.phase = "closed";
+  config.runs[id].plan="care16";
+  assert.throws(()=>act("director","graduate",payload));
+  const observation=randomUUID();
+  act("assessor","openAction",{lesson:1,kind:"competence",date:"2027-01-01",evidence:"observed"},observation);
+  assert.throws(()=>act("director","graduate",payload));
+  act("moderator","checkAction",{item:observation,evidence:"verified"});
   assert.equal(act("director", "graduate", payload).graduation.minutes, 90);
 });
 test("unique cohort, KR-20, answer analysis and suppressed small groups", (t) => {
@@ -242,7 +248,11 @@ test("unique cohort, KR-20, answer analysis and suppressed small groups", (t) =>
       choice: 0,
       revision: s.revision,
     });
+    assert.deepEqual(exam(id,f.actor("tutor"),"studying",{action:"preparation"}),[]);
     exam(id, a, "studying", { action: "submit", revision: s.revision });
+    const topics=exam(id,f.actor("tutor"),"studying",{action:"preparation"});
+    assert.ok(topics.length&&topics.every(x=>typeof x==="string"));
+    assert.throws(()=>exam(id,f.actor("finance"),"studying",{action:"preparation"}));
   }
   const result = exam(f.id, f.actor("assessor"), "studying", {
     action: "report",

@@ -1,3 +1,5 @@
+import {engagement,recordSummary} from "./engagement.mjs";
+import {centreReport} from "./casework.mjs";
 import { reviewBatch, verifiedPay } from "./handoff.mjs";
 import { resources, reviewed, commissioning } from "./commission.mjs";
 import { sequencePackage, packCourse } from "../portability/pack.mjs";
@@ -12,6 +14,7 @@ import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { operations } from "./operations.mjs";
 import { pack } from "../curriculum/pilots.mjs";
+import { specialCourse } from "../curriculum/programmes.mjs";
 import { learner } from "../web/course.js";
 import { institutions } from "../education/connector.mjs";
 import { requireValue as check } from "../portability/records.mjs";
@@ -95,7 +98,7 @@ export function delivery(config, send = fetch) {
           Object.values(staff).every(uuid) &&
           ["UK", "PK", "DE"].includes(market),
       );
-      const course = pack(plan, org);
+      const course = specialCourse(org,plan,config.faDraft) ?? pack(plan, org);
       bind("run/" + key, [
         Object.entries(staff).sort(),
         registration,
@@ -118,6 +121,7 @@ export function delivery(config, send = fetch) {
   }
   const connect = exchange(db, config, assigned);
   const accounts = lifecycle(db, config);
+  const poll=engagement(db,config);
   const exam = exams(db, config);
   async function handle({ method, path, headers, body = "" }) {
     let actor;
@@ -225,7 +229,17 @@ export function delivery(config, send = fetch) {
       }
       if (route === "office") {
         if (method === "GET") {
-          const info = accounts.view(id, actor);
+          const info = recordSummary(db,config,id,actor,view,accounts.view(id,actor));
+          if(["learner","tutor"].includes(actor.role)&&view?.phase==="studying")info.poll=poll(id,actor,view,course);
+          if(["assessor","moderator","director"].includes(actor.role)&&view){
+            info.competencies=course.classes.map(({ids},n)=>({lesson:n+1,objective:ids.map(k=>course.outcomes[k]).join(" · "),observed:info.actions.some(x=>x.kind==="competence"&&x.lesson===n+1&&x.closed),confirmed:!!info.modules?.some(x=>x.lesson===n+1&&x.confirmed)}));
+          }
+          if(actor.role==="director"){
+            info.centre=centreReport([...assigned].filter(mine).map(([key,item])=>({
+              id:key,academic:item.op.view(actor,key),office:key===id?info:accounts.view(key,actor)
+            })));
+          }
+          if(info.threads)info.slideCount=course.count;
           info.classroom = resources(config, id, actor, view, accounts.access);
           if (actor.role === "director") {
             info.checks = commissioning({
@@ -238,7 +252,12 @@ export function delivery(config, send = fetch) {
           return reply(200, info);
         }
         if (method === "POST")
-          return reply(200, accounts.apply(id, actor, JSON.parse(body), view));
+          {
+            const input=JSON.parse(body);
+            if(["pollOpen","pollVote","pollClose"].includes(input.action))
+              return reply(200,poll(id,actor,view,course,input));
+            return reply(200, accounts.apply(id, actor, input, view && {...view,slideCount:course.count}));
+          }
       }
       if (route === "exchange") {
         if (method === "POST") connect.release(actor, id);
@@ -250,8 +269,17 @@ export function delivery(config, send = fetch) {
       }
       if (route === "assessment" && method === "POST")
         return reply(200, exam(id, actor, view?.phase, JSON.parse(body)));
-      if (method === "GET" && !route)
+      if (method === "GET" && !route){
+        if(view?.phase==="studying"&&actor.role==="tutor"){
+          const topics=exam(id,actor,view.phase,{action:"preparation"});
+          const missed=course.classes.flatMap(({ids,content},index)=>ids.some(n=>topics.includes(course.outcomes[n]))?[{index,content}]:[]);
+          if(missed.length){
+            const first=missed[0];
+            view.feedback="Tutor preparation · Revisit lessons "+missed.map(x=>x.index+1).join(", ")+". Start with "+first.content.title+". "+first.content.activity;
+          }
+        }
         return reply(200, { role: actor.role, market, view });
+      }
       if (
         method === "GET" &&
         route === "curriculum" &&
@@ -271,6 +299,10 @@ export function delivery(config, send = fetch) {
           check(
             !accounts.view(id, actor).incidents?.some((x) => !x.resolution),
           );
+        }
+        if(action==="review" && view?.phase==="draft"){
+          const threads=accounts.view(id,actor).threads;
+          check(threads && threads.every(x=>x.closed));
         }
         if (action === "draft") payload.course = run.course;
         if (["editLesson", "restoreEdition"].includes(action)) {
@@ -323,7 +355,9 @@ export function delivery(config, send = fetch) {
           input.current +
           (input.move === "continue" ? 1 : input.move === "previous" ? -1 : 0);
         check(accounts.access(id, actor, dest));
-        return reply(200, session.commit(input));
+        const saved=session.commit(input);
+        db.prepare("INSERT OR REPLACE INTO study_activity VALUES(?,?,?)").run(id,actor.id,Date.now());
+        return reply(200,saved);
       }
       if (method !== "GET" && view.phase !== "studying")
         return reply(409, { error: "Attempt locked" });
@@ -459,6 +493,7 @@ if (
     org: e.EDU_ORG,
     tenant: e.EDU_TENANT,
     runs: JSON.parse(e.EDU_RUNS),
+    faDraft: e.EDU_FA_FILE ? JSON.parse(readFileSync(e.EDU_FA_FILE, "utf8")) : undefined,
     ...Object.fromEntries(
       [
         "contracts",

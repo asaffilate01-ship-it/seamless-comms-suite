@@ -60,6 +60,7 @@
       <div id="work" hidden>
         <small>TEACHING WORKSPACE</small>
         <h1 id="brand">Courses</h1>
+        <div id="editionHub"></div>
         <label>Institution<select id="org"></select></label>
         <p>
           Save a private draft before leaving. AI suggestions run on your device
@@ -166,6 +167,17 @@
             playsinline
             preload="metadata"
           ></video>
+          <details>
+            <summary>Timed questions for this recording</summary>
+            <p>Pause at a chosen second for the current quiz or a custom discussion. Save the cue list separately. No answers or media are uploaded.</p>
+            <label>Time in seconds<input id="cueTime" type="number" min="0" max="86400" step="1"></label>
+            <label>Question or prompt<textarea id="cueText" maxlength="1000"></textarea></label>
+            <button id="cueAdd" type="button">Add checkpoint</button>
+            <button id="cueSave" type="button">Save prompts</button>
+            <label>Load this edition’s cue list<input type="file" id="cueLoad" accept=".json"></label>
+            <div id="cueList"></div>
+          </details>
+          <div id="cuePrompt" aria-live="polite"></div>
           <p>
             Count each participant once. Keep named attendance in your
             authorised register.
@@ -191,6 +203,7 @@
           /></label>
           <button id="logSession">Download class headcount</button>
         </details>
+        <details id="production"></details>
         <div id="editor"></div>
         <section>
           <h2>Programme delivery</h2><p>Private staff simulation · Use fictional references only. Role switching applies to this exercise. It creates no live admission, payment, award or external message. Progress lasts up to an hour.</p><div id="operations"></div>
