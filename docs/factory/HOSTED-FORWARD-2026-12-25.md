@@ -142,3 +142,26 @@ Rollback: `docs/factory/rollback/hosted-forward-0027-0029.rollback.sql` (`815e7c
 
 * No platform administrator exists; with one, enabling Haccora for a tenant that holds Dishbee would now record requests.
 * Fleetora: the identity, blueprint activation and dispatch items above.
+
+## Fourth follow-up the same day: entry 0031 (dispatch foundation)
+
+Applied under the same authorisation and the 00:41:40 UTC restore point, after tracked 0030. Prepared from the reviewed sources, rehearsed, committed with its scoped rollback (`c2d4c2f`) and then applied byte for byte.
+
+| Entry | File | SHA-256 | Ledger time |
+|---|---|---|---|
+| 0031_dispatch_foundation | `docs/factory/dispatch-foundation-candidate.sql` | `51bbdef39cc70373d80f6862e8d415c2ee3afd5d3ef407b66d645977248ba5e8` | 1798233732315 |
+
+Rollback: `docs/factory/rollback/hosted-forward-0031.rollback.sql` (`039eb5e6f5943a7d5cdc681a9c6645bfd460bd9ac9eceb992f0b9f533701a3ca`), refuses while any table holds a row, no CASCADE. Rehearsal: `node verification/hosted-forward-0031-rehearsal.mjs`.
+
+* Adds five empty tables: `dispatch_agents`, `dispatch_vehicles`, `dispatch_jobs` (from v2), `dispatch_sla_policies`, `dispatch_exceptions` (from v3), with the six later exception columns and the breach index from v6, and the `dispatch_jobs_external_uq` index.
+* Differences from source: plain CREATE (fails on conflict), account ids are plain uuid with no reference into the sign-in schema, no policies and no visitor or signed-in privilege (source allowed tenant browser writes). Row security on; service role only.
+* Production: ledger 32; 195 tables (0 without RLS), 326 policies, 226 functions, 36 triggers; the five tables empty, 0 policies, 0 triggers; pre-existing policy, ACL, function and product fingerprints and every row count unchanged; identities unchanged.
+
+Skipped, with reasons: `geo_zones`, `dispatch_job_stops`, `dispatch_agent_positions`, `dispatch_pod`, `tracking_snapshots`, `public_tracking_tokens` (not needed by readiness; public tracking tokens are a public path); `fleet_*` shift, attendance, maintenance, behaviour and wallet tables (wallet writes and operations excluded); `dispatch_rate_cards` (pricing); `carrier_connections` (provider credentials); `operations_recommendations`, `operations_recommendation_events` and `external_dispatch_jobs` (bring an audit trigger, SLA evaluator and projection routines); every function (`dispatch_create_job`, `dispatch_assign_job`, `dispatch_update_status`, `dispatch_auto_assign_job`, `fleet_post_wallet_entry`, `evaluate_external_dispatch_slas`, `project_external_dispatch_status`, `review_dispatch_exception`, `review_operations_recommendation`, `geo_haversine_km`) and all catalogue/blueprint updates.
+
+## Blockers that remain after 0031
+
+* No platform administrator exists.
+* Fleetora identity (`fleetora` landlord role, `fleetpulse-uae` parent) and blueprint activation, not changed.
+* Shadow routing evidence (10 passes) and cutover approvals must exist per tenant before any cutover is eligible.
+* Exception review and SLA evaluation routines are not installed, so exceptions can only be written by the service role.

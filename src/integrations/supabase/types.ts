@@ -3955,6 +3955,379 @@ export type Database = {
           },
         ]
       }
+      dispatch_agents: {
+        Row: {
+          agent_role: string
+          capacity: number | null
+          created_at: string
+          id: string
+          metadata: NonNullable<Json>
+          name: string
+          phone: string | null
+          product_key: string
+          skills: string[]
+          status: string
+          tenant_id: string
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          agent_role?: string
+          capacity?: number | null
+          created_at?: string
+          id?: string
+          metadata?: NonNullable<Json>
+          name: string
+          phone?: string | null
+          product_key: string
+          skills?: string[]
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          agent_role?: string
+          capacity?: number | null
+          created_at?: string
+          id?: string
+          metadata?: NonNullable<Json>
+          name?: string
+          phone?: string | null
+          product_key?: string
+          skills?: string[]
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dispatch_agents_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "dispatch_agents_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dispatch_exceptions: {
+        Row: {
+          assigned_to: string | null
+          breach_key: string | null
+          created_at: string
+          detail: NonNullable<Json>
+          exception_type: string
+          external_job_id: string | null
+          id: string
+          job_id: string | null
+          opened_at: string
+          product_key: string | null
+          resolved_at: string | null
+          review_note: string | null
+          reviewed_by: string | null
+          severity: string
+          sla_policy_id: string | null
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_to?: string | null
+          breach_key?: string | null
+          created_at?: string
+          detail?: NonNullable<Json>
+          exception_type: string
+          external_job_id?: string | null
+          id?: string
+          job_id?: string | null
+          opened_at?: string
+          product_key?: string | null
+          resolved_at?: string | null
+          review_note?: string | null
+          reviewed_by?: string | null
+          severity?: string
+          sla_policy_id?: string | null
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          breach_key?: string | null
+          created_at?: string
+          detail?: NonNullable<Json>
+          exception_type?: string
+          external_job_id?: string | null
+          id?: string
+          job_id?: string | null
+          opened_at?: string
+          product_key?: string | null
+          resolved_at?: string | null
+          review_note?: string | null
+          reviewed_by?: string | null
+          severity?: string
+          sla_policy_id?: string | null
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dispatch_exceptions_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "dispatch_jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dispatch_exceptions_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "dispatch_exceptions_sla_policy_id_fkey"
+            columns: ["sla_policy_id"]
+            isOneToOne: false
+            referencedRelation: "dispatch_sla_policies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dispatch_exceptions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dispatch_jobs: {
+        Row: {
+          assigned_agent_id: string | null
+          assigned_vehicle_id: string | null
+          capacity_demand: number | null
+          created_at: string
+          external_ref: string | null
+          id: string
+          job_type: string
+          location_id: string | null
+          metadata: NonNullable<Json>
+          priority: string
+          product_key: string
+          required_skills: string[]
+          required_vehicle_types: string[]
+          scheduled_at: string | null
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_agent_id?: string | null
+          assigned_vehicle_id?: string | null
+          capacity_demand?: number | null
+          created_at?: string
+          external_ref?: string | null
+          id?: string
+          job_type: string
+          location_id?: string | null
+          metadata?: NonNullable<Json>
+          priority?: string
+          product_key: string
+          required_skills?: string[]
+          required_vehicle_types?: string[]
+          scheduled_at?: string | null
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_agent_id?: string | null
+          assigned_vehicle_id?: string | null
+          capacity_demand?: number | null
+          created_at?: string
+          external_ref?: string | null
+          id?: string
+          job_type?: string
+          location_id?: string | null
+          metadata?: NonNullable<Json>
+          priority?: string
+          product_key?: string
+          required_skills?: string[]
+          required_vehicle_types?: string[]
+          scheduled_at?: string | null
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dispatch_jobs_assigned_agent_id_fkey"
+            columns: ["assigned_agent_id"]
+            isOneToOne: false
+            referencedRelation: "dispatch_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dispatch_jobs_assigned_vehicle_id_fkey"
+            columns: ["assigned_vehicle_id"]
+            isOneToOne: false
+            referencedRelation: "dispatch_vehicles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dispatch_jobs_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dispatch_jobs_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "dispatch_jobs_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dispatch_sla_policies: {
+        Row: {
+          accept_within_seconds: number | null
+          active: boolean
+          arrive_within_seconds: number | null
+          complete_within_seconds: number | null
+          created_at: string
+          escalation: NonNullable<Json>
+          id: string
+          job_type: string | null
+          name: string
+          priority: string | null
+          product_key: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          accept_within_seconds?: number | null
+          active?: boolean
+          arrive_within_seconds?: number | null
+          complete_within_seconds?: number | null
+          created_at?: string
+          escalation?: NonNullable<Json>
+          id?: string
+          job_type?: string | null
+          name: string
+          priority?: string | null
+          product_key: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          accept_within_seconds?: number | null
+          active?: boolean
+          arrive_within_seconds?: number | null
+          complete_within_seconds?: number | null
+          created_at?: string
+          escalation?: NonNullable<Json>
+          id?: string
+          job_type?: string | null
+          name?: string
+          priority?: string | null
+          product_key?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dispatch_sla_policies_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "dispatch_sla_policies_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dispatch_vehicles: {
+        Row: {
+          capacity: number | null
+          created_at: string
+          id: string
+          metadata: NonNullable<Json>
+          product_key: string
+          registration: string | null
+          status: string
+          tenant_id: string
+          updated_at: string
+          vehicle_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          capacity?: number | null
+          created_at?: string
+          id?: string
+          metadata?: NonNullable<Json>
+          product_key: string
+          registration?: string | null
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          vehicle_type: string
+        }
+        Update: {
+          capacity?: number | null
+          created_at?: string
+          id?: string
+          metadata?: NonNullable<Json>
+          product_key?: string
+          registration?: string | null
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          vehicle_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dispatch_vehicles_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "dispatch_vehicles_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       document_records: {
         Row: {
           created_at: string
