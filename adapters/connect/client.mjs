@@ -18,6 +18,12 @@ export function connectClient({ origin, credential, tenantId, scopeId, fetchImpl
     return res.json();
   }
   return {
+    // The server validates the label against the bound product and checks tenant authority.
+    // A queued event is a receipt only. No delivery to a provider is requested.
+    recordReceipt({ key, eventType = "connection.check", ...extra }) {
+      if (!valid(key) || !valid(eventType) || Object.keys(extra).length) throw new Error("Receipt requires only a key and event type");
+      return request({ eventType }, key);
+    },
     publish({ key, eventType, recipient, message, scopeKind }) {
       if (!valid(key) || !valid(eventType) || !recipient || !message) throw new Error("Missing event fields");
       return request({eventType, recipient, message, scopeKind}, key);

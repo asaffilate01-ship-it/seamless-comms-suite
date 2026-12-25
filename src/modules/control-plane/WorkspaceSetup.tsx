@@ -41,7 +41,7 @@ export function WorkspaceSetup({tenantId}:{tenantId:string}) {
   const data=state.data;
   if(state.isError) return <div role="alert" className="mb-6 rounded-xl border p-4">Setup records unavailable. Check administrator access and the Factory upgrade. <Button variant="outline" onClick={()=>void state.refetch()}>Retry</Button></div>;
   if(!data) return <p role="status">Loading product assignments…</p>;
-  const items=data.products.filter(p=>(filter==="all"|| (filter==="pilots"?pilots.has(p.key):!!p.review))
+  const items=data.products.filter(p=>(filter==="all"|| (filter==="pilots"?pilots.has(p.key):filter==="missing"?p.missing>0:filter==="unverified"?!p.verified:filter==="numbers"?p.channels===0:!!p.review))
     && (p.name+" "+p.key).toLowerCase().includes(search.trim().toLowerCase()));
   const metrics=[
     ["Verified provider records",data.providers],["CRM pipelines",data.pipelines],
@@ -61,7 +61,7 @@ export function WorkspaceSetup({tenantId}:{tenantId:string}) {
     <div className="flex flex-wrap gap-2">
       <Input aria-label="Find a product" placeholder="Find a product" className="min-w-0 sm:max-w-xs" value={search} onChange={e=>{setConfirm("");setSearch(e.target.value)}}/>
       <select aria-label="Show products" className="min-h-10 max-w-full rounded-md border bg-background px-3" value={filter} onChange={e=>{setConfirm("");setFilter(e.target.value)}}>
-        <option value="pilots">Pilot projects</option><option value="all">All visible products</option><option value="reviews">Requested reviews</option>
+        <option value="pilots">Pilot projects</option><option value="all">All visible products</option><option value="missing">Missing required services</option><option value="unverified">Unverified connections</option><option value="numbers">No WhatsApp number</option><option value="reviews">Requested reviews</option>
       </select>
     </div>
     <p className="my-3 text-sm text-muted-foreground">A review creates one internal case. It does not connect a provider, activate a product or authorise charges.</p>
@@ -74,6 +74,11 @@ export function WorkspaceSetup({tenantId}:{tenantId:string}) {
         <h3 className="font-semibold">{p.name} <span className="text-sm font-normal">· {p.assignment}{p.catalogue==="internal"?" · internal":""}</span></h3>
         <p className="text-sm">{p.verified?"Connection verification recorded":"Connection unverified"} · {p.channels} configured WhatsApp numbers</p>
         <p className="text-sm text-muted-foreground">{p.missing} of {p.required} required services missing · {p.units} usage events in 30 days</p>
+        <div className="mt-1 flex flex-wrap gap-x-4 text-sm">
+          <Link className="inline-flex min-h-11 items-center underline" to="/app/tenant-factory">Tenant setup</Link>
+          <Link className="inline-flex min-h-11 items-center underline" to="/app/connector-hub">Provider checks</Link>
+          <Link className="inline-flex min-h-11 items-center underline" to="/app/whatsapp">WhatsApp numbers</Link>
+        </div>
       </div>
       {p.review?<span className="rounded-md bg-muted p-2 text-sm">Review · {p.review}</span>
        :confirm===p.key?<div className="flex flex-wrap gap-2">
