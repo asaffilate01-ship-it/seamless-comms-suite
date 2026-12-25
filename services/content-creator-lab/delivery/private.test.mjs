@@ -540,3 +540,43 @@ test("review threads survive restart, block signoff and require a current author
  await post("director","checkAction",{item:ref,evidence:"REF2"});
  assert.equal((await office("director")).centre.totals.open,0);
 });
+
+import { runtime } from "./runtime.mjs";
+import { symlinkSync } from "node:fs";
+test("Hosted startup requires a dedicated mount, explicit initialisation and safe public settings",t=>{
+  const {config,service}=setup(t);
+  const dir=mkdtempSync(tmpdir()+"/edu-volume-");
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const e={RENDER:"true",EDU_DATA_DIR:dir,EDU_DB:dir+"/desk.db",EDU_RUNS:JSON.stringify(config.runs),
+    EDU_ORG:config.org,EDU_TENANT:config.tenant,SUPABASE_URL:config.auth,SUPABASE_PUBLISHABLE_KEY:"sb_publishable_test"};
+  const mount=()=>"1 2 3 / "+dir+" rw - ext4 /dev/test rw";
+  assert.throws(()=>runtime(e,()=>""),/not mounted/);
+  assert.throws(()=>runtime(e,mount),/missing/);
+  e.EDU_INITIALISE="true";
+  assert.deepEqual(runtime(e,mount).planning,{});
+  assert.throws(()=>runtime({...e,SUPABASE_PUBLISHABLE_KEY:"sb_secret_test"},mount));
+  assert.throws(()=>runtime({...e,EDU_DB:dir+"/../desk.db"},mount));
+  assert.throws(()=>runtime({...e,EDU_RUNS:"broken"},mount),/Invalid JSON/);
+  symlinkSync(config.path,dir+"/link.db");
+  assert.throws(()=>runtime({...e,EDU_DB:dir+"/link.db"},mount));
+  const first=delivery(runtime(e,mount));
+  assert.ok(first.healthy());
+  first.close();assert.equal(first.healthy(),false);
+  delete e.EDU_INITIALISE;
+  e.EDU_PLANNING=JSON.stringify({rooms:[]});
+  assert.deepEqual(runtime(e,mount).planning,{rooms:[]});
+  const reopened=delivery(runtime(e,mount));
+  assert.ok(reopened.healthy());reopened.close();
+  assert.ok(service.healthy());
+});
+test("load balancer health fails when the database becomes unavailable",async t=>{
+  const {service}=setup(t);
+  let up=true;
+  const server=httpService({...service,healthy:()=>up&&service.healthy(),close(){}});
+  server.listen(0,"127.0.0.1");await once(server,"listening");
+  t.after(()=>server.close());
+  const url="http://127.0.0.1:"+server.address().port+"/health";
+  assert.equal((await fetch(url)).status,200);
+  up=false;
+  assert.equal((await fetch(url)).status,503);
+});

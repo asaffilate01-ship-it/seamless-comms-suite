@@ -1,3 +1,4 @@
+import { runtime } from "./runtime.mjs";
 import {engagement,recordSummary} from "./engagement.mjs";
 import {centreReport} from "./casework.mjs";
 import { reviewBatch, verifiedPay } from "./handoff.mjs";
@@ -411,6 +412,13 @@ export function delivery(config, send = fetch) {
   }
   return {
     handle,
+    healthy() {
+      try {
+        const bound = db.prepare("select 1 from binding where slot=?");
+        return [...assigned.keys()].every(id=>bound.get("run/"+id)) &&
+          db.prepare("pragma journal_mode").get().journal_mode === "wal";
+      } catch { return false; }
+    },
     close: () => db.close(),
     settings: { auth: config.auth, publicKey: config.publicKey },
   };
@@ -456,8 +464,9 @@ export function httpService(service) {
         return;
       }
       if (req.method === "GET" && req.url === "/health") {
-        res.writeHead(200);
-        res.end("ready");
+        const ok = service.healthy();
+        res.writeHead(ok ? 200 : 503);
+        res.end(ok ? "ready" : "unavailable");
         return;
       }
       let size = 0;
@@ -489,29 +498,10 @@ if (
 ) {
   process.umask(0o077);
   const e = process.env;
-  const svc = delivery({
-    org: e.EDU_ORG,
-    tenant: e.EDU_TENANT,
-    runs: JSON.parse(e.EDU_RUNS),
-    faDraft: e.EDU_FA_FILE ? JSON.parse(readFileSync(e.EDU_FA_FILE, "utf8")) : undefined,
-    ...Object.fromEntries(
-      [
-        "contracts",
-        "receipts",
-        "staffTerms",
-        "assets",
-        "connection",
-        "mailIndex",
-        "recordingOrigins",
-      ].map((k) => [k, JSON.parse(e["EDU_" + k.toUpperCase()] || "null")]),
-    ),
-    auth: e.SUPABASE_URL,
-    publicKey: e.SUPABASE_ANON_KEY,
-    path: e.EDU_DB,
-  });
+  const svc = delivery(runtime(e));
   httpService(svc).listen(
     Number(e.PORT || 3041),
-    e.EDU_BIND_ALL === "true" ? "0.0.0.0" : "127.0.0.1",
+    e.RENDER === "true" || e.EDU_BIND_ALL === "true" ? "0.0.0.0" : "127.0.0.1",
   );
 }
 
