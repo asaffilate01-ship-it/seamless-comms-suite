@@ -56,6 +56,7 @@ async function ensurePortfolioSeed(context: TenantContext, tenantId: string) {
     .from('portfolio_assets')
     .upsert(rows, { onConflict: 'tenant_id,source_row', ignoreDuplicates: true });
 
+  if (error && ['42P01', 'PGRST205'].includes(error.code)) return false;
   if (error) throw new Error(`Unable to initialise portfolio inventory: ${error.message}`);
 }
 
@@ -64,7 +65,14 @@ export const getPortfolioControlPlane = createServerFn({ method: 'POST' })
   .inputValidator(listPortfolioInputSchema)
   .handler(async ({ context, data }) => {
     await requireWorkspaceAdmin(context, data.tenantId);
-    await ensurePortfolioSeed(context, data.tenantId);
+    const inventory = await ensurePortfolioSeed(context, data.tenantId);
+    if (inventory === false) {
+      return {
+        readOnly: true, assets: [] as Array<ReturnType<typeof portfolioAssetSchema.parse>>,
+        stats: {total: 0, marketplaces: 0, siteOnly: 0, byRole: {} as Record<string, number>, byStage: {} as Record<string, number>},
+        sourceRows: seed.length, factoryRegistry,
+      };
+    }
     const db = context.supabase as any;
 
     const { data: assets, error } = await db
@@ -91,7 +99,7 @@ export const getPortfolioControlPlane = createServerFn({ method: 'POST' })
       byStage: {} as Record<string, number>,
     });
 
-    return { assets: parsed, stats, sourceRows: seed.length, factoryRegistry };
+    return { readOnly: false, assets: parsed, stats, sourceRows: seed.length, factoryRegistry };
   });
 
 export const updatePortfolioAsset = createServerFn({ method: 'POST' })

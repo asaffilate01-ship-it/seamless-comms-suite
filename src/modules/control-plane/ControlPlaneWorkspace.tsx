@@ -227,6 +227,33 @@ export default function ControlPlaneWorkspace() {
     );
   }
 
+  if (!query.data || query.isError || query.data.readOnly) {
+    return (
+      <AppShell title="SaaS Factory control plane">
+        <div className="space-y-5">
+          <Card>
+            <CardContent className="space-y-3 p-5">
+              <h2 className="text-xl font-semibold">Portfolio directory</h2>
+              <p role="status" className="text-sm">
+                {query.isError ? 'Inventory unavailable. Check workspace access and retry.' :
+                  query.data?.readOnly ? 'Read-only catalogue · ' + query.data.sourceRows +
+                  ' source rows. The workspace inventory needs a database upgrade before edits can be saved. Listings do not indicate active connections.' :
+                  'Loading portfolio…'}
+              </p>
+              <nav aria-label="Factory setup" className="flex flex-wrap items-center gap-4 text-sm">
+                <Link className="underline" to="/app/integrations">Product connections</Link>
+                <Link className="underline" to="/app/tenant-factory">Tenant Factory</Link>
+                <Link className="underline" to="/app/whatsapp">WhatsApp setup</Link>
+                <Button variant="outline" disabled={query.isFetching || !tenant.tenantId} onClick={() => void query.refetch()}>Refresh</Button>
+              </nav>
+            </CardContent>
+          </Card>
+          {!query.isError && query.data?.readOnly && <PortfolioFactoryDirectory registry={query.data.factoryRegistry} />}
+        </div>
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell
       title="SaaS Factory control plane"
