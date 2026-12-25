@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { getOrCreateMyTenant } from "@/lib/tenant.functions";
 import {
+  setChannelMode,
   inspectMetaChannel,
   listChannels,
   upsertChannel,
@@ -19,6 +20,8 @@ import {
   listMessages,
   sendMessage,
 } from "@/lib/whatsapp.functions";
+import { CONNECT_PRODUCT_MANIFESTS, connectManifest } from "@/modules/connect/product-manifests";
+import { mappingProblem } from "@/modules/connect/channel-policy";
 import { toast } from "sonner";
 import { Bot, CheckCircle2, Copy, MessageCircle, Plus, Send, ShieldCheck, Smartphone } from "lucide-react";
 
@@ -60,6 +63,7 @@ function WhatsAppPage() {
   const [ready, setReady] = useState(false);
   const [tenantId, setTenantId] = useState<string | null>(null);
   const [channels, setChannels] = useState<Channel[]>([]);
+  const [canManage,setManage] = useState(false);
   const [showSetup, setShowSetup] = useState(false);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -98,6 +102,7 @@ function WhatsAppPage() {
         const t = await bootstrap();
         if (cancel) return;
         setTenantId(t.tenantId);
+        setManage(["owner","admin"].includes(t.role));
         const [chs, convs] = await Promise.all([
           fetchChannels({ data: { tenantId: t.tenantId } }),
           fetchConvos({ data: { tenantId: t.tenantId } }),
@@ -188,10 +193,10 @@ function WhatsAppPage() {
   return (
     <AppShell
       title="WhatsApp Connect"
-      subtitle={channels.length ? `${channels.length} WhatsApp number${channels.length === 1 ? "" : "s"} configured · live delivery requires Meta verification` : "Configure your first WhatsApp Business number"}
+      subtitle={!canManage ? "Team conversations" : channels.length ? `${channels.length} WhatsApp number${channels.length === 1 ? "" : "s"} configured · live delivery requires Meta verification` : "Configure your first WhatsApp Business number"}
       actions={
         <div className="flex gap-2">
-          {channels.length > 0 && (
+          {canManage && channels.length > 0 && (
             <Button size="sm" onClick={() => setShowSetup((v) => !v)}>
               <Plus className="mr-1 h-4 w-4" /> Add number
             </Button>
@@ -200,11 +205,23 @@ function WhatsAppPage() {
         </div>
       }
     >
-      {channels.length > 0 && (
+      {!canManage && <Card className="mb-4 p-5">Number setup requires workspace administrator access. <a className="underline" href="/app/inbox">Open team inbox</a></Card>}
+      {canManage && <section className="mb-5 space-y-3 rounded-xl border bg-card p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold">WhatsApp setup</h2>
+          <a href="/app/settings" className="text-sm underline">Verify authenticator</a>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {["Save a paused number","Check Meta and templates","Confirm receiving or replies"].map((label,i)=>
+            <div className="rounded-lg bg-muted/60 p-3 text-sm" key={label}>{i+1}. {label}</div>)}
+        </div>
+        <p className="text-sm text-muted-foreground">External products require a verified <a className="underline" href="/app/integrations">product connection</a>. Activation requires two-step verification. Confirm webhook delivery with an approved test before customer use.</p>
+      </section>}
+      {canManage && channels.length > 0 && (
         <div className="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {channels.map((ch) => (
             <Card key={ch.id} className="p-4">
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 gap-3">
                   <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
                     <Smartphone className="h-5 w-5" />
@@ -223,7 +240,7 @@ function WhatsAppPage() {
                 {ch.ai_enabled && <Badge variant="secondary"><Bot className="mr-1 h-3 w-3" />AI</Badge>}
                 {ch.human_handoff_enabled && <Badge variant="secondary">Human handoff</Badge>}
               </div>
-              {tenantId && <MetaInspection key={ch.updated_at} tenantId={tenantId} channel={ch} />}
+              {tenantId && <MetaInspection key={ch.updated_at} tenantId={tenantId} channel={ch} refresh={() => refreshChannels(tenantId)} />}
               {ch.external_tenant_id && (
                 <div className="mt-2 truncate text-xs text-muted-foreground">Source tenant: {ch.external_tenant_id}</div>
               )}
@@ -232,7 +249,7 @@ function WhatsAppPage() {
         </div>
       )}
 
-      {showSetup && tenantId && (
+      {canManage && showSetup && tenantId && (
         <div className="mb-4">
           <ChannelSetup
             tenantId={tenantId}
@@ -348,9 +365,8 @@ function ChannelSetup({
   const [displayPhone, setDisplayPhone] = useState("");
   const [accessToken, setAccessToken] = useState("");
   const [appSecret, setAppSecret] = useState("");
-  const [outbound, setOutbound] = useState(false);
-  const [isPrimary, setIsPrimary] = useState(false);
-  const [aiEnabled, setAiEnabled] = useState(false);
+  const problem = mappingProblem({product:productKey, external:externalTenantId, kind:scopeKind, scope:scopeId},connectManifest(productKey));
+
   const [humanHandoffEnabled, setHumanHandoffEnabled] = useState(true);
   const [verifyToken, setVerifyToken] = useState(() =>
     crypto.randomUUID().replaceAll("-", ""),
@@ -375,14 +391,14 @@ function ChannelSetup({
           accessToken,
           appSecret,
           verifyToken,
-          isPrimary,
-          aiEnabled,
+          isPrimary: false,
+          aiEnabled: false,
           humanHandoffEnabled,
-          inboundEnabled: true,
-          outboundEnabled: outbound,
+          inboundEnabled: false,
+          outboundEnabled: false,
         },
       });
-      toast.success("WhatsApp number saved");
+      toast.success("Number saved with sending and receiving paused");
       await onSaved();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Save failed");
@@ -434,7 +450,12 @@ function ChannelSetup({
           <h3 className="text-sm font-semibold">2. Number and SaaS mapping</h3>
           <div className="grid gap-3 sm:grid-cols-2">
             <div><Label>Label</Label><Input value={label} onChange={(e) => setLabel(e.target.value)} required /></div>
-            <div><Label>SaaS product key</Label><Input value={productKey} onChange={(e) => setProductKey(e.target.value.toLowerCase())} placeholder="courier-broker" required /></div>
+            <label className="min-w-0 text-sm font-medium">SaaS product
+              <select className="mt-1 h-11 w-full rounded-md border bg-background px-2" value={productKey} onChange={e=>setProductKey(e.target.value)}>
+                <option value="omniqora">Omniqora workspace</option>
+                {[...CONNECT_PRODUCT_MANIFESTS].sort((a,b)=>a.name.localeCompare(b.name)).map(m=>
+                  <option key={m.product} value={m.product} disabled={!!m.receiptOnly}>{m.name}{m.receiptOnly?" · receipts only":""}</option>)}
+              </select></label>
             <div><Label>Source tenant ID</Label><Input value={externalTenantId} onChange={(e) => setExternalTenantId(e.target.value)} placeholder="tenant-a" /></div>
             <div>
               <Label>Scope</Label>
@@ -445,25 +466,23 @@ function ChannelSetup({
                 <option value="department">Department</option>
               </select>
             </div>
-            <div className="sm:col-span-2"><Label>Scope ID (optional)</Label><Input value={scopeId} onChange={(e) => setScopeId(e.target.value)} placeholder="luton / sales / branch-123" /></div>
+            <div className="sm:col-span-2"><Label>Scope ID {["location","department"].includes(scopeKind) ? "(required)" : "(optional)"}</Label><Input value={scopeId} onChange={(e) => setScopeId(e.target.value)} placeholder="luton / sales / branch-123" /></div>
           </div>
 
           <div><Label>Phone Number ID</Label><Input value={phoneNumberId} onChange={(e) => setPhoneNumberId(e.target.value)} required /></div>
-          <div><Label>WhatsApp Business Account ID</Label><Input value={wabaId} onChange={(e) => setWabaId(e.target.value)} /></div>
+          <div><Label>WhatsApp Business Account ID</Label><Input required inputMode="numeric" pattern="[0-9]{3,30}" value={wabaId} onChange={(e) => setWabaId(e.target.value)} /></div>
           <div><Label>Display phone number</Label><Input value={displayPhone} onChange={(e) => setDisplayPhone(e.target.value)} placeholder="+44 …" /></div>
           <div><Label>Permanent access token</Label><Input value={accessToken} onChange={(e) => setAccessToken(e.target.value)} type="password" required /></div>
           <div><Label>App secret</Label><Input value={appSecret} onChange={(e) => setAppSecret(e.target.value)} type="password" required minLength={20} /></div>
 
           <div className="grid gap-2 rounded-lg border border-border p-3 text-sm sm:grid-cols-3">
-            <label className="flex items-center gap-2"><input type="checkbox" checked={outbound} onChange={e => setOutbound(e.target.checked)} />Enable outbound messaging for this number (requires business account ID)</label>
-              <label className="flex items-center gap-2"><input type="checkbox" checked={isPrimary} onChange={(e) => setIsPrimary(e.target.checked)} />Primary for this scope</label>
-            <label className="flex items-center gap-2"><input type="checkbox" checked={aiEnabled} onChange={(e) => setAiEnabled(e.target.checked)} />AI enabled</label>
             <label className="flex items-center gap-2"><input type="checkbox" checked={humanHandoffEnabled} onChange={(e) => setHumanHandoffEnabled(e.target.checked)} />Human handoff</label>
           </div>
 
           <p className="text-xs text-muted-foreground">Credentials are kept server-side and are not included in browser configuration or SaaS add-on clients.</p>
-          <Button type="submit" className="w-full" disabled={busy}>
-            <CheckCircle2 className="mr-1 h-4 w-4" /> {busy ? "Saving…" : "Save & activate number"}
+          {problem && <p role="status" className="text-sm">{problem}</p>}
+          <Button type="submit" className="w-full" disabled={busy || !!problem}>
+            <CheckCircle2 className="mr-1 h-4 w-4" /> {busy ? "Saving…" : "Save paused number"}
           </Button>
         </form>
       </div>
@@ -471,15 +490,33 @@ function ChannelSetup({
   );
 }
 
-function MetaInspection({tenantId, channel}: {tenantId: string; channel: Channel}) {
+function MetaInspection({tenantId, channel, refresh}: {tenantId: string; channel: Channel; refresh: () => Promise<unknown>}) {
+  const saveMode = useServerFn(setChannelMode);
+  const [templates,setTemplates] = useState([]);
+  const [filter,setFilter] = useState("");
+  const [mode,setMode] = useState("");
+  const [matched,setMatched] = useState(false);
+  async function confirmMode() {
+    setBusy(true);
+    try {
+      const saved = await saveMode({data:{tenantId,channelId:channel.id,mode}});
+      if (saved.recorded) toast.success("Channel mode updated");
+      else toast.warning("Channel changed but the audit record failed. Contact support.");
+      setMode("");
+      await refresh();
+    } catch(e) {
+      toast.error(e instanceof Error ? e.message : "Refresh the number to check its state.");
+    } finally { setBusy(false); }
+  }
   const inspect = useServerFn(inspectMetaChannel);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState("");
   async function check() {
     setBusy(true);
-    setResult("");
+    setResult(""); setTemplates([]); setMatched(false); setMode("");
     try {
       const report = await inspect({data: {tenantId, channelId: channel.id}});
+      setTemplates(report.templates); setMatched(report.matched);
       setResult(!report.matched
         ? (report.more ? "Inconclusive. Number absent from the first 100 results." : "Number does not match this business account.")
         : "Number matched. " + (report.total === null ? "Template access unavailable." :
@@ -492,5 +529,18 @@ function MetaInspection({tenantId, channel}: {tenantId: string; channel: Channel
     <p>Outbound {channel.outbound_enabled ? "enabled" : "off"} · Inbound {channel.inbound_enabled ? "enabled" : "off"}</p>
     <Button variant="outline" disabled={busy} onClick={check}>{busy ? "Checking…" : "Check number & templates"}</Button>
     <p role="status">{result || "Read-only check. No message will be sent."}</p>
+    {templates.length > 0 && <details><summary className="cursor-pointer py-2">Template directory</summary>
+      <Input value={filter} aria-label="Filter templates" placeholder="Name, language or status" onChange={e=>setFilter(e.target.value)}/>
+      <ul className="max-h-56 divide-y overflow-auto">{templates.filter(t=>[t.name,t.language,t.status].join(" ").toLowerCase().includes(filter.trim().toLowerCase())).map((t,i)=>
+        <li className="break-all py-2" key={i}>{t.name} · {t.language} · {t.status}</li>)}</ul></details>}
+    <div className="flex flex-wrap gap-2">
+      {matched && <><Button disabled={busy} variant="outline" onClick={()=>setMode("receive")}>Receive only</Button>
+        <Button disabled={busy} variant="outline" onClick={()=>setMode("reply")}>Enable replies</Button></>}
+      {(channel.inbound_enabled || channel.outbound_enabled) && <Button disabled={busy} variant="outline" onClick={()=>setMode("paused")}>Pause number</Button>}
+    </div>
+    {mode && <div className="space-y-2 rounded-lg border p-3">
+      <p>{mode==="paused"?"Stop incoming messages and outgoing sends":mode==="receive"?"Allow incoming messages and stop outbound sends":"Allow incoming and outgoing messages"} for {channel.label}?</p>
+      <div className="flex flex-wrap gap-2"><Button disabled={busy} onClick={confirmMode}>Confirm</Button>
+      <Button disabled={busy} variant="outline" onClick={()=>setMode("")}>Cancel</Button></div></div>}
   </div>;
 }
