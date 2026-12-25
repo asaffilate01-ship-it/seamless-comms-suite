@@ -94,6 +94,8 @@ export function delivery(config, send = fetch, readSource) {
     bind("institution", [org, tenant, config.auth]);
     if(config.sync)bind("approval-sync",[config.studioTenant,config.origin,config.service,config.sync.studio,config.sync.receiver]);
     else check(!db.prepare("select 1 from binding where slot='approval-sync'").get());
+    if(config.sync?.mode==="views")bind("restricted-views",true);
+    else check(!db.prepare("select 1 from binding where slot='restricted-views'").get());
     const rosterRoles=new Map();
     for (const [key, { staff, plan, registration, market }] of Object.entries(
       runs,
