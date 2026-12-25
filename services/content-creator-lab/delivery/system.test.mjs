@@ -723,3 +723,51 @@ test("specialist evidence requires the right destination and a separate verifier
   assert.ok(view(owner).actions[0].closed);
  }
 });
+for(const org of institutions)test(org+" complete private journey",t=>{
+ const {op,book,id,actor,course,reg}=fixture(t,org);
+ reg.market=org==="traindirekt"?"DE":org==="unipathway"?"PK":"UK";
+ const currency={UK:"GBP",DE:"EUR",PK:"PKR"}[reg.market];
+ const roleview=r=>op.view(actor(r),id);
+ const office=r=>book.view(id,actor(r));
+ const step=(r,a,p={})=>op.apply(actor(r),id,randomUUID(),roleview(r)?.revision||0,a,{...p,reason:"Private exercise"});
+ const task=(r,action,p={})=>book.apply(id,actor(r),{action,revision:office(r).revision,request:randomUUID(),payload:{reason:"Synthetic case",...p}},roleview(r));
+ for(const a of ["enquiry","apply","offer","accept"])task("registrar",a,{evidence:a});
+ assert.equal(office("registrar").admission,"accepted");
+ step("author","draft",{course});
+ step("reviewer","review",{rights:"R",accuracy:"A",assessment:"B",accessibility:"C",mapping:"D"});
+ step("registrar","enrol",{route:"private",consent:"yes",eligibility:"passed",supportReview:"reviewed",tutorCheck:"checked"});
+ task("learner","requestSupport",{kind:"visa",evidence:"request"});
+ const item=office("registrar").progression[0].id;
+ task("registrar","advanceSupport",{item,stage:"Checklist reviewed",evidence:"check"});
+ task("learner","withdrawSupport",{item,evidence:"withdraw"});
+ step("finance","budget",{minor:100000,currency,authority:"example"});
+ step("finance","payment",{minor:100000,currency,reference:"receipt"});
+ assert.equal(roleview("finance").difference,0);
+ for(let i=1;i<=course.classes.length;i++){
+ step("tutor","session",{lesson:i,start:1700000000000+i*86400000,room:"roomA",mode:i%2?"live":"classroom"});
+ step("tutor","attend",{lesson:i,evidence:"att"+i});
+ }
+ step("learner","submit",{work:"Private work",evidence:"work"});
+ step("assessor","mark",{marks:[1,2,2,1],fullReview:true});
+ step("moderator","confirm");
+ step("learner","appeal");
+ assert.throws(()=>step("director","close",{board:"test"}));
+ step("appealReviewer","reassess");
+ step("assessor","mark",{marks:[2,2,2,1],fullReview:true});
+ step("moderator","confirm");
+ for(let i=1;i<=course.classes.length;i++){
+ task("assessor","assess",{lesson:i,evidence:"test"+i,score:80});
+ task("moderator","verifyModule",{lesson:i,evidence:"review"+i,minutes:45});
+ }
+ assert.throws(()=>task("director","graduate",{evidence:"board"}));
+ step("learner","acknowledge");step("director","close",{board:"test"});
+ task("director","graduate",{evidence:"board"});
+ assert.equal(office("learner").graduation.minutes,course.classes.length*45);
+ task("learner","requestSupport",{kind:"employment",evidence:"optin"});
+ let i=0;
+ while(office("registrar").progression.at(-1).next){
+ const {id:item,next:stage}=office("registrar").progression.at(-1);
+ task("registrar","advanceSupport",{item,stage,evidence:"job"+i++});
+ }
+ assert.equal(office("learner").progression.at(-1).complete,true);
+});

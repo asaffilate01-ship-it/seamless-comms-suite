@@ -275,3 +275,12 @@ label output{color:#105b5a}
  .hub .deskGroup{padding:.75rem}
  .hubHero button{width:100%}
 }
+
+/* Let chart values wrap at high text zoom without clipping the count. */
+.hubBars label{grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:clamp(6px,1vw,12px)}
+.hubBars progress,.hubRing>div,.hubCard>*{min-width:0}
+.hubBars{container-type:inline-size}
+@container (max-width: 17rem){
+  .hubBars label{grid-template-columns:minmax(0,1fr) auto}
+  .hubBars progress{grid-row:2;grid-column:1/-1}
+}
