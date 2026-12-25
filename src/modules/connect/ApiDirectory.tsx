@@ -1,7 +1,34 @@
+import catalogue from "@/modules/ecosystem/catalogue.json";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import type { FileRoutesByFullPath } from "@/routeTree.gen";
 
+const sources = new Map<string, string>();
+for (const product of catalogue) {
+  const repo = product.repository
+    ?.replace(/^https:\/\/github\.com\//, "")
+    .replace(/\.git$/, "");
+  if (repo && /^asaffilate01-ship-it\/[a-z0-9_.-]+$/i.test(repo))
+    sources.set(repo, product.name);
+}
+for (const [name, repo] of [
+  ["SkillFinch", "asaffilate01-ship-it/care-quest-learn"],
+  ["UniPathway", "asaffilate01-ship-it/ascent-education-cloud"],
+  ["TrainDirekt", "asaffilate01-ship-it/horizon-educate"],
+  ["StemCoach", "asaffilate01-ship-it/stemcoach"],
+  ["DispatchDeck and Aviation Academy", "asaffilate01-ship-it/occ-academy-hub"],
+  ["Ilmvaro (schooldash)", "asaffilate01-ship-it/schooldash"],
+  ["Aldermere", "asaffilate01-ship-it/build-it-better-14"],
+  ["LessonAhead", "asaffilate01-ship-it/nectar-design-lab"],
+  [
+    "Quantminster Academy",
+    "asaffilate01-ship-it/remix-of-market-mind-intelligence-34",
+  ],
+] as const)
+  sources.set(repo, name);
+const projects = Array.from(sources).sort((a, b) =>
+  a[1].localeCompare(b[1], "en"),
+);
 const methods = {
   "/api/control-plane/nafsi/connect": "POST",
   "/api/control-plane/nafsi/connect-events": "POST",
@@ -89,6 +116,28 @@ export function ApiDirectory() {
           </Link>
         ))}
       </nav>
+      <details className="mt-2 border-t">
+        <summary className="cursor-pointer py-3 font-semibold">
+          SaaS repositories · {projects.length} GitHub links
+        </summary>
+        <p className="mb-3 text-sm text-muted-foreground">
+          Source code requires GitHub access. To check a deployed domain, open
+          Tenant factory and choose Branding &amp; domains.
+        </p>
+        <div className="grid max-h-72 grid-cols-1 overflow-auto sm:grid-cols-2 lg:grid-cols-3">
+          {projects.map(([repo, name]) => (
+            <a
+              className="flex min-h-11 items-center break-words px-1 text-sm font-medium underline underline-offset-4"
+              key={repo}
+              href={"https://github.com/" + repo}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {name} ↗
+            </a>
+          ))}
+        </div>
+      </details>
       <details className="mt-2 border-t">
         <summary className="cursor-pointer py-3 font-semibold">
           API directory · {Object.keys(methods).length} routes
