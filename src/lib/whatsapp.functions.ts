@@ -1,3 +1,4 @@
+import { serviceReplies, hasWrongServiceLink } from "@/modules/connect/service-replies";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -139,12 +140,13 @@ export const listConversations = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: labels, error: lookup } = await (supabaseAdmin as any)
       .from("whatsapp_channels")
-      .select("id,label,display_phone,product_key,scope_id,outbound_enabled,status")
+      .select("id,label,display_phone,product_key,scope_id,scope_kind,external_tenant_id,outbound_enabled,status")
       .eq("tenant_id", data.tenantId);
     if (lookup) throw new Error("Sender details unavailable");
     return rows.map((row: any) => {
       const ch = labels?.find((item: any) => item.id === row.channel_id);
       return { ...row, sender: ch ? [ch.label, ch.product_key, ch.scope_id, ch.display_phone].filter(Boolean).join(" · ") : null,
+        serviceReplies: ch?.outbound_enabled && ch.status === "configured" ? serviceReplies(data.tenantId,ch,process.env.CAFE1_ST_ALBANS_WHATSAPP_BINDING) : [],
         reachable: !!ch?.outbound_enabled && ch.status === "configured" };
     });
   });
@@ -222,12 +224,14 @@ export const sendMessage = createServerFn({ method: "POST" })
     if (conv.channel_id) {
       const { data: exact, error } = await admin
         .from("whatsapp_channels")
-        .select("id, phone_number_id, access_token, outbound_enabled")
+        .select("id, phone_number_id, access_token, outbound_enabled, product_key, scope_id, scope_kind, external_tenant_id")
         .eq("id", conv.channel_id)
         .eq("tenant_id", data.tenantId)
         .maybeSingle();
       if (error) throw new Error("WhatsApp channel unavailable");
       if (!exact) throw new Error("Conversation's original WhatsApp number is no longer available");
+      if (hasWrongServiceLink(data.text,serviceReplies(data.tenantId,exact,process.env.CAFE1_ST_ALBANS_WHATSAPP_BINDING)))
+        throw new Error("This service link does not match the current sender. Refresh the conversation.");
       channel = exact;
     }
 

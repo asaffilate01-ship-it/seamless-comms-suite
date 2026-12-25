@@ -33,6 +33,7 @@ export const Route = createFileRoute("/_authenticated/app/inbox")({
 type Conversation = {
   assignee: string | null;
   sender: string | null;
+  serviceReplies?: {label:string;text:string}[];
   reachable: boolean;
   id: string;
   status: string;
@@ -359,6 +360,14 @@ function WorkspaceInbox({ tenantId, role, userId, selector }: {
             </div>
 
             <div className="border-t border-border p-3">
+              {writable && !!selected?.serviceReplies?.length && (
+                <div className="mb-2 flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-muted-foreground">Draft a reply</span>
+                  {selected.serviceReplies.map(reply => <Button key={reply.label} type="button" variant="outline" size="sm"
+                    className="min-h-11 whitespace-normal" disabled={sending || !!draft.trim()}
+                    onClick={()=>{ attempt.current=null; setDraft(reply.text); }}>{reply.label}</Button>)}
+                </div>
+              )}
               <div className="rounded-lg border border-border">
                 <textarea
                   value={draft}
