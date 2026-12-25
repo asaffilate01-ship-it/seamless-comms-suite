@@ -48,7 +48,7 @@ const upsertSchema = z.object({
   scopeKind: z.enum(["platform", "tenant", "location", "department"]).default("tenant"),
   scopeId: z.string().trim().min(1).max(100).optional().nullable(),
   phoneNumberId: z.string().regex(/^\d{3,30}$/),
-  wabaId: z.string().optional().nullable(),
+  wabaId: z.string().regex(/^\d{3,30}$/).optional().nullable(),
   displayPhone: z.string().optional().nullable(),
   accessToken: z.string().min(20),
   verifyToken: z.string().min(6),
@@ -57,7 +57,7 @@ const upsertSchema = z.object({
   aiEnabled: z.boolean().default(false),
   humanHandoffEnabled: z.boolean().default(true),
   inboundEnabled: z.boolean().default(true),
-  outboundEnabled: z.boolean().default(true),
+  outboundEnabled: z.boolean().default(false),
 });
 
 export const upsertChannel = createServerFn({ method: "POST" })
@@ -67,6 +67,13 @@ export const upsertChannel = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const db = supabase as any;
 
+    const { data: member, error: denied } = await db.from("tenant_members").select("role")
+      .eq("tenant_id", data.tenantId).eq("user_id", userId).maybeSingle();
+    if (denied || !["owner", "admin"].includes(member?.role)) throw new Error("Workspace administrator required");
+    const { connectManifest } = await import("@/modules/connect/product-manifests");
+    if (data.outboundEnabled && (connectManifest(data.productKey)?.receiptOnly || !data.wabaId)) {
+      throw new Error("Outbound setup requires a business account and a product that permits messaging");
+    }
     const { error } = await db.from("whatsapp_channels").upsert(
       {
         tenant_id: data.tenantId,
@@ -271,4 +278,46 @@ export const updateInboxAccess = createServerFn({method:"POST"})
     });
     if (error) throw new Error("Access could not be updated. Check workspace membership.");
     return {ok:true};
+  });
+
+
+/** Interactive, read-only provider inspection. Never return credentials, phone lists or template content. */
+export const inspectMetaChannel = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((raw: { tenantId: string; channelId: string }) =>
+    z.object({ tenantId: z.string().uuid(), channelId: z.string().uuid() }).parse(raw))
+  .handler(async ({ context, data }) => {
+    const db = context.supabase as any;
+    const { data: member, error: denied } = await db.from("tenant_members").select("role")
+      .eq("tenant_id", data.tenantId).eq("user_id", context.userId).maybeSingle();
+    if (denied || !["owner", "admin"].includes(member?.role)) throw new Error("Workspace administrator required");
+    const { data: channel, error } = await db.from("whatsapp_channels")
+      .select("phone_number_id,waba_id,access_token").eq("tenant_id", data.tenantId).eq("id", data.channelId).maybeSingle();
+    if (error || !channel?.access_token || !/^\d{3,30}$/.test(channel.waba_id) || !/^\d{3,30}$/.test(channel.phone_number_id))
+      throw new Error("Check the business account, phone ID and credentials");
+    const version = process.env.WHATSAPP_GRAPH_VERSION ?? "v21.0";
+    if (!/^v\d+\.\d+$/.test(version)) throw new Error("Check the Graph API version");
+    const read = async (edge: string) => {
+      const res = await fetch("https://graph.facebook.com/" + version + "/" + channel.waba_id + "/" + edge, {
+        headers: { Authorization: "Bearer " + channel.access_token },
+        signal: AbortSignal.timeout(8000), redirect: "error", cache: "no-store",
+      });
+      if (!res.ok) throw new Error("Meta access unavailable");
+      return z.object({
+        data: z.array(z.object({ id: z.string(), status: z.string().optional() })),
+        paging: z.object({ next: z.string().optional() }).optional()
+      }).parse(await res.json());
+    };
+    try {
+      const numbers = await read("phone_numbers?fields=id&limit=100");
+      if (!numbers.data.some(n => n.id === channel.phone_number_id)) {
+        return { matched: false, more: !!numbers.paging?.next, approved: null, total: null };
+      }
+      const templates = await read("message_templates?fields=id,status&limit=100").catch(() => null);
+      return { matched: true, more: !!templates?.paging?.next,
+        approved: templates?.data.filter(t => t.status === "APPROVED").length ?? null,
+        total: templates?.data.length ?? null };
+    } catch {
+      throw new Error("Could not verify the number. Check Meta permissions, account and Graph version.");
+    }
   });

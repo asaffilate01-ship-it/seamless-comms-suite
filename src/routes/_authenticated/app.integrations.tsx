@@ -14,6 +14,14 @@ import {Input} from '@/components/ui/input';
 import {Button} from '@/components/ui/button';
 
 const destinations = [
+  ['/app/crm', 'CRM'],
+  ['/app/campaigns', 'Campaigns'],
+  ['/app/workflows', 'Automation'],
+  ['/app/ai-employees', 'AI employees'],
+  ['/app/connected-operations', 'Operations & Screens'],
+  ['/app/dispatch', 'Dispatch'],
+  ['/app/access-control', 'Access control'],
+  ['/app/service-desk', 'Service desk'],
   ['/app/control-plane', 'SaaS Factory'],
   ['/landlord', 'Landlord Control Centre'],
   ['/app/tenant-factory', 'Dishbee & tenant setup'],
@@ -27,7 +35,7 @@ const productNames = new Map(catalogue.map(p => [p.product, p.name] as const));
 for (const entry of CONNECT_PRODUCT_MANIFESTS) productNames.set(entry.product, entry.name);
 const coverage = Array.from(productNames, ([key, name]) => {
   const entry = connectManifest(key);
-  const status = !entry ? 'No contract' : entry.receiptOnly ? 'Receipt only' : 'Events defined';
+  const status = entry?.receiptOnly && entry.events.includes('connection.check') ? 'Check only' : !entry ? 'No contract' : entry.receiptOnly ? 'Receipt only' : 'Events defined';
   return { key, name, entry, status };
 }).sort((a, b) => a.name.localeCompare(b.name, 'en'));
 
@@ -50,11 +58,11 @@ function PortfolioMessaging({ showLab }: { showLab: boolean }) {
       </nav>
       <details>
         <summary className="cursor-pointer py-3 font-medium">Messaging coverage across {coverage.length} product keys</summary>
-        <p className="text-sm text-muted-foreground">This list combines the deployment catalogue and Connect contracts. Receipt-only products cannot send messages through this integration. Check the workspace, sender and delivery history separately before enabling WhatsApp.</p>
+        <p className="text-sm text-muted-foreground">This list combines the deployment catalogue and Connect contracts. Check only accepts an empty connection.check receipt after authorisation. Receipt-only products cannot send messages through this integration. Check the workspace, sender and delivery history separately before enabling WhatsApp.</p>
         <div className="my-4 flex flex-wrap gap-3">
           <Input type="search" className="min-w-0 flex-1 basis-56" aria-label="Search messaging products or events" placeholder="Product, key or event" value={term} onChange={e => setTerm(e.target.value)} />
           <select aria-label="Messaging contract" className="min-h-10 max-w-full rounded-md border bg-background px-2 text-sm" value={filter} onChange={e => setFilter(e.target.value)}>
-            {['All', 'Events defined', 'Receipt only', 'No contract'].map(label => (
+            {['All', 'Events defined', 'Receipt only', 'Check only', 'No contract'].map(label => (
               <option key={label} value={label}>{label} ({coverage.filter(row => label === 'All' || row.status === label).length})</option>
             ))}
           </select>
@@ -72,6 +80,36 @@ function PortfolioMessaging({ showLab }: { showLab: boolean }) {
       </details>
     </section>
   );
+}
+
+function EducationStatus() {
+  const status = useQuery({
+    queryKey: ['education-receiver-health'],
+    enabled: false, retry: false,
+    queryFn: async () => {
+      const response = await fetch('/api/education/v1', { cache: 'no-store', signal: AbortSignal.timeout(18000) });
+      if (!response.ok) throw new Error('Health unavailable');
+      const data = await response.json();
+      if (data?.service !== 'Omniqora Education v1' || !Number.isInteger(data.storage) ||
+          !Number.isInteger(data.receivers) || data.receivers < 0 || data.storage < data.receivers)
+        throw new Error('Unexpected result');
+      return {storage: Number(data.storage), receivers: Number(data.receivers)};
+    },
+  });
+  return <section aria-label="Education connections" className="mb-5 rounded-xl border bg-card p-4">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h2 className="text-lg font-semibold">Education connections</h2>
+      <Button variant="outline" disabled={status.isFetching} onClick={() => void status.refetch()}>
+        {status.isFetching ? 'Checking…' : 'Check education receivers'}
+      </Button>
+    </div>
+    <p className="my-2 text-sm">SkillFinch · UniPathway · TrainDirekt · Aldermere · STEMCoach · Aviation · DispatchDeck · Quantminster</p>
+    <p role="status" className="text-sm font-medium">{status.isFetching ? 'Checking storage and delivery endpoints…' :
+      status.isError ? 'Health unavailable. Retry before releasing material.' :
+      status.data ? status.data.storage + ' storage spaces · ' + status.data.receivers + ' receivers ready · checked ' +
+        new Date(status.dataUpdatedAt).toLocaleTimeString() : 'No check run in this session.'}</p>
+    <p className="mt-1 text-xs text-muted-foreground">Aggregate v1 results may be cached for several minutes. Confirm academic approval and the separate v2 delivery receipt before release.</p>
+  </section>;
 }
 
 const checkLabels:Record<string,string>={project_active:'Project is active',ai_enabled:'AI is enabled',data_sharing_approved:'Data sharing is approved',profile_authorised:'Source role can use this specialist',model_bound:'Model is assigned to this tenant and project',provider_configuration_present:'Provider configuration is present'};
@@ -112,6 +150,8 @@ function Integrations(){
  const clearFilters=()=>{setSearch('');setSourceStatus('all');};
  return <AppShell title="Product connections" subtitle="Manage source-specific access, configuration and readiness across your SaaS portfolio.">
   {canInspect && <PortfolioMessaging showLab={/^https:\/\/[a-z0-9.-]+$/i.test(labUrl)} />}
+  {tenantId && canInspect && <WorkspaceSetup key={tenantId} tenantId={tenantId}/>}
+  {canInspect && <EducationStatus />}
   {canInspect && <ApiDirectory key={tenantId}/>}
   {canInspect && /^https:\/\/[a-z0-9.-]+$/i.test(labUrl) && (
    <section className="mb-5 rounded-xl border bg-card p-4" aria-labelledby="lab-heading">
@@ -120,7 +160,7 @@ function Integrations(){
     <a href={labUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-medium underline">Open Content Creator Lab ↗</a>
    </section>
   )}
-  {tenantId && canInspect && <WorkspaceSetup key={tenantId} tenantId={tenantId}/>}
+
   {tenantId && canInspect && connections.isSuccess && <ConnectUsage tenantId={tenantId}/>}
   <section className="mb-8 overflow-hidden rounded-2xl border bg-card shadow-sm" aria-labelledby="workspace-connections-heading">
    <div className="flex flex-wrap items-start justify-between gap-3 border-b p-4 sm:p-6">

@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { getOrCreateMyTenant } from "@/lib/tenant.functions";
 import {
+  inspectMetaChannel,
   listChannels,
   upsertChannel,
   listConversations,
@@ -222,6 +223,7 @@ function WhatsAppPage() {
                 {ch.ai_enabled && <Badge variant="secondary"><Bot className="mr-1 h-3 w-3" />AI</Badge>}
                 {ch.human_handoff_enabled && <Badge variant="secondary">Human handoff</Badge>}
               </div>
+              {tenantId && <MetaInspection key={ch.updated_at} tenantId={tenantId} channel={ch} />}
               {ch.external_tenant_id && (
                 <div className="mt-2 truncate text-xs text-muted-foreground">Source tenant: {ch.external_tenant_id}</div>
               )}
@@ -346,11 +348,12 @@ function ChannelSetup({
   const [displayPhone, setDisplayPhone] = useState("");
   const [accessToken, setAccessToken] = useState("");
   const [appSecret, setAppSecret] = useState("");
+  const [outbound, setOutbound] = useState(false);
   const [isPrimary, setIsPrimary] = useState(false);
   const [aiEnabled, setAiEnabled] = useState(false);
   const [humanHandoffEnabled, setHumanHandoffEnabled] = useState(true);
   const [verifyToken, setVerifyToken] = useState(() =>
-    Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10),
+    crypto.randomUUID().replaceAll("-", ""),
   );
   const [busy, setBusy] = useState(false);
 
@@ -376,7 +379,7 @@ function ChannelSetup({
           aiEnabled,
           humanHandoffEnabled,
           inboundEnabled: true,
-          outboundEnabled: true,
+          outboundEnabled: outbound,
         },
       });
       toast.success("WhatsApp number saved");
@@ -452,7 +455,8 @@ function ChannelSetup({
           <div><Label>App secret</Label><Input value={appSecret} onChange={(e) => setAppSecret(e.target.value)} type="password" required minLength={20} /></div>
 
           <div className="grid gap-2 rounded-lg border border-border p-3 text-sm sm:grid-cols-3">
-            <label className="flex items-center gap-2"><input type="checkbox" checked={isPrimary} onChange={(e) => setIsPrimary(e.target.checked)} />Primary for this scope</label>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={outbound} onChange={e => setOutbound(e.target.checked)} />Enable outbound messaging for this number (requires business account ID)</label>
+              <label className="flex items-center gap-2"><input type="checkbox" checked={isPrimary} onChange={(e) => setIsPrimary(e.target.checked)} />Primary for this scope</label>
             <label className="flex items-center gap-2"><input type="checkbox" checked={aiEnabled} onChange={(e) => setAiEnabled(e.target.checked)} />AI enabled</label>
             <label className="flex items-center gap-2"><input type="checkbox" checked={humanHandoffEnabled} onChange={(e) => setHumanHandoffEnabled(e.target.checked)} />Human handoff</label>
           </div>
@@ -465,4 +469,28 @@ function ChannelSetup({
       </div>
     </Card>
   );
+}
+
+function MetaInspection({tenantId, channel}: {tenantId: string; channel: Channel}) {
+  const inspect = useServerFn(inspectMetaChannel);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState("");
+  async function check() {
+    setBusy(true);
+    setResult("");
+    try {
+      const report = await inspect({data: {tenantId, channelId: channel.id}});
+      setResult(!report.matched
+        ? (report.more ? "Inconclusive. Number absent from the first 100 results." : "Number does not match this business account.")
+        : "Number matched. " + (report.total === null ? "Template access unavailable." :
+          report.approved + " approved templates out of " + report.total + (report.more ? " shown on the first page." : ".")) + " Delivery untested.");
+    } catch {
+      setResult("Check administrator access, business account ID and Meta permissions.");
+    } finally { setBusy(false); }
+  }
+  return <div className="mt-3 space-y-2 text-sm">
+    <p>Outbound {channel.outbound_enabled ? "enabled" : "off"} · Inbound {channel.inbound_enabled ? "enabled" : "off"}</p>
+    <Button variant="outline" disabled={busy} onClick={check}>{busy ? "Checking…" : "Check number & templates"}</Button>
+    <p role="status">{result || "Read-only check. No message will be sent."}</p>
+  </div>;
 }
