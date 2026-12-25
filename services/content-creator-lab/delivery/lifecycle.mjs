@@ -143,6 +143,8 @@ export function lifecycle(db, config, now = Date.now) {
     const out = { revision: s.revision, currency: money[r.market] };
     if (["registrar", "director", "learner"].includes(role))
       out.admission = s.admission;
+    if (["director", "moderator", "assessor"].includes(role))
+      out.incidents = s.incidents ?? [];
     if (["finance", "director"].includes(role)) out.fees = rows;
     if (["registrar", "director"].includes(role)) {
       out.caseHistory = s.history ?? [];
@@ -254,6 +256,34 @@ export function lifecycle(db, config, now = Date.now) {
         check(s.admission === map[action][0] && ref(p.evidence));
         s.admission = map[action][1];
         (s.history ??= []).push({ action, evidence: p.evidence });
+      } else if (action === "observe") {
+        gate("assessor", "moderator");
+        check(
+          ["studying", "assessing", "decision"].includes(academic?.phase) &&
+            ref(p.evidence) &&
+            !s.incidents?.some((x) => x.reference === p.evidence),
+        );
+        (s.incidents ??= []).push({
+          reference: p.evidence,
+          observer: actor.id,
+          reason: p.reason,
+          at: now(),
+        });
+      } else if (action === "resolveObservation") {
+        gate("director");
+        const item = s.incidents?.find((x) => x.reference === p.reference);
+        check(
+          item &&
+            item.observer !== actor.id &&
+            !item.resolution &&
+            ref(p.evidence),
+        );
+        item.resolution = {
+          at: now(),
+          by: actor.id,
+          evidence: p.evidence,
+          reason: p.reason,
+        };
       } else if (action === "task") {
         gate("registrar", "director");
         check(

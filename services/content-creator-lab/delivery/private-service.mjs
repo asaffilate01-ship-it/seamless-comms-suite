@@ -1,3 +1,4 @@
+import { resources, reviewed, commissioning } from "./commission.mjs";
 import { sequencePackage, packCourse } from "../portability/pack.mjs";
 import { exchange } from "../education/exchange.mjs";
 import { lifecycle } from "./lifecycle.mjs";
@@ -225,7 +226,19 @@ export function delivery(config, send = fetch) {
         return reply(200, { lines });
       }
       if (route === "office") {
-        if (method === "GET") return reply(200, accounts.view(id, actor));
+        if (method === "GET") {
+          const info = accounts.view(id, actor);
+          info.classroom = resources(config, id, actor, view, accounts.access);
+          if (actor.role === "director") {
+            info.checks = commissioning({
+              ...config,
+              runs: { [id]: config.runs[id] },
+            }).issues;
+            if (view?.phase === "decision")
+              info.externalReady = reviewed(config, id, view);
+          }
+          return reply(200, info);
+        }
         if (method === "POST")
           return reply(200, accounts.apply(id, actor, JSON.parse(body), view));
       }
@@ -255,6 +268,12 @@ export function delivery(config, send = fetch) {
             !Array.isArray(payload) &&
             !Object.hasOwn(payload, "course"),
         );
+        if (action === "close" && view?.phase !== "closed") {
+          check(reviewed(config, id, view));
+          check(
+            !accounts.view(id, actor).incidents?.some((x) => !x.resolution),
+          );
+        }
         if (action === "draft") payload.course = run.course;
         if (["editLesson", "restoreEdition"].includes(action)) {
           check(!Object.hasOwn(payload, "base"));
@@ -450,11 +469,15 @@ if (
         "assets",
         "connection",
         "mailIndex",
+        "recordingOrigins",
       ].map((k) => [k, JSON.parse(e["EDU_" + k.toUpperCase()] || "null")]),
     ),
     auth: e.SUPABASE_URL,
     publicKey: e.SUPABASE_ANON_KEY,
     path: e.EDU_DB,
   });
-  httpService(svc).listen(Number(e.PORT || 3041), "127.0.0.1");
+  httpService(svc).listen(
+    Number(e.PORT || 3041),
+    e.EDU_BIND_ALL === "true" ? "0.0.0.0" : "127.0.0.1",
+  );
 }

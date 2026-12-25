@@ -1,3 +1,4 @@
+import { examWindow } from "./commission.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { records, requireValue as check } from "../portability/records.mjs";
 import { bankFor } from "../portability/practice.mjs";
@@ -139,6 +140,7 @@ export function exams(db, config, clock = Date.now) {
       let attempt;
       if (!row) {
         check(p.action === "start" && phase === "studying");
+        examWindow(cfg, clock());
         const blueprint = Object.create(null);
         for (const x of bank)
           blueprint[x.outcome] = (blueprint[x.outcome] || 0) + 1;
