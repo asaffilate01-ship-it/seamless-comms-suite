@@ -3,6 +3,7 @@ import {join} from "node:path";
 import {createHash} from "node:crypto";
 import {isDeepStrictEqual} from "node:util";
 import {project} from "../education/connector.mjs";
+import {firstClassIssues} from "./staff-link.mjs";
 import {audit} from "./preflight.mjs";
 
 const uuid=x=>typeof x==="string" && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
@@ -46,6 +47,6 @@ export function releaseIssues(config,id,course,now=Date.now()){
   if(typeof e.payloadText!=="string"||
      createHash("sha256").update(e.payloadText).digest("hex")!==d.fingerprint||
      !isDeepStrictEqual(JSON.parse(e.payloadText),project(course,config.org)))return [mismatch];
-  return audit({...e,runs:{[id]:run}},now).issues;
+  return [...audit({...e,runs:{[id]:run}},now).issues,...firstClassIssues(config,id,c,d)];
  }catch{return [missing]}
 }

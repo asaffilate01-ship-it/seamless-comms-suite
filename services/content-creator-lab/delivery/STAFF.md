@@ -22,3 +22,19 @@ After external sign-off, use the reviewed references with the separate protected
 ## Verification
 
 Run `npm test`, `npm run test:storage` and `npm run test:staff-browser`. The browser tests use installed Playwright Firefox and WebKit, optionally selected by FIREFOX_PATH and WEBKIT_PATH. They use a local identity substitute and make no provider calls.
+
+## First lesson and stop controls
+
+Each institution has a first lesson checklist. In the local rehearsal use synthetic references only. For a separate private run include a build field in the institution entry (1–64 letters, digits, dots, underscores or dashes). Use an immutable build identifier. A changed build requires a fresh run and registration.
+
+1. Complete nominations and any required identity decision. Eight staff roles then own 13 checks covering materials, academic quality, learner support, fees, room and hybrid teaching, assessment, recovery, appeals and five device checks.
+2. The owner tests the named build and records a reference to the result. A director inspects that evidence and confirms with a different reference or returns the check. Use a failure report if a previously confirmed check breaks. The director seals the checklist only after all 13 confirmations. A reference alone cannot establish that the test happened. Keep the actual evidence in the protected register.
+3. A tutor, reviewer or director can pause teaching. A director clears a staff pause and the reviewer clears a director pause. Resuming and changing assignments or identity decisions reset the checklist. A failed check requires new evidence and confirmation followed by a new seal.
+
+## Connect a private local delivery process
+
+Set EDU_STAFF_CONFIG to the same absolute file path for both local services and EDU_STAFF_BUILD to the reviewed build for delivery. Keep the adjacent SQLite file at mode 0600. Both processes must see the same directory. This link is opt-in and restricted to local hosting. Once linked the delivery database refuses startup without the link. Check run, registration, tenants, provider, roster, market, plan and edition against the delivery configuration. Rehearsal ledgers and downloaded records cannot be used for this connection.
+
+Use the local mapping decision UUID as the protected register reference only after independent acceptance. The receiver export must include mappingDecision for a mapped edition. Regenerate the restricted reader views with the current queries before relying on this field. A missing or superseded decision blocks access. Keep all existing independent academic approval, MFA, grant, receipt and release checks in place.
+
+Withdrawal blocks that staff assignment on the next protected request. An incomplete checklist or pause blocks learner access, new enrolment, scheduling and delivery while staff can still investigate. Already downloaded files cannot be recalled. Close any external classroom session separately. The desk does not provision hosting or change provider permissions.

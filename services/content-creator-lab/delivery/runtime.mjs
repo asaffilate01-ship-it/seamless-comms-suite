@@ -39,9 +39,13 @@ export function runtime(e, mounts = () => readFileSync("/proc/self/mountinfo", "
   if(e.EDU_APPROVAL_SYNC!==undefined && (hosted || e.EDU_BIND_ALL==="true" || !sync ||
     !Array.isArray(sync.bindings)||!sync.receiver||!sync.studio||sync.receiver===sync.studio))
     throw Error("Use distinct local approval sources and verified gateway bindings");
+  if(e.EDU_STAFF_CONFIG!==undefined&&(!e.EDU_STAFF_CONFIG.startsWith("/")||
+    !/^[a-zA-Z0-9._-]{1,64}$/.test(e.EDU_STAFF_BUILD??"")||hosted||e.EDU_BIND_ALL==="true"))
+    throw Error("Staff verification requires a private local configuration and a build reference");
   return {
+    staffConfig:e.EDU_STAFF_CONFIG,staffBuild:e.EDU_STAFF_BUILD,
     sync,
-    requireRelease: Boolean(sync) || hosted || e.EDU_BIND_ALL==="true" || Boolean(e.EDU_RELEASE_DIR),
+    requireRelease: Boolean(e.EDU_STAFF_CONFIG)||Boolean(sync) || hosted || e.EDU_BIND_ALL==="true" || Boolean(e.EDU_RELEASE_DIR),
     releaseDir: hosted ? join(e.EDU_DATA_DIR,"releases") : e.EDU_RELEASE_DIR,
     studioTenant:e.EDU_STUDIO_TENANT, origin:e.EDU_PORTAL_ORIGIN, service:e.EDU_SERVICE_ORIGIN || (hosted ? e.RENDER_EXTERNAL_URL : undefined),
     org:e.EDU_ORG, tenant:e.EDU_TENANT, auth:e.SUPABASE_URL, publicKey:key, path, runs, planning,

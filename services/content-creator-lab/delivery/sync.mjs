@@ -33,6 +33,8 @@ export function queries(c,id,noQueue=false){
  and ${enabled} and not exists(select 1 from course_studio.revisions n where n.space=s.id and n.course=v.course and n.revision>v.revision)) q`,
  `select json_build_object('inbox',(select json_agg(q) from (
  select institution,course,revision,event_id,state,payload::text as "payloadText",
+ ${noQueue?"null::uuid":`(select m.decision from ${schema}.identity_review m
+  where m.source_course=i.course and m.source_revision=i.revision and m.withdrawn_at is null)`} as "mappingDecision",
  encode(sha256(convert_to(payload::text,'UTF8')),'hex') fingerprint
  from ${schema}.drafts i where institution='${org}' and ${match}
  ${noQueue?`and to_regclass('${schema}.identity_review') is null
