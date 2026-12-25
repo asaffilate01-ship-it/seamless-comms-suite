@@ -381,3 +381,61 @@ for (const org of institutions)
       }
     },
   );
+test("case tasks and verified mailbox receipts stay within scope", (t) => {
+  const f = fixture(t);
+  f.reg.mailbox = "office";
+  const msg = {
+    mailbox: "office",
+    tenant: f.config.tenant,
+    org: f.config.org,
+    run: f.id,
+    verified: true,
+    date: "2026-12-01",
+    thread: "thread",
+    direction: "incoming",
+    receipt: "reference",
+    privateBody: "excluded",
+  };
+  f.config.mailIndex = [
+    msg,
+    { ...msg, tenant: randomUUID() },
+    { ...msg, verified: false },
+    { ...msg, run: randomUUID() },
+  ];
+  f.act("registrar", "enquiry", { evidence: "enquiry" });
+  f.act("registrar", "task", { evidence: "task", date: "2026-12-01" });
+  const v = f.book.view(f.id, f.actor("director"));
+  assert.equal(v.correspondence.length, 1);
+  assert.ok(v.tasks[0].overdue);
+  assert.equal(v.correspondence[0].privateBody, undefined);
+  assert.equal(f.book.view(f.id, f.actor("learner")).tasks, undefined);
+  f.act("director", "completeTask", { task: "task", evidence: "done" });
+  assert.throws(() =>
+    f.act("director", "completeTask", { task: "task", evidence: "done" }),
+  );
+});
+test("reminder suppression and targeted practice leave original mark intact", (t) => {
+  const f = fixture(t);
+  f.act("finance", "invoice", {
+    reference: "one",
+    minor: 300,
+    payer: "learner",
+    evidence: "signed",
+    due: "2026-12-01",
+  });
+  f.act("finance", "reminder", { reference: "one", evidence: "receipt" });
+  assert.throws(() =>
+    f.act("finance", "reminder", { reference: "one", evidence: "again" }),
+  );
+  const exam = exams(f.db, f.config, f.now);
+  const send = (action, p = {}) =>
+    exam(f.id, f.actor("learner"), "studying", { action, ...p });
+  const a = send("start");
+  assert.throws(() => send("drill"));
+  const result = send("submit", { revision: a.revision });
+  const drill = send("drill");
+  assert.ok(drill.remaining > 0 && !Object.hasOwn(drill.item, "key"));
+  assert.ok(send("respond", { revision: 0, choice: 0 }).feedback);
+  assert.throws(() => send("respond", { revision: 0, choice: 0 }));
+  assert.deepEqual(send("view").result, result.result);
+});

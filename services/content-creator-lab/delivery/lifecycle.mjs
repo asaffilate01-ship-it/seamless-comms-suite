@@ -117,6 +117,17 @@ export function lifecycle(db, config, now = Date.now) {
         days,
         balance,
         eligible,
+        reminder:
+          verified &&
+          !protectedAccount &&
+          balance > 0 &&
+          days >= 0 &&
+          !f.hold &&
+          (!f.reminded || elapsed(today, f.reminded) >= 7)
+            ? days === 0
+              ? "Due today"
+              : "Overdue balance"
+            : null,
         blocked: !!(eligible && f.hold),
         next,
         ...(schedule
@@ -127,12 +138,39 @@ export function lifecycle(db, config, now = Date.now) {
     return { s, rows, today, r };
   }
   function view(id, actor) {
-    const { s, rows, r } = context(id, actor),
+    const { s, rows, r, today } = context(id, actor),
       role = actor.role;
     const out = { revision: s.revision, currency: money[r.market] };
     if (["registrar", "director", "learner"].includes(role))
       out.admission = s.admission;
     if (["finance", "director"].includes(role)) out.fees = rows;
+    if (["registrar", "director"].includes(role)) {
+      out.caseHistory = s.history ?? [];
+      out.tasks = (s.tasks ?? []).map((x) => ({
+        ...x,
+        overdue: !x.closed && x.date < today,
+      }));
+      out.correspondence = Object.values(config.mailIndex ?? {})
+        .filter(
+          (x) =>
+            x?.verified === true &&
+            x.org === config.org &&
+            x.tenant === config.tenant &&
+            x.run === id &&
+            x.mailbox === r.mailbox &&
+            ref(r.mailbox) &&
+            ref(x.thread) &&
+            ref(x.receipt) &&
+            ["incoming", "outgoing"].includes(x.direction) &&
+            day(x.date),
+        )
+        .map(({ direction, date, thread, receipt }) => ({
+          direction,
+          date,
+          thread,
+          receipt,
+        }));
+    }
     if (role === "learner")
       out.fees = rows
         .filter((f) => f.payer === "learner")
@@ -216,6 +254,30 @@ export function lifecycle(db, config, now = Date.now) {
         check(s.admission === map[action][0] && ref(p.evidence));
         s.admission = map[action][1];
         (s.history ??= []).push({ action, evidence: p.evidence });
+      } else if (action === "task") {
+        gate("registrar", "director");
+        check(
+          day(p.date) &&
+            ref(p.evidence) &&
+            s.admission !== "new" &&
+            !(s.tasks ?? []).some((x) => x.id === p.evidence),
+        );
+        (s.tasks ??= []).push({
+          id: p.evidence,
+          date: p.date,
+          reason: p.reason,
+          by: actor.role,
+        });
+      } else if (action === "completeTask") {
+        gate("registrar", "director");
+        const item = s.tasks?.find((x) => x.id === p.task);
+        check(item && !item.closed && ref(p.evidence));
+        item.closed = p.evidence;
+      } else if (action === "reminder") {
+        gate("finance");
+        check(row?.reminder && ref(p.evidence));
+        f.reminded = today;
+        (f.reminderHistory ??= []).push({ date: today, evidence: p.evidence });
       } else if (action === "invoice") {
         gate("finance");
         check(

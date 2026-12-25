@@ -394,3 +394,86 @@ test("a reviewed hold blocks only new lessons and stops when liability is withdr
   assert.equal((await next()).status, 200);
   assert.equal((await study()).attempt.current, 1);
 });
+test("lesson editing, restoration, review freeze, protected exports and atomic timetable", async (t) => {
+  const { act, call, restart } = setup(t);
+  await act("author", "draft");
+  const curriculum = async () =>
+    await (await call("reviewer", "/curriculum")).json();
+  const c = await curriculum(),
+    lesson = c.classes[0];
+  const patch = {
+    index: 0,
+    ids: lesson.ids,
+    content: {
+      ...lesson.content,
+      title: "New private seminar",
+      slides: lesson.content.slides.map((s) => ({
+        ...s,
+        notes: "InstructorOnlyFixture",
+      })),
+    },
+  };
+  await act("learner", "editLesson", patch, 409);
+  await act("author", "editLesson", { ...patch, ids: [] }, 409);
+  await act("author", "editLesson", patch);
+  restart();
+  assert.equal(
+    (await curriculum()).classes[0].content.title,
+    patch.content.title,
+  );
+  await act("author", "restoreEdition", { source: 0 });
+  assert.equal(
+    (await curriculum()).classes[0].content.title,
+    lesson.content.title,
+  );
+  await act("author", "editLesson", patch);
+  assert.equal((await call("author", "/series")).status, 409);
+  await act("reviewer", "review", {
+    rights: "R",
+    accuracy: "A",
+    assessment: "B",
+    accessibility: "C",
+    mapping: "D",
+  });
+  await act("author", "restoreEdition", { source: 0 }, 409);
+  assert.equal((await call("learner", "/series")).status, 409);
+  const { default: Zip } = await import("jszip");
+  for (const type of ["series", "scorm12", "scorm2004"]) {
+    const res = await call("reviewer", "/" + type);
+    assert.equal(res.status, 200);
+    const zip = await Zip.loadAsync(await res.arrayBuffer());
+    assert.match(await zip.file("imsmanifest.xml").async("string"), /manifest/);
+    for (const path of Object.keys(zip.files))
+      assert.ok(
+        !(await zip.file(path).async("string")).includes(
+          "InstructorOnlyFixture",
+        ),
+      );
+  }
+  await act("registrar", "enrol", {
+    route: "private",
+    consent: "a",
+    eligibility: "b",
+    supportReview: "c",
+    tutorCheck: "d",
+  });
+  await act("finance", "budget", {
+    minor: 500,
+    currency: "GBP",
+    authority: "authority",
+  });
+  const start = 1700000000000;
+  const session = { lesson: 1, start, mode: "live", room: "one" };
+  await act(
+    "tutor",
+    "session",
+    { ...session, dates: [start, start + 1000] },
+    409,
+  );
+  await act("tutor", "session", {
+    ...session,
+    dates: [start, start + 604800000],
+  });
+  assert.equal((await (await call("learner")).json()).view.sessions.length, 2);
+  assert.equal((await call("learner", "/payroll")).status, 409);
+});

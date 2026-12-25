@@ -79,6 +79,7 @@ export function statistics(rows) {
 }
 export function exams(db, config, clock = Date.now) {
   db.exec(`CREATE TABLE IF NOT EXISTS exam_sitting(run TEXT PRIMARY KEY,attempt TEXT UNIQUE,edition TEXT,person TEXT,last INTEGER,elapsed TEXT,flags INTEGER DEFAULT 0);
+ CREATE TABLE IF NOT EXISTS revision_drill(run TEXT PRIMARY KEY,person TEXT,edition TEXT,revision INTEGER,queue TEXT,feedback TEXT);
  CREATE TABLE IF NOT EXISTS exam_log(id TEXT PRIMARY KEY,run TEXT,at INTEGER,action TEXT,revision INTEGER);`);
   const run = (q, ...a) => db.prepare(q).run(...a);
   return function use(id, actor, phase, p) {
@@ -160,6 +161,55 @@ export function exams(db, config, clock = Date.now) {
       } else {
         check(row.edition === edition && row.person === actor.id);
         attempt = store.resume(row.attempt);
+        if (["drill", "respond"].includes(p.action)) {
+          check(phase === "studying" && attempt.result?.revise.length);
+          const prior = db
+            .prepare("SELECT * FROM revision_drill WHERE run=?")
+            .get(id);
+          check(
+            !prior || (prior.person === actor.id && prior.edition === edition),
+          );
+          const queue = prior
+            ? JSON.parse(prior.queue)
+            : bank.flatMap((q, i) =>
+                attempt.result.revise.includes(q.outcome) ? [i] : [],
+              );
+          let revision = prior?.revision ?? 0,
+            feedback = prior?.feedback ?? null;
+          if (p.action === "respond") {
+            const q = bank[queue[0]];
+            check(
+              q &&
+                revision === p.revision &&
+                Number.isSafeInteger(p.choice) &&
+                q.options[p.choice],
+            );
+            const correct = p.choice === q.key;
+            feedback = (correct ? "Correct. " : "Review this idea. ") + q.why;
+            const i = queue.shift();
+            if (!correct) queue.push(i);
+            revision++;
+            run(
+              "INSERT OR REPLACE INTO revision_drill VALUES(?,?,?,?,?,?)",
+              id,
+              actor.id,
+              edition,
+              revision,
+              JSON.stringify(queue),
+              feedback,
+            );
+          }
+          const q = bank[queue[0]];
+          db.exec("COMMIT");
+          return {
+            revision,
+            remaining: queue.length,
+            feedback,
+            item: q
+              ? { prompt: q.prompt, options: q.options, outcome: q.outcome }
+              : null,
+          };
+        }
         if (p.action !== "view") {
           check(
             phase === "studying" &&

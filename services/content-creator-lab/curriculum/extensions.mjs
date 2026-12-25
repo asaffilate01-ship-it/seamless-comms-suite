@@ -1,6 +1,34 @@
 // Original workshop cases. Each record includes an independent check and follow-up.
 export const extraPlans = [
   [
+    "hybridreview",
+    "Hybrid teaching and assessment review",
+    "skillfinch aldermere unipathway traindirekt stemcoach lessonahead ilmvero",
+    "hybtriage hybfeedback hybsample",
+    "Internal tutor development",
+  ],
+  [
+    "claimpractice",
+    "Sponsor evidence and reconciliation",
+    "skillfinch unipathway traindirekt aldermere quantminster",
+    "fundproof fundmatch fundroute",
+    "Fictional training agreements",
+  ],
+  [
+    "groupbooking",
+    "Group bookings and guest communication",
+    "aviation dispatchdeck skillfinch unipathway traindirekt",
+    "guestledger guestchange guestreply",
+    "Service communication practice",
+  ],
+  [
+    "datareview",
+    "Interpreting service data",
+    "quantminster skillfinch unipathway traindirekt stemcoach ilmvero lessonahead",
+    "dataquest datatime dataaudit",
+    "Applied data literacy",
+  ],
+  [
     "finance",
     "Financial accounting skills clinic",
     "skillfinch unipathway",
@@ -134,7 +162,19 @@ throughput|Transfer rate|Calculate ideal transfer duration.|Convert bytes to bit
 urmail|رسمی درخواست|مختصر اور واضح درخواست لکھیے۔|سلام کے بعد مقصد اور مطلوبہ معلومات بیان کریں۔|محترم جناب، براہ کرم اگلی کلاس کا وقت بتا دیں۔|دو سطروں میں کورس کی فیس دریافت کریں۔|کون سا جملہ درخواست ہے؟|براہ کرم فیس بتا دیں۔|آج پیر ہے۔|میں گھر پر ہوں۔|براہ کرم سے مؤدبانہ درخواست ظاہر ہوتی ہے۔|کلاس کے مقام کے بارے میں ای میل لکھیے۔|سلام، واضح سوال اور اختتام دیکھیں۔
 urtime|وقت کی تصدیق|ملاقات کا وقت واضح طور پر لکھیے۔|دن اور وقت دونوں کا ذکر کریں۔|ہم منگل کو صبح دس بجے ملیں گے۔|بدھ کی دوپہر دو بجے کی دعوت لکھیے۔|کون سا لفظ دن ظاہر کرتا ہے؟|بدھ|دوپہر|بجے|بدھ ہفتے کا ایک دن ہے۔|وقت تبدیل کرنے کی درخواست لکھیے۔|پرانا اور نیا وقت واضح کریں۔
 urreply|جوابی پیغام|درخواست کا مناسب جواب دیجیے۔|پہلے سوال کا جواب دیں اور پھر اگلا قدم بیان کریں۔|جی، نشست دستیاب ہے۔ اپنا فارم جمع کرائیں۔|داخلے سے متعلق ایک فرضی پیغام کا جواب تیار کریں۔|اگلا قدم کیا ہے؟|فارم جمع کرانا|کھیلنا|کھانا کھانا|پیغام میں فارم کا ذکر ہے۔|مزید معلومات کے لیے مؤدبانہ سوال لکھیے۔|متعلقہ جواب اور مؤدبانہ انداز دیکھیں۔`;
-export const extraCases = (rows + "\n" + additions)
+const clinics = `hybtriage|Choose a learning route|Adapt one activity for different access needs.|Start with the evidence each learner must produce. Change the medium while retaining that evidence.|A learner without video can describe a chart in a short audio file. Both groups must identify the trend and an exception.|Design equivalent paper and online submissions for a comparison of two timetables.|What must stay consistent between formats?|Required evidence|File size|Screen layout|A common evidence requirement supports a fair comparison.|Adapt a live budgeting exercise for an offline learner.|Keep the budget, calculation and explanation. Offer a printed worksheet and a return route.
+hybfeedback|Actionable tutor feedback|Turn a vague comment into a verifiable next step.|Identify the gap, name a specific action and ask for evidence of improvement.|Replace improve analysis with compare March and April costs and explain the largest change.|Rewrite check your figures for a learner who used the wrong denominator.|Which comment identifies an action?|Recalculate using all 25 responses|Poor attempt|Try harder|The learner can repeat and verify the calculation.|Write a feedback note for an unsupported sales conclusion.|Request a named source, value and comparison. Explain what would count as improvement.
+hybsample|Compare marking decisions|Identify where two markers have diverged.|Compare criterion scores before the total. Equal totals can conceal different judgements.|Scores 2,1,0 and 1,1,1 both total three. The first and third criteria need discussion.|Prepare a moderation note for scores 3,1,2 and 2,2,2.|How many criteria differ in the example with a total of three?|Two|One|None|Criteria one and three differ although the totals agree.|Moderate two fictional scripts marked 2,0 and 1,1.|Flag both criteria and record the evidence used to reach agreement. Retain the original marks.
+fundproof|Prepare a claim file|Identify missing evidence in a fictional training agreement.|Read the agreed evidence list before proposing a claim. A milestone and evidence of it are separate things.|A fictional sponsor needs a signed register and portfolio reference. The register alone leaves one missing item.|Create a checklist for a sponsor requesting attendance, a submission and tutor approval.|Which item is missing in the example?|Portfolio reference|Bank details|Another register|The sponsor explicitly requested two different records.|Explain the decision when a portfolio exists without its required approval.|Mark the approval missing and hold the claim for review. Name who should confirm it.
+fundmatch|Match remittance lines|Reconcile partial payments to claim references.|Match the reference first. Record any difference against the correct claim.|A payment of 720 lists A for 500 and B for 220. If B was 300, B has 80 remaining.|Allocate 450 between claim X of 300 paid in full and claim Y of 250.|What remains on claim B?|80|220|0|The difference is 300 less 220.|Reconcile a receipt of 610 split as 400 for P and 210 for Q against two claims of 400.|P is settled. Q has 190 remaining. The schedule sums to 610.
+fundroute|Identify the responsible payer|Separate sponsor balances from personal balances.|Use the signed responsibility split. Unpaid sponsor amounts stay on the sponsor account.|A sponsor owes 900 and a learner owes 100. A learner receipt of 100 settles only the learner share.|Draw separate balances for a 700 sponsor share and a settled 250 personal share.|Who still has a balance in the example?|Sponsor|Learner|Both|The learner has met the stated personal obligation.|A sponsor promises 500 verbally but no verified agreement exists. Prepare a review note.|Flag the missing agreement and request evidence. Do not infer personal liability.
+guestledger|Reconcile a group booking|Separate room nights from the number of guests.|One room for three nights creates three room nights irrespective of occupancy.|Four twin rooms for two nights produce eight room nights for up to eight guests.|Compare six rooms for three nights with nine rooms for two nights.|How many room nights are in the four-room example?|Eight|Four|Sixteen|Multiply rooms by nights without multiplying by guests.|A booking changes from five rooms for four nights to six for three. Explain the change.|The total falls from twenty to eighteen room nights, a reduction of two.
+guestchange|Confirm a booking amendment|Distinguish a requested change from a confirmed change.|Record the original booking, the request and the confirmation separately.|A guest requests a later arrival. The original arrangement stays recorded until the provider confirms a change.|Draft a short pending response for a guest requesting a second room.|Which record proves a confirmed change?|Provider confirmation|Initial request|Draft reply|A request alone does not establish availability.|Prepare an amendment log for a date change awaiting confirmation.|Show the original date, requested date, open status and named follow-up owner.
+guestreply|Write a clear handover|Prepare a concise message for the next shift.|State the open question, owner and next check without copying unrelated personal information.|Booking R8 needs a revised invoice. The evening desk will check for a reply at 17:00.|Rewrite guest problem unresolved as an action with a time and role.|Which detail makes the handover actionable?|Next check and owner|Full guest history|Personal opinion|The incoming team needs to know who acts and when.|Write a shift note for a transfer that has been requested but not confirmed.|Use the booking reference, pending status, responsible role and next review time.
+dataquest|Question a headline number|Identify the denominator behind a reported rate.|Ask which population was counted before comparing percentages.|A class reports 90 percent from 9 of 10 replies. The class has 20 learners. Half the class responded.|Compare 18 positive replies from 24 with 9 positive replies from 10.|What proportion of the class responded in the example?|50 percent|90 percent|45 percent|There were ten replies from twenty learners.|Explain why 8 positive replies out of 8 may give an incomplete picture in a class of 32.|The response rate is 25 percent. The non-respondents may have different views.
+datatime|Compare like periods|Normalise a count by the observation period.|Use a common time unit when comparing rates.|A desk handles 60 requests in five days and 45 in three. The rates are 12 and 15 per day.|Compare 84 tickets over seven days with 52 over four.|Which period had the higher daily rate in the example?|Second|First|Equal|Fifteen per day exceeds twelve per day.|Compare 120 bookings over ten days with 84 over six days.|The daily rates are twelve and fourteen. The shorter period has the higher rate.
+dataaudit|Test a corrected result|Preserve original values and explain an adjustment.|Record the original value, why it changed and the new calculation.|A list of 40 entries contains two duplicate rows. The corrected count is 38 if each duplicate is an extra row.|Write an audit note for a count of 56 with three confirmed duplicate entries.|What supports the correction?|Linked duplicate evidence|A preferred target|An unexplained overwrite|Reviewers must be able to reproduce the adjustment.|A report counts 90 rows including six test records. Prepare a correction note.|Keep 90 as the source count. Document the test filter and report 84 remaining.`;
+export const extraCases = (rows + "\n" + additions + "\n" + clinics)
   .split("\n")
   .map((line, i) => {
     const [

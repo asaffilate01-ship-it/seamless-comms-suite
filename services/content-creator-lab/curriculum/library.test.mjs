@@ -13,7 +13,7 @@ test("portable private schema, no auto-release or duplicate teaching module", as
   const db = new DatabaseSync(":memory:");
   snapshot(db);
   const count = (q) => db.prepare(q).get().n;
-  assert.equal(count("select count(*) n from lesson"), 243);
+  assert.equal(count("select count(*) n from lesson"), 255);
   assert.equal(
     count("select count(*) n from programme_module where module_id='ledgers'"),
     2,

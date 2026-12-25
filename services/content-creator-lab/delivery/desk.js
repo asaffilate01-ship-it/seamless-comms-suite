@@ -1,3 +1,4 @@
+import { studio } from "./editor.js";
 import { workspace } from "./workspace.js";
 const $ = (id) => document.getElementById(id);
 const body = $("body"),
@@ -11,7 +12,7 @@ function add(parent, tag, text) {
 }
 let api,
   busy = false;
-async function request(path, body) {
+async function request(path, body, binary = false) {
   const {
     data: { session },
   } = await api.auth.getSession();
@@ -21,13 +22,16 @@ async function request(path, body) {
     body: body ? JSON.stringify(body) : undefined,
     headers: {
       Authorization: "Bearer " + session.access_token,
+      ...(path.includes("/xapi/")
+        ? { "X-Experience-API-Version": "1.0.3" }
+        : {}),
       "Content-Type": "application/json",
     },
     cache: "no-store",
     redirect: "error",
   });
   if (!res.ok) throw Error(res.status === 409 ? "conflict" : "unavailable");
-  return res.json();
+  return binary ? res.blob() : res.json();
 }
 async function perform(task) {
   if (busy) return;
@@ -211,6 +215,22 @@ function formFor(role, view, market, base) {
     }
     add(form, "button", title);
     let key = crypto.randomUUID();
+    if (action === "session") {
+      const repeat = add(
+        add(
+          form,
+          "label",
+          "Weekly lessons including this session · browser local time",
+        ),
+        "input",
+      );
+      repeat.type = "number";
+      repeat.name = "repeat";
+      repeat.min = 1;
+      repeat.max = view.lessons;
+      repeat.value = 1;
+      repeat.required = true;
+    }
     form.oninput = () => {
       key = crypto.randomUUID();
     };
@@ -219,7 +239,19 @@ function formFor(role, view, market, base) {
       const payload = Object.fromEntries(new FormData(form));
       if (role === "finance" && action !== "message")
         payload.currency = currency;
-      if (payload.start) payload.start = new Date(payload.start).getTime();
+      if (payload.start) {
+        const date = new Date(payload.start);
+        payload.start = date.getTime();
+        payload.dates = Array.from(
+          { length: Number(payload.repeat) },
+          (_, i) => {
+            const slot = new Date(date);
+            slot.setDate(date.getDate() + i * 7);
+            return slot.getTime();
+          },
+        );
+        delete payload.repeat;
+      }
       if (payload.marks) {
         payload.marks = payload.marks.split(",").map(Number);
         payload.fullReview = true;
@@ -256,6 +288,22 @@ async function lesson(base) {
   let page = Number(unit.location.split(".")[1]);
   const panel = add(body, "section");
   body.insertBefore(panel, body.children[1] || null);
+  const exportLog = add(body, "button", "Download my xAPI activity");
+  exportLog.onclick = () =>
+    perform(async () => {
+      const blob = await request(
+        base +
+          "/xapi/statements?registration=" +
+          encodeURIComponent(a.registration),
+        undefined,
+        true,
+      );
+      const anchor = document.createElement("a");
+      anchor.download = "my-activity.json";
+      anchor.href = URL.createObjectURL(blob);
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(anchor.href), 30000);
+    });
   function draw() {
     panel.replaceChildren();
     const bar = add(panel, "progress");
@@ -439,6 +487,7 @@ async function refresh() {
     );
   if (["author", "reviewer"].includes(role)) {
     const c = await request(base + "/curriculum");
+    studio({ add, body, view, c, role, perform, base, request, refresh });
     for (const l of c.classes) {
       const d = add(body, "details");
       add(d, "summary", l.content.title);
