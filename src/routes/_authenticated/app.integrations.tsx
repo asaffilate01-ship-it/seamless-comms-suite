@@ -1,3 +1,4 @@
+import {ApiDirectory} from "@/modules/connect/ApiDirectory";
 import {WorkspaceSetup} from "@/modules/control-plane/WorkspaceSetup";
 import {ConnectUsage} from "@/modules/connect/ConnectUsage";
 import {connectManifest} from "@/modules/connect/product-manifests";
@@ -49,6 +50,7 @@ function Integrations(){
   (p.name+' '+p.product+' '+p.profile).toLowerCase().includes(term));
  const clearFilters=()=>{setSearch('');setSourceStatus('all');};
  return <AppShell title="Product connections" subtitle="Manage source-specific access, configuration and readiness across your SaaS portfolio.">
+  {canInspect && <ApiDirectory key={tenantId}/>}
   {canInspect && /^https:\/\/[a-z0-9.-]+$/i.test(labUrl) && (
    <section className="mb-5 rounded-xl border bg-card p-4" aria-labelledby="lab-heading">
     <h2 id="lab-heading" className="text-lg font-semibold">Content Creator Lab</h2>

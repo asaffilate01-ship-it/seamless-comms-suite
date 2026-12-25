@@ -1,0 +1,391 @@
+// Role-filtered controls. The service independently verifies all actions.
+export async function workspace({
+  add,
+  request,
+  perform,
+  refresh,
+  body,
+  role,
+  view,
+  base,
+}) {
+  const panel = (title) => {
+    const e = add(body, "details");
+    add(e, "summary", title);
+    return e;
+  };
+  const info = await request(base + "/office");
+  const money = (n) =>
+    new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency: info.currency,
+    }).format(n / 100);
+  function action(parent, code, label, names, fixed = {}) {
+    const detail = add(parent, "details");
+    add(detail, "summary", label);
+    const form = add(detail, "form");
+    const titles = {
+      reference: "Invoice reference",
+      minor: "Amount in minor units · " + info.currency,
+      lesson: "Lesson number",
+      minutes: "Verified CPD minutes",
+      score: "Score out of 100",
+      contract: "Contract reference",
+      date: "Next follow-up date",
+      evidence: "Verified evidence reference",
+      reason: "Decision and reason",
+      due: "Due date",
+      asset: "Asset reference",
+      receipt: "Receipt reference",
+    };
+    for (const k of [...names.split(" ").filter(Boolean), "reason"]) {
+      const el = add(
+        add(form, "label", titles[k]),
+        k === "reason" ? "textarea" : "input",
+      );
+      el.name = "office_" + k;
+      el.required = true;
+      if (k === "reason") {
+        el.minLength = 4;
+        el.maxLength = 1200;
+      } else if (["date", "due"].includes(k)) el.type = "date";
+      else if (["minor", "score", "minutes", "lesson"].includes(k)) {
+        el.type = "number";
+        el.min = ["score", "minutes"].includes(k) ? 0 : 1;
+        if (k === "score") el.max = 100;
+      } else {
+        el.maxLength = 80;
+        el.pattern = "[a-zA-Z0-9_\\-]+";
+      }
+    }
+    let key = crypto.randomUUID();
+    form.oninput = () => {
+      key = crypto.randomUUID();
+    };
+    add(form, "button", label);
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const payload = {
+        ...fixed,
+        ...Object.fromEntries(
+          [...new FormData(form)].map(([k, v]) => [k.slice(7), v]),
+        ),
+      };
+      for (const k of ["minor", "score", "minutes", "lesson"])
+        if (k in payload) payload[k] = Number(payload[k]);
+      if (!confirm(label + "? This decision is recorded.")) return;
+      perform(async () => {
+        await request(base + "/office", {
+          action: code,
+          request: key,
+          revision: info.revision,
+          payload,
+        });
+        await refresh();
+      });
+    };
+  }
+  if (role === "registrar") {
+    const p = panel("Admissions · " + info.admission);
+    const stages = {
+      new: ["enquiry", "Record enquiry"],
+      enquiry: ["apply", "Log application"],
+      application: ["offer", "Record offer"],
+      offered: ["accept", "Confirm acceptance"],
+    };
+    if (stages[info.admission])
+      action(p, ...stages[info.admission], "evidence");
+    if (info.admission === "offered")
+      action(p, "decline", "Record declined offer", "evidence");
+  }
+  if (info.fees) {
+    const p = panel(
+      role === "learner"
+        ? "My fees and support"
+        : "Credit control · " +
+            info.fees.filter((x) => x.balance).length +
+            " outstanding",
+    );
+    p.open = info.fees.some(
+      (f) => f.blocked || f.eligible || f.next.startsWith("Verify"),
+    );
+    add(
+      p,
+      "p",
+      "Seven full days of grace apply to personal fees. A director must review restrictions. Existing lessons and support remain available.",
+    );
+    if (role === "finance" && view.budget != null) {
+      add(
+        p,
+        "p",
+        "Evidence ledger only. No external messages or transactions.",
+      );
+      for (const payer of ["learner", "employer", "funder"]) {
+        if (payer === "learner" && view.route !== "private") continue;
+        action(
+          p,
+          "invoice",
+          "Add " + payer + " instalment",
+          "reference minor evidence " +
+            (payer === "learner" ? "due" : "contract"),
+          { payer },
+        );
+      }
+    }
+    for (const f of info.fees) {
+      const line = add(p, "article");
+      add(line, "h3", f.reference + " · " + money(f.balance));
+      add(
+        line,
+        "p",
+        [f.payer, f.due && "Due " + f.due, f.next].filter(Boolean).join(" · "),
+      );
+      if (f.contact)
+        add(
+          line,
+          "p",
+          "Funder " +
+            f.funder +
+            " · Contact " +
+            f.contact +
+            " · Claim by " +
+            f.claimBy,
+        );
+      if (!f.balance || role === "learner") continue;
+      const bind = (code, label, fields = "evidence") =>
+        action(line, code, label, fields, { reference: f.reference });
+      if (role === "finance") {
+        bind("allocate", "Allocate verified receipt", "receipt minor");
+        if (f.contact && !f.claim) bind("claim", "Record claim evidence");
+        if (f.next === "Follow up with funder")
+          bind("followUp", "Record follow-up", "evidence date");
+      }
+      if (role === "director" && f.eligible && !f.blocked)
+        bind("restrict", "Restrict new lessons after review");
+      if (f.blocked) bind("restore", "Restore access");
+      if (!f.dispute) bind("dispute", "Flag dispute");
+      if (!f.arrangement) bind("arrangement", "Protect payment arrangement");
+      if (role === "director" && (f.dispute || f.arrangement))
+        bind("resolve", "Resolve protection after review");
+    }
+  }
+  if (info.assets || info.timesheets) {
+    const p = panel("Class resources and teaching hours");
+    if (["tutor", "registrar"].includes(role))
+      action(p, "reserve", "Reserve equipment", "asset lesson");
+    for (const x of info.assets || [])
+      add(p, "p", x.asset + " · Lesson " + x.lesson);
+    if (role === "tutor")
+      action(p, "timesheet", "Record delivered teaching", "lesson evidence");
+    for (const x of info.timesheets || []) {
+      add(
+        p,
+        "p",
+        "Lesson " +
+          x.lesson +
+          " · " +
+          x.minutes +
+          " min · " +
+          money(x.minor) +
+          " · " +
+          (x.approved ? "Approved for review" : "Pending"),
+      );
+      if (role === "director" && !x.approved)
+        action(
+          p,
+          "approveHours",
+          "Approve hours for lesson " + x.lesson,
+          "evidence",
+          { lesson: x.lesson },
+        );
+    }
+  }
+  if (info.modules || info.graduation) {
+    const p = panel("Module results and CPD");
+    if (role === "assessor")
+      action(p, "assess", "Record module mark", "lesson score evidence");
+    for (const x of info.modules || []) {
+      add(
+        p,
+        "p",
+        "Lesson " +
+          x.lesson +
+          " · " +
+          x.score +
+          "% · " +
+          (x.minutes == null ? "Awaiting IQA" : x.minutes + " CPD minutes"),
+      );
+      if (role === "moderator" && !x.confirmed)
+        action(
+          p,
+          "verifyModule",
+          "Verify lesson " + x.lesson,
+          "minutes evidence",
+          { lesson: x.lesson },
+        );
+    }
+    if (info.graduation)
+      add(
+        p,
+        "p",
+        info.graduation.status +
+          " · " +
+          info.graduation.date +
+          " · " +
+          info.graduation.minutes +
+          " minutes",
+      );
+    else if (role === "director" && view.phase === "closed")
+      action(p, "graduate", "Record internal completion", "evidence");
+  }
+  if (["director", "moderator", "assessor"].includes(role)) {
+    const p = panel("Exam intelligence");
+    const report = await request(base + "/assessment", { action: "report" });
+    add(
+      p,
+      "p",
+      report.n +
+        " completed learners · " +
+        (report.active || 0) +
+        " in progress · " +
+        (report.flags || 0) +
+        " focus changes",
+    );
+    if (report.suppressed)
+      add(
+        p,
+        "p",
+        "Detailed statistics unlock at ten distinct completed learners on this assessment version.",
+      );
+    else {
+      add(
+        p,
+        "h3",
+        "Mean " +
+          report.mean +
+          "% · KR-20 " +
+          (report.kr20?.toFixed(2) ?? "Unavailable"),
+      );
+      add(
+        p,
+        "p",
+        "Score bands in 20-point intervals from 0 to 100% · " +
+          report.distribution.join(" / "),
+      );
+      for (const x of report.topics) {
+        add(p, "p", x.topic + " · " + x.correct + "%");
+        const meter = add(p, "progress");
+        meter.max = 100;
+        meter.value = x.correct;
+        meter.setAttribute("aria-label", x.topic);
+      }
+      for (const q of report.questions) {
+        const item = add(p, "details");
+        add(item, "summary", (q.review ? "Review · " : "") + q.prompt);
+        add(
+          item,
+          "p",
+          q.correct +
+            "% correct · " +
+            q.skipped +
+            " skipped · Corrected correlation " +
+            (q.correlation?.toFixed(2) ?? "Unavailable") +
+            " · " +
+            q.meanSeconds +
+            "s mean answer interval",
+        );
+        for (const c of q.choices) add(item, "p", c.option + " · " + c.count);
+      }
+    }
+  }
+  if (["director", "reviewer", "moderator"].includes(role)) {
+    const p = panel("Education Connect");
+    const state = await request(base + "/exchange");
+    add(p, "p", state.state);
+    for (const x of state.summary || []) add(p, "p", x.kind + " · " + x.n);
+    if (
+      role === "director" &&
+      state.state === "Awaiting release" &&
+      !["unstarted", "draft"].includes(view.phase)
+    )
+      add(p, "button", "Queue reviewed edition").onclick = () => {
+        if (confirm("Stage this edition for local review?"))
+          perform(async () => {
+            await request(base + "/exchange", {});
+            await refresh();
+          });
+      };
+  }
+  if (role === "learner" && view.phase === "studying") {
+    const p = panel("Practice assessment");
+    const send = (payload) => request(base + "/assessment", payload);
+    let s = await send({ action: "view" });
+    function draw() {
+      p.replaceChildren();
+      add(p, "summary", "Practice assessment");
+      const button = (title, payload) =>
+        (add(p, "button", title).onclick = () =>
+          perform(async () => {
+            s = await send(payload);
+            draw();
+          }));
+      if (!s) {
+        add(
+          p,
+          "p",
+          "The timer starts when you begin. Answers save as you select them.",
+        );
+        button("Begin timed practice", { action: "start" });
+        return;
+      }
+      if (s.result) {
+        add(p, "h3", "Result · " + s.result.raw + " / " + s.result.max);
+        for (const topic of s.result.revise) add(p, "p", "Revise · " + topic);
+        return;
+      }
+      add(
+        p,
+        "p",
+        "Ends " +
+          new Date(s.deadline).toLocaleString() +
+          ". Refresh to resume. Focus changes are recorded for review only.",
+      );
+      for (const [index, q] of s.items.entries()) {
+        const f = add(p, "fieldset");
+        add(f, "legend", q.prompt);
+        q.options.forEach((option, choice) => {
+          const el = add(f, "button", option);
+          el.setAttribute("aria-pressed", String(s.answers[index] === choice));
+          el.onclick = () =>
+            perform(async () => {
+              s = await send({
+                action: "answer",
+                revision: s.revision,
+                index,
+                choice,
+              });
+              if (s.result) draw();
+              else
+                Array.from(f.querySelectorAll("button")).forEach((b, i) =>
+                  b.setAttribute("aria-pressed", String(choice === i)),
+                );
+            });
+        });
+      }
+      add(p, "button", "Submit practice").onclick = () => {
+        if (confirm("Submit your selected answers?"))
+          perform(async () => {
+            s = await send({ action: "submit", revision: s.revision });
+            draw();
+          });
+      };
+    }
+    draw();
+    document.onvisibilitychange = () => {
+      if (p.isConnected && document.hidden && s && !s.result)
+        void send({ action: "focusLost", revision: s.revision }).catch(
+          () => {},
+        );
+    };
+  }
+}

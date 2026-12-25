@@ -50,13 +50,13 @@ export function records(db, actor, clock = Date.now) {
     ).run(...who, statement.id, JSON.stringify(statement));
   }
   function write(fn) {
-    db.exec("BEGIN IMMEDIATE");
+    db.exec("SAVEPOINT practice_change");
     try {
       const out = fn();
-      db.exec("COMMIT");
+      db.exec("RELEASE practice_change");
       return out;
     } catch (e) {
-      db.exec("ROLLBACK");
+      db.exec("ROLLBACK TO practice_change; RELEASE practice_change");
       throw e;
     }
   }
