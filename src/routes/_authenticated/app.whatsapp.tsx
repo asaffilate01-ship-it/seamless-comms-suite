@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { getOrCreateMyTenant } from "@/lib/tenant.functions";
 import {
+  checkWhatsAppMapping,
   setChannelMode,
   inspectMetaChannel,
   listChannels,
@@ -469,6 +470,8 @@ function ChannelSetup({
             <div className="sm:col-span-2"><Label>Scope ID {["location","department"].includes(scopeKind) ? "(required)" : "(optional)"}</Label><Input value={scopeId} onChange={(e) => setScopeId(e.target.value)} placeholder="luton / sales / branch-123" /></div>
           </div>
 
+          <MappingCheck key={JSON.stringify([tenantId,productKey,externalTenantId,scopeKind,scopeId])}
+            problem={problem} data={{tenantId,productKey,externalTenantId:externalTenantId.trim() || null,scopeKind,scopeId:scopeId.trim() || null}} />
           <div><Label>Phone Number ID</Label><Input value={phoneNumberId} onChange={(e) => setPhoneNumberId(e.target.value)} required /></div>
           <div><Label>WhatsApp Business Account ID</Label><Input required inputMode="numeric" pattern="[0-9]{3,30}" value={wabaId} onChange={(e) => setWabaId(e.target.value)} /></div>
           <div><Label>Display phone number</Label><Input value={displayPhone} onChange={(e) => setDisplayPhone(e.target.value)} placeholder="+44 …" /></div>
@@ -543,4 +546,33 @@ function MetaInspection({tenantId, channel, refresh}: {tenantId: string; channel
       <div className="flex flex-wrap gap-2"><Button disabled={busy} onClick={confirmMode}>Confirm</Button>
       <Button disabled={busy} variant="outline" onClick={()=>setMode("")}>Cancel</Button></div></div>}
   </div>;
+}
+
+function MappingCheck({problem,data}) {
+  const check=useServerFn(checkWhatsAppMapping);
+  const [result,setResult]=useState(null);
+  const [pending,setPending]=useState(false);
+  async function run() {
+    setPending(true);
+    setResult(null);
+    try { setResult(await check({data})); }
+    catch { setResult({failed:true}); }
+    finally { setPending(false); }
+  }
+  return <section className="space-y-2 rounded-xl border bg-muted/30 p-4 text-sm" aria-label="Workspace checks">
+    <h3 className="font-semibold">Check before adding credentials</h3>
+    <p>Check workspace access and two-step verification without contacting Meta or saving a number.</p>
+    <Button type="button" variant="outline" disabled={!!problem || pending} onClick={run}>
+      {pending ? "Checking…" : "Check workspace"}
+    </Button>
+    <div role="status" className="space-y-1">
+      {problem || (result?.failed ? "Could not verify access. Check your workspace role and retry." :
+        result && <>
+          <p>{result.permitted ? (data.productKey==="omniqora" ? "Workspace administrator confirmed." : "Product connection and Connect access confirmed.") :
+            <>Check the source tenant, product assignment and Connect subscription in <a href="/app/tenant-factory" target="_blank" rel="noopener noreferrer" className="underline">Tenant Factory</a>.</>}</p>
+          <p>{result.mfa ? "Two-step verification confirmed." : <a className="underline" href="/app/settings" target="_blank" rel="noopener noreferrer">Verify your authenticator before activation</a>}</p>
+          <p className="text-muted-foreground">Number ownership, webhook delivery and replies still need separate checks.</p>
+        </>)}
+    </div>
+  </section>;
 }

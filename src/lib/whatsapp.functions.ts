@@ -371,3 +371,20 @@ export const setChannelMode = createServerFn({ method: "POST" })
       entity:"whatsapp_channel",entity_id:row.id,payload:{mode:data.mode}});
     return { recorded: !audit.error };
   });
+
+export const checkWhatsAppMapping = createServerFn({method:"POST"})
+  .middleware([requireSupabaseAuth])
+  .inputValidator((raw: {tenantId:string; productKey:string; externalTenantId:string|null; scopeKind:string; scopeId:string|null}) =>
+    upsertSchema.pick({tenantId:true,productKey:true,externalTenantId:true,scopeKind:true,scopeId:true}).strict().parse(raw))
+  .handler(async ({context,data}) => {
+    const {data:member,error}=await context.supabase.from("tenant_members").select("role")
+      .eq("tenant_id",data.tenantId).eq("user_id",context.userId).maybeSingle();
+    if (error || !member || !["owner","admin"].includes(member.role)) throw new Error("Workspace administrator required");
+    const {connectManifest}=await import("@/modules/connect/product-manifests");
+    const {productPermission}=await import("@/modules/connect/channel-policy");
+    const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
+    const permitted=await productPermission(data.tenantId,{
+      product:data.productKey,external:data.externalTenantId ?? null,kind:data.scopeKind,scope:data.scopeId ?? null
+    },connectManifest(data.productKey),params=>(supabaseAdmin as any).rpc("connect_authorised",params));
+    return {permitted,mfa:context.claims.aal==="aal2"};
+  });
