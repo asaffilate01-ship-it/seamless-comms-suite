@@ -111,7 +111,7 @@ export function delivery(config, send = fetch) {
         course,
         registration,
         market,
-        op: operations(db, staff),
+        op: operations(db, staff, Date.now, config.planning, runs[key].seats),
       });
     }
     db.exec("COMMIT");
@@ -514,3 +514,4 @@ if (
     e.EDU_BIND_ALL === "true" ? "0.0.0.0" : "127.0.0.1",
   );
 }
+
