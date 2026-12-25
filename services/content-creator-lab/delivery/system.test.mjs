@@ -223,6 +223,12 @@ test("admission, asset reservation, contracted teaching hours, moderation and in
   act("moderator", "verifyModule", { ...payload, minutes: 90 });
   academic.lessons = 1;
   academic.phase = "closed";
+  config.runs[id].plan="care16";
+  assert.throws(()=>act("director","graduate",payload));
+  const observation=randomUUID();
+  act("assessor","openAction",{lesson:1,kind:"competence",date:"2027-01-01",evidence:"observed"},observation);
+  assert.throws(()=>act("director","graduate",payload));
+  act("moderator","checkAction",{item:observation,evidence:"verified"});
   assert.equal(act("director", "graduate", payload).graduation.minutes, 90);
 });
 test("unique cohort, KR-20, answer analysis and suppressed small groups", (t) => {

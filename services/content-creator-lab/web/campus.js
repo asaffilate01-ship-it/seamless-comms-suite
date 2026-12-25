@@ -1,3 +1,4 @@
+import {editionPanel} from "./editions.js";
 import {production} from "./production.js";
 import {operationPanel} from "./operations.js";
 import { inspect } from "./inspect.js";
@@ -276,8 +277,11 @@ function resetMap() {
 $("work").addEventListener("input", (e) => {
   if (e.target.id !== "compare") resetMap();
 });
+let currentMeasure;
 function render() {
   showSession(c, i);
+  const measure=editionPanel($("editionHub"),c,i,safe,download,Array.from($("org").options,o=>o.value),fresh,()=>{dirty=true;render();say("Quiz changed. Check the marking guide and slides.");});
+  let timer; $("work").oninput=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(measure===currentMeasure)measure()},300)};currentMeasure=measure;
   production($("production"),c,i,j,safe,download,()=>{dirty=true;render();say("Draft updated. Review all supporting materials before saving.");});
   resetMap();
   $("frequency").value = c.frequency;

@@ -50,11 +50,13 @@ export function change(s, actor, action, p, today, view, request) {
         date(p.date) &&
         p.date >= today,
     );
+    if(p.kind==="competence")check(Number.isInteger(p.lesson)&&p.lesson>=1&&p.lesson<=view?.lessons&&["studying","assessing","decision","closed"].includes(view.phase));
     const list = (s.casework ??= []);
     check(!list.some((x) => x.evidence === p.evidence) && list.length < 1000);
     list.push({
       id: request,
       kind: p.kind,
+      ...(p.kind==="competence"?{lesson:p.lesson}:{}),
       due: p.date,
       evidence: p.evidence,
       reason: p.reason,

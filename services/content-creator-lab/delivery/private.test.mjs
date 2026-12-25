@@ -169,6 +169,19 @@ test("budget, attendance, xAPI, sequencing, independent moderation, appeal and c
     });
     await act("tutor", "attend", { lesson, evidence: "attended" + lesson });
   }
+  const officeView=async role=>(await call(role,"/office")).json();
+  assert.equal((await officeView("learner")).history.filter(x=>x.action==="attend").length,3);
+  assert.equal((await officeView("tutor")).followUp.length,0);
+  assert.equal((await officeView("finance")).history,undefined);
+  const postPoll=async(role,action,payload)=>call(role,"/office","POST",{action,payload,request:randomUUID()});
+  assert.equal((await postPoll("learner","pollOpen",{question:"test",options:["A","B"]})).status,409);
+  const poll=await (await postPoll("tutor","pollOpen",{question:"Which?",options:["Yes","No"]})).json();
+  assert.ok(poll.id);
+  const vote=await (await postPoll("learner","pollVote",{poll:poll.id,choice:1})).json();
+  assert.equal(vote.choice,1);assert.equal(vote.counts,undefined);
+  restart();
+  assert.deepEqual((await officeView("tutor")).poll.counts,[0,1]);
+  assert.ok((await (await postPoll("tutor","pollClose",{poll:poll.id})).json()).closed);
   const study = async () => await (await call("learner", "/study")).json();
   const { attempt: a, course } = await study();
   assert.equal(course.classes[0].slides[0].notes, undefined);

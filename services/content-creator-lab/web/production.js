@@ -1,3 +1,4 @@
+import {readParts} from "./inspect.js";
 import { validate } from "./course.js";
 const guard = (ok, message) => {
   if (!ok) throw Error(message);
@@ -44,7 +45,7 @@ export function audit(c) {
 }
 export async function extract(
   file,
-  zip = globalThis.JSZip,
+  _zip,
   Parser = globalThis.DOMParser,
 ) {
   guard(
@@ -52,38 +53,15 @@ export async function extract(
     "Choose a DOCX or PPTX up to 8 MB.",
   );
   const doc = /\.docx$/i.test(file.name);
-  const archive = await zip.loadAsync(await file.arrayBuffer());
-  const parts = Object.values(archive.files)
-    .filter((x) =>
-      doc
-        ? x.name === "word/document.xml"
-        : /^ppt\/slides\/slide[1-9]\d*\.xml$/.test(x.name),
-    )
-    .sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
-  guard(
-    parts.length > 0 && parts.length <= 120,
-    "Choose up to 120 slides or a document with text.",
-  );
-  let bytes = 0;
-  const result = [];
-  for (const part of parts) {
-    const xml = await new Promise((resolve, reject) => {
-      const chunks = [];
-      part
-        .internalStream("uint8array")
-        .on("data", function (chunk) {
-          bytes += chunk.length;
-          if (bytes > 4000000) {
-            this.pause();
-            reject(Error("Document text exceeds 4 MB."));
-            return;
-          }
-          chunks.push(chunk);
-        })
-        .on("error", reject)
-        .on("end", () => resolve(new Blob(chunks).text()))
-        .resume();
-    });
+  let archive;
+  try{
+   archive=(await readParts(file,name=>doc?name==="word/document.xml":/^ppt\/slides\/slide[1-9]\d*\.xml$/.test(name),4000000)).parts;
+  }catch{throw Error("Invalid document or more than 4 MB of XML.");}
+  const parts=[...archive.keys()].sort((a,b)=>a.localeCompare(b,"en",{numeric:true}));
+  guard(parts.length>0&&parts.length<=120,"Choose up to 120 slides or a document with text.");
+  const result=[];
+  for(const name of parts){
+    const xml=archive.get(name);
     guard(!/<!DOCTYPE|<!ENTITY/i.test(xml), "Unsupported markup");
     const d = new Parser().parseFromString(xml, "application/xml");
     guard(!d.querySelector("parsererror"), "Invalid document");
@@ -94,7 +72,7 @@ export async function extract(
       )
         .join("")
         .trim();
-      if (value) result.push({ value, part: part.name });
+      if (value) result.push({ value, part: name });
       guard(result.length <= 1500, "Choose a shorter document");
     }
   }

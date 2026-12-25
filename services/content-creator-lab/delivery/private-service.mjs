@@ -1,3 +1,4 @@
+import {engagement,recordSummary} from "./engagement.mjs";
 import {centreReport} from "./casework.mjs";
 import { reviewBatch, verifiedPay } from "./handoff.mjs";
 import { resources, reviewed, commissioning } from "./commission.mjs";
@@ -120,6 +121,7 @@ export function delivery(config, send = fetch) {
   }
   const connect = exchange(db, config, assigned);
   const accounts = lifecycle(db, config);
+  const poll=engagement(db,config);
   const exam = exams(db, config);
   async function handle({ method, path, headers, body = "" }) {
     let actor;
@@ -227,7 +229,11 @@ export function delivery(config, send = fetch) {
       }
       if (route === "office") {
         if (method === "GET") {
-          const info = accounts.view(id, actor);
+          const info = recordSummary(db,config,id,actor,view,accounts.view(id,actor));
+          if(["learner","tutor"].includes(actor.role)&&view?.phase==="studying")info.poll=poll(id,actor,view,course);
+          if(["assessor","moderator","director"].includes(actor.role)&&view){
+            info.competencies=course.classes.map(({ids},n)=>({lesson:n+1,objective:ids.map(k=>course.outcomes[k]).join(" · "),observed:info.actions.some(x=>x.kind==="competence"&&x.lesson===n+1&&x.closed),confirmed:!!info.modules?.some(x=>x.lesson===n+1&&x.confirmed)}));
+          }
           if(actor.role==="director"){
             info.centre=centreReport([...assigned].filter(mine).map(([key,item])=>({
               id:key,academic:item.op.view(actor,key),office:key===id?info:accounts.view(key,actor)
@@ -246,7 +252,12 @@ export function delivery(config, send = fetch) {
           return reply(200, info);
         }
         if (method === "POST")
-          return reply(200, accounts.apply(id, actor, JSON.parse(body), view && {...view,slideCount:course.count}));
+          {
+            const input=JSON.parse(body);
+            if(["pollOpen","pollVote","pollClose"].includes(input.action))
+              return reply(200,poll(id,actor,view,course,input));
+            return reply(200, accounts.apply(id, actor, input, view && {...view,slideCount:course.count}));
+          }
       }
       if (route === "exchange") {
         if (method === "POST") connect.release(actor, id);

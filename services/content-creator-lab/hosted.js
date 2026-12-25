@@ -25,7 +25,7 @@ const assets = {
   "/assistant.js": "web/assistant.js",
   "/style.css": "web/style.css",
   "/production.js": "web/production.js",
-  "/zip.js": "node_modules/jszip/dist/jszip.min.js",
+  "/editions.js": "web/editions.js",
   "/campus.js": "web/campus.js",
   "/revisions.js": "web/revisions.js",
   "/course.js": "web/course.js",

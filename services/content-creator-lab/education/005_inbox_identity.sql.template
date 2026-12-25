@@ -1,0 +1,19 @@
+-- One approved destination per installation. Substitute SCHOOL and the dedicated schema.
+-- Install only after the receiver exists. Existing records are never rewritten.
+begin;
+set local lock_timeout='3s';
+create or replace function oq_inbox.prevent_duplicate_identity() returns trigger
+language plpgsql set search_path='' as $$
+begin
+ if new.institution is distinct from 'SCHOOL' then raise exception 'Unexpected institution'; end if;
+ -- Serialize potentially competing identities across courses in this institution.
+ perform pg_catalog.pg_advisory_xact_lock(7218901,pg_catalog.hashtext(new.institution));
+ if exists(select 1 from oq_inbox.drafts d where d.institution=new.institution and d.course<>new.course and d.payload=new.payload)
+ then raise exception 'Content already exists under another course. Reconcile before staging.'; end if;
+ return new;
+end $$;
+revoke all on function oq_inbox.prevent_duplicate_identity() from public,anon,authenticated,service_role;
+drop trigger if exists protect_course_identity on oq_inbox.drafts;
+create trigger protect_course_identity before insert on oq_inbox.drafts
+for each row execute function oq_inbox.prevent_duplicate_identity();
+commit;

@@ -12,3 +12,7 @@ select institution,course,revision,event_id,state,encode(sha256(convert_to(paylo
 ```
 
 Run `node education/reconcile.mjs central.json inbox.json TENANT_UUID INSTITUTION` from the lab. An empty inbox still requires a review of unmatched releases. A matching payload alone cannot authorise replay. For differing identifiers, retain the source and inbox records and obtain an independently documented mapping before attempting any reissue. No command here updates either system.
+
+## Optional destination safeguard
+
+After backup, use 005_inbox_identity.sql.template on a verified receiver only. Substitute SCHOOL with the exact institution key and use oq_aviation_inbox in place of oq_inbox for Aviation. The trigger rejects identical payloads under another course UUID. It permits later revisions of the same course and leaves durable retries to the receiver. Reconciliation still needs the full event and revision check. Keep blocked imports pending for independent investigation. Do not alter IDs to bypass the guard. To revert only this change, drop the protect_course_identity trigger on the same schema's drafts table and then its prevent_duplicate_identity() function. Preserve all records and review history.

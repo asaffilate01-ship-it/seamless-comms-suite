@@ -39,6 +39,8 @@ for(const institution of institutions){
  insert into course_studio.delivery values('${space}','${connector}','${token}',true);`+
  file('receiver.sql.template').replaceAll('SCHOOL',institution).replaceAll('oq_stage_v1',receiveName).replaceAll('oq_inbox',schema)+
  `insert into ${schema}.binding values('${institution}',encode(sha256(convert_to('${token}','UTF8')),'hex'),true);`);
+ const protection=file("005_inbox_identity.sql.template").replaceAll("SCHOOL",institution).replaceAll("oq_inbox",schema);
+ await db.exec(protection);await db.exec(protection);
  let actor=owner,drop=true,stageCount=0;
  const receive=async(event,secret)=>{
    await db.query("select set_config('request.headers',$1,false)",[JSON.stringify({'x-oq-delivery':secret})]);
@@ -56,6 +58,9 @@ for(const institution of institutions){
    if(fa)assert.ok(event.content.classes.length===32&&event.content.classes.every(x=>x.slides.length===8));
    assert(!JSON.stringify(event).includes('"answer":'));
    const r=await receive(event,opt.headers['x-oq-delivery']);
+   if(!stageCount){
+    await assert.rejects(receive({...event,id:uuid(),course:uuid()},token),/another course/);
+   }
    stageCount++;
    if(drop){drop=false;throw Error('Lost acknowledgement')}
    return Response.json(r)

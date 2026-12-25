@@ -86,6 +86,7 @@ export async function workspace({
       });
     };
   }
+  const finishOverview=overview({body,add,role,view,info,base,perform,request,refresh,action});
   if(info.threads && view?.phase==="draft"){
     const box=panel("Editorial review · "+info.threads.filter(x=>!x.closed).length+" open");
     add(box,"p","Review a specific lesson and slide. The author replies against the current revision before independent resolution.");
@@ -104,9 +105,9 @@ export async function workspace({
     const open=info.actions.filter(x=>!x.closed);
     const box=panel("Evidence and follow-up · "+open.length+" open");
     add(box,"p","Use existing evidence references only. No personal or sensitive case details. These checks do not issue awards, process refunds or submit claims.");
-    for(const item of info.available)action(box,"openAction",item.title,"date evidence",{kind:item.kind});
+    for(const item of info.available)action(box,"openAction",item.title,item.kind==="competence"?"lesson date evidence":"date evidence",{kind:item.kind});
     for(const a of [...info.actions].sort((a,b)=>a.due.localeCompare(b.due))){
-      add(box,"h3",a.title+" · "+(a.closed?"Checked":a.overdue?"Overdue":"Due")+" · "+a.due);
+      add(box,"h3",a.title+(a.lesson?" · Lesson "+a.lesson:"")+" · "+(a.closed?"Checked":a.overdue?"Overdue":"Due")+" · "+a.due);
       add(box,"p",a.reason+" · "+a.evidence+" · "+a.owner);
       if(a.closed)add(box,"p",a.closed.reason+" · "+a.closed.evidence);
       else if(a.owner===role)action(box,"checkAction","Verify "+a.evidence,"evidence",{item:a.id});
@@ -636,4 +637,193 @@ export async function workspace({
         );
     };
   }
+  finishOverview();
+}
+const desks={
+ learner:["Student","Continue your lesson, review feedback or ask for support."],
+ tutor:["Teacher","Check registers, run a poll and plan the next activity."],
+ registrar:["Administration","Follow admissions, timetables and learner support."],
+ finance:["Finance","Check balances and follow up on payment evidence."],
+ author:["Course creator","Work through editorial requests and prepare your revision."],
+ reviewer:["Academic review","Resolve comments and check the current edition."],
+ assessor:["Assessment","Review submissions and record evidence against each outcome."],
+ moderator:["Internal quality assurance","Sample assessment decisions and verify observations."],
+ appealReviewer:["Appeals","Check the original decision and independent evidence."],
+ director:["Centre management","Review assigned registrations, evidence and income."]
+};
+function overview({body,add,role,view,info,base,perform,request,refresh,action}){
+ const root=add(body,"div"); root.className="hub";body.prepend(root);
+ const [title,tip]=desks[role]||["Programme","Review the current record."];
+ const hero=add(root,"div");hero.className="hubHero";
+ add(hero,"small",title.toUpperCase()+"   /   "+(view.phase||"unstarted").toUpperCase());
+ add(hero,"h2",view.title||"Programme overview");add(hero,"p",tip);
+ const grid=add(root,"div");grid.className="hubGrid";
+ const card=(label,value,help)=>{
+  const c=add(grid,"div");c.className="hubCard";add(c,"small",label);add(c,"strong",value);add(c,"span",help);return c;
+ };
+ const actions=info.actions||[],threads=info.threads||[],fees=info.fees||[],modules=info.modules||[];
+ const completed=view.completed||0,lessons=view.lessons||0;
+ const open=actions.filter(x=>!x.closed),total=info.centre?.totals;
+ const money=n=>new Intl.NumberFormat(undefined,{style:"currency",currency:info.currency}).format(n/100);
+ let numerator=completed,denominator=lessons,label="Attendance";
+ if(total){
+  card("Registrations",total.runs,"Assigned to you");card("Evidence due",total.open,total.overdue+" overdue");
+  card("Completions",total.completed,"Internal decisions");
+  numerator=total.attended;denominator=total.planned;label="Scheduled attendance";
+ }else if(["reviewer","author"].includes(role)){
+  numerator=threads.filter(x=>x.closed).length;denominator=threads.length;label="Resolved comments";
+  card("Current revision",view.revision,"Private edition");card("Lessons",lessons,"In this course");card("Open feedback",denominator-numerator,"Awaiting resolution");
+ }else if(role==="finance"){
+  denominator=fees.reduce((a,x)=>a+x.minor,0);numerator=fees.reduce((a,x)=>a+x.paid,0);label="Fees collected";
+  card("Billed",money(denominator),"This registration");card("Received",money(numerator),"Allocated receipts");card("Outstanding",money(denominator-numerator),"All invoices");
+ }else if(["moderator","assessor"].includes(role)){
+  numerator=modules.filter(x=>x.confirmed).length;label="Verified modules";
+  card("Assessed",modules.length,"Modules");card("To verify",modules.length-numerator,"Module decisions");card("Open evidence",open.length,"Assigned workflow");
+ }else if(role==="appealReviewer"){
+  card("Review stage",view.stage||"Waiting","Current decision");card("Revision",view.revision,"Academic record");card("Updates",view.notifications?.length||0,"Messages");
+ }else{
+  card("Lessons",lessons,"Planned");card("Attended",completed,"Confirmed registers");
+  const next=(view.sessions||[]).filter(x=>x.start>Date.now()).sort((a,b)=>a.start-b.start)[0];
+  if(role==="learner")card("Next session",next?new Date(next.start).toLocaleDateString():"—",next?new Date(next.start).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}):"No upcoming session");
+  else card("Register checks",info.followUp?.length||0,"Past sessions without confirmation");
+ }
+ const graphs=add(root,"div");graphs.className="hubCharts";
+ const ring=add(graphs,"div");ring.className="hubRing";
+ const percent=denominator&&Number.isFinite(numerator)?Math.round(numerator*100/denominator):null;
+ const svg=(tag,attrs,parent)=>{
+  const el=document.createElementNS("http://www.w3.org/2000/svg",tag);
+  for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);
+  parent.append(el);return el;
+ };
+ const plot=svg("svg",{viewBox:"0 0 112 112",width:112,height:112,"aria-hidden":"true"},ring);
+ const shape={cx:56,cy:56,r:44,fill:"none","stroke-width":13,pathLength:100};
+ svg("circle",{...shape,stroke:"#e2ebf2"},plot);
+ if(percent)svg("circle",{...shape,stroke:"#00776b","stroke-dasharray":Math.min(100,percent)+" 100",transform:"rotate(-90 56 56)"},plot);
+ const desc=add(ring,"div");add(desc,"small",label);add(desc,"strong",percent===null?"—":percent+"%");
+ add(desc,"span",!denominator?"No records yet":role==="finance"?money(numerator)+" of "+money(denominator):numerator+" of "+denominator);
+ function bars(parent,heading,rows,max){
+  const chart=add(parent,"div");chart.className="hubBars";add(chart,"h3",heading);
+  for(const [key,n] of rows){
+   const r=add(chart,"label");add(r,"span",key);const bar=add(r,"progress");bar.max=Math.max(1,max||0);bar.value=n||0;bar.setAttribute("aria-label",key+" "+n);add(r,"b",n??"—");
+  }
+ }
+ const modes=new Map();for(const x of view.sessions||[])modes.set(x.mode,(modes.get(x.mode)||0)+1);
+ if(total)bars(graphs,"Assigned workload",[["Open",total.open],["Overdue",total.overdue],["Completed",total.completed]],Math.max(total.open,total.completed));
+ else if(info.threads)bars(graphs,"Editorial review",[["Open",denominator-numerator],["Resolved",numerator]],denominator);
+ else if(modes.size)bars(graphs,"Scheduled sessions",[...modes],view.sessions.length);
+ else if(role==="finance")bars(graphs,"Invoices",[["Settled",fees.filter(x=>!x.balance).length],["With balance",fees.filter(x=>x.balance).length]],fees.length);
+ else if(view.marks?.length)bars(graphs,"Criterion marks",view.marks.map((n,i)=>["Criterion "+(i+1),n]),Math.max(2,...view.marks));
+ else bars(graphs,"Evidence tasks",[["Open",open.length],["Checked",actions.length-open.length]],actions.length);
+ const tools=add(root,"div");tools.className="hubTools";
+ const search=add(tools,"input");search.type="search";search.placeholder="Find a tool or lesson";search.setAttribute("aria-label",search.placeholder);
+ const jump=add(tools,"select");jump.setAttribute("aria-label","Jump to a tool");
+ const detail=label=>{const d=add(root,"details");add(d,"summary",label);return d};
+ if(info.history?.length){
+  const list=detail("Registration history · "+info.history.length);
+  const names={enquiry:"Enquiry",apply:"Application",offer:"Offer",accept:"Offer accepted",decline:"Offer declined",enrol:"Enrolment",session:"Timetable entry",attend:"Attendance confirmed",submit:"Submission",appeal:"Appeal",acknowledge:"Decision acknowledged",close:"Academic closure",graduate:"Internal completion"};
+  const ol=add(list,"ol");for(const x of [...info.history].reverse())add(ol,"li",(names[x.action]||x.action)+" · "+new Date(x.at).toLocaleString());
+ }
+ if(info.followUp?.length){
+  const d=detail("Register checks · "+info.followUp.length);
+  add(d,"p","Check the register before contacting anyone. An unconfirmed session does not establish absence.");
+  for(const x of info.followUp){
+   add(d,"h3","Lesson "+x.lesson+" · "+new Date(x.finish).toLocaleDateString());
+   const task=actions.find(a=>a.evidence===x.ref);
+   if(task)add(d,"p",task.closed?"Follow-up checked":"Follow-up in progress");
+   else if(role==="tutor")action(d,"openAction","Request support review","date",{kind:"coaching",evidence:x.ref});
+  }
+ }
+ if(info.competencies?.length){
+  const d=detail("Outcome evidence · "+info.competencies.filter(x=>x.observed).length+" observations checked");
+  for(const x of info.competencies){
+   add(d,"h3",x.lesson+" · "+x.objective);
+   add(d,"p",(x.confirmed?"Module verified":"Module pending")+" · "+(x.observed?"Observation checked":"No verified observation"));
+   if(!x.observed&&role==="assessor")action(d,"openAction","Record observation for lesson "+x.lesson,"date evidence",{kind:"competence",lesson:x.lesson});
+  }
+ }
+ if(role==="learner"&&view.phase==="studying")studyTools(detail,add,request,base,perform);
+ if(info.poll){
+  const d=detail("Class poll");d.open=!!info.poll.id&&!info.poll.closed;
+  add(d,"p",info.poll.grouped?"Shared teaching group · Names are hidden from results.":"Individual registration · Responses do not affect grades.");
+  const stage=add(d,"div");
+  const update=p=>{
+   stage.replaceChildren();
+   const post=(a,data)=>{const requestId=crypto.randomUUID();perform(async()=>{const result=await request(base+"/office",{action:a,payload:data,request:requestId});update(result)})};
+   if(p.id){
+    add(stage,"h3",p.question);add(stage,"p",p.closed?"Poll closed":"Open for answers");
+    if(role==="tutor"){
+     bars(stage,"Responses",p.options.map((x,i)=>[x,p.counts[i]]),p.counts.reduce((a,b)=>a+b,0));
+     if(!p.closed)add(stage,"button","Close poll").onclick=()=>post("pollClose",{poll:p.id});
+    }else if(p.choice!==undefined)add(stage,"p","Response recorded · "+p.options[p.choice]);
+    else if(!p.closed)for(const [choice,x] of p.options.entries())add(stage,"button",x).onclick=()=>post("pollVote",{poll:p.id,choice});
+   }
+   if(role==="tutor"&&(!p.id||p.closed)){
+    const f=add(stage,"form");const q=add(add(f,"label","Question"),"input");q.maxLength=240;q.required=true;
+    const opts=add(add(f,"label","Two to six choices, one per line"),"textarea");opts.required=true;
+    const error=add(f,"output");add(f,"button","Open poll");
+    f.onsubmit=e=>{e.preventDefault();const options=opts.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+     if(options.length<2||options.length>6||options.some(x=>x.length>100)||new Set(options.map(x=>x.toLowerCase())).size!==options.length){error.textContent="Use 2–6 different choices up to 100 characters each.";return}
+     post("pollOpen",{question:q.value,options})};
+   }
+  };
+  update(info.poll);
+  add(d,"button","Refresh poll").onclick=()=>perform(async()=>update((await request(base+"/office")).poll));
+ }
+ return ()=>{
+  const targets=[...body.querySelectorAll("details,section")].filter(x=>!x.parentElement.closest("details,section"));
+  const labelOf=x=>x.querySelector("summary,h2,h3")?.textContent||x.querySelector("button")?.textContent||"Programme";
+  function filter(){
+   jump.replaceChildren();add(jump,"option","Type to find a tool").value="";
+   const term=search.value.trim().toLowerCase();
+   targets.forEach((x,i)=>{if(term&&labelOf(x).toLowerCase().includes(term))add(jump,"option",labelOf(x)).value=String(i)});
+   if(term&&jump.options.length===1)jump.options[0].textContent="No matching tools";
+  }
+  const go=()=>{
+   if(!jump.value)return;
+   const x=targets[Number(jump.value)];if(x.tagName==="DETAILS")x.open=true;
+   x.tabIndex=-1;x.focus();x.scrollIntoView({block:"start"});jump.value="";
+  };
+  search.oninput=filter;search.onkeydown=e=>{if(e.key==="Enter"&&jump.options.length>1){jump.selectedIndex=1;go()}};
+  jump.onchange=go;filter();
+ };
+}
+function studyTools(detail,add,request,base,perform){
+ const box=detail("Lesson help and revision");
+ add(box,"p","Use your current lesson to find a passage or practise without changing marks.");
+ const result=add(box,"div");result.setAttribute("aria-live","polite");
+ const study=async fn=>{
+  const response=await request(base+"/study");
+  result.replaceChildren();
+  if(response.restricted){add(result,"p","Ask the registrar about lesson access.");return}
+  const {course,attempt}=response,l=course.classes[0];
+  add(result,"h3","Lesson "+(attempt.current+1)+" · "+l.title);
+  add(result,"small",course.version);
+  fn(l,attempt.current);
+ };
+ const f=add(box,"form"),q=add(add(f,"label","Ask about this lesson"),"input");q.maxLength=180;q.required=true;
+ add(f,"button","Find a supporting passage");
+ f.onsubmit=e=>{e.preventDefault();perform(()=>study(l=>{
+  const words=[...new Set(q.value.toLowerCase().match(/[\p{L}\d]{3,}/gu)||[])].filter(w=>!["what","which","when","with","from","does","the","how","why","are","and","this","can","for"].includes(w));
+  const fields=[["Explanation",l.explanation],["Example",l.workedExample],["Revision",l.revision],...l.slides.map((s,i)=>["Slide "+(i+1),s.body])];
+  const match=fields.map(([source,text])=>({source,text,hits:words.filter(w=>text.toLowerCase().includes(w)).length})).sort((a,b)=>b.hits-a.hits)[0];
+  if(!match.hits||match.hits<Math.ceil(words.length/2)){add(result,"p","No close match in this lesson. Ask your tutor.");return}
+  add(result,"p",match.source+" · "+match.text);
+ }))};
+ add(box,"button","Practise a decision").onclick=()=>perform(()=>study(l=>{
+  const page=add(result,"div");
+  const choose=(text,options)=>{
+   page.replaceChildren();add(page,"p",text);
+   for(const [label,next] of options)add(page,"button",label).onclick=next;
+  };
+  const debrief=()=>choose("Explain the evidence for your choice. Compare it with this guidance. "+l.revision,[["Try again",start]]);
+  const inspect=()=>choose("Compare the source with the worked example. "+l.workedExample,[["Evidence supports the conclusion",debrief],["The discrepancy remains",()=>choose("Record the unresolved point and ask your tutor to review it. "+l.activity,[["Review the guidance",debrief]])]]);
+  const start=()=>choose("A peer submits an unsupported conclusion to this activity. "+l.activity+" What do you do first?",[["Check the supporting evidence",inspect],["Accept the conclusion",()=>choose("A confident statement can still be wrong. Identify the missing evidence.",[["Revisit the example",inspect]])]]);
+  start();
+ }));
+ add(box,"button","Save offline revision sheet").onclick=()=>perform(()=>study((l,i)=>{
+  if(!confirm("Save a personal study copy on this device? Avoid shared devices. This file remains after sign-out."))return;
+  const a=add(result,"a","Download text file");a.download="lesson-"+(i+1)+".txt";
+  const url=URL.createObjectURL(new Blob([[l.title,l.explanation,l.workedExample,l.activity,l.quiz,l.revision].join("\n\n")],{type:"text/plain"}));
+  a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ }));
 }

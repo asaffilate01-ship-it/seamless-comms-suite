@@ -308,3 +308,12 @@ video {
 .edu-panel form h3{margin-top:0}
 .edu-panel textarea{min-height:86px}
 .edu-panel input,.edu-panel select{width:100%;min-width:0}
+
+.studioMetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));gap:12px;margin:14px 0}
+.studioMetrics>div{background:#112e42;color:white;border-radius:16px;padding:16px}
+.studioMetrics strong{display:block;font-size:1.65rem}
+.studioMetrics small{color:#a3efe0;font-weight:650}
+#editionHub details{margin:12px 0;border:1px solid #c6d7df;border-radius:14px;padding:16px;background:white}
+#editionHub output{display:block;font-weight:bold}
+#editionHub p{white-space:pre-wrap}
+#editionHub button{margin:4px}

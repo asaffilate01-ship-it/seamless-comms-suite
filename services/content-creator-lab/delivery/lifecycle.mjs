@@ -506,6 +506,7 @@ export function lifecycle(db, config, now = Date.now) {
             s.modules.every((m) => m.confirmed) &&
             ref(p.evidence),
         );
+        if(r.plan==="care16")check(s.modules.every(m=>s.casework?.some(a=>a.kind==="competence"&&a.lesson===m.lesson&&a.closed&&a.by!==a.closed.by)));
         s.graduation = {
           date: today,
           minutes: s.modules.reduce((n, m) => n + m.minutes, 0),
