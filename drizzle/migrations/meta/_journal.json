@@ -232,6 +232,13 @@
       "when": 1798233988252,
       "tag": "0032_fleetora_hierarchy",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798235384342,
+      "tag": "0033_access_findings",
+      "breakpoints": true
     }
   ]
 }
