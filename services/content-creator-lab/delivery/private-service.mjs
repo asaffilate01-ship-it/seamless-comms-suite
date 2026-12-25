@@ -1,3 +1,4 @@
+import {refresh} from "./sync.mjs";
 import { releaseIssues } from "./release.mjs";
 import { runtime } from "./runtime.mjs";
 import {engagement,recordSummary} from "./engagement.mjs";
@@ -64,7 +65,8 @@ async function authenticate(config, token, send) {
     mfa: true,
   };
 }
-export function delivery(config, send = fetch) {
+export function delivery(config, send = fetch, readSource) {
+  if(config.sync)config={...config,requireRelease:true};
   const { org, tenant, runs, path } = config;
   check(
     institutions.includes(org) &&
@@ -90,6 +92,8 @@ export function delivery(config, send = fetch) {
     };
     db.exec("BEGIN IMMEDIATE");
     bind("institution", [org, tenant, config.auth]);
+    if(config.sync)bind("approval-sync",[config.studioTenant,config.origin,config.service,config.sync.studio,config.sync.receiver]);
+    else check(!db.prepare("select 1 from binding where slot='approval-sync'").get());
     const rosterRoles=new Map();
     for (const [key, { staff, plan, registration, market }] of Object.entries(
       runs,
@@ -130,6 +134,15 @@ export function delivery(config, send = fetch) {
   const accounts = lifecycle(db, config);
   const poll=engagement(db,config);
   const exam = exams(db, config);
+  async function pendingAllowed(row){
+    const matches=Object.entries(runs).filter(([,r])=>r.exchange?.course===row.course&&r.exchange.revision===row.revision);
+    if(matches.length!==1)return false;
+    const [id,r]=matches[0], item=assigned.get(id);
+    const actor={id:r.staff.director,role:"director",org,tenant,mfa:true};
+    const evidence=new Map();
+    if(config.sync)evidence.set(id,await refresh(config,id,db,readSource));
+    return !releaseIssues({...config,evidence},id,item.op.edition(actor,id,item.course)).length;
+  }
   async function handle({ method, path, headers, body = "" }) {
     let actor;
     try {
@@ -139,7 +152,7 @@ export function delivery(config, send = fetch) {
         path === "/api/education/v2" &&
         Buffer.byteLength(body) <= 512000
       )
-        return connect.transport(headers, body);
+        return connect.transport(headers, body,config.requireRelease?pendingAllowed:undefined);
       actor = await authenticate(config, headers.get("authorization"), send);
     } catch {
       return reply(403, { error: "Access denied" });
@@ -148,12 +161,25 @@ export function delivery(config, send = fetch) {
       check(Buffer.byteLength(body) <= 512000);
       const url = new URL(path, "https://private.invalid");
       check(url.origin === "https://private.invalid");
+      // Evidence is scoped to one authenticated request. A failed refresh
+      // must never inherit a concurrent request's successful decision.
+      const evidence=new Map(),scope={...config,evidence};
+      if(config.sync){
+        const key=url.pathname.split("/")[2];
+        const keys=url.pathname==="/runs" && actor.role==="learner" ? [...assigned.keys()] : [key];
+        for(const k of keys){
+          const entry=assigned.get(k);
+          if(!entry || entry.staff[actor.role]!==actor.id)continue;
+          if(actor.role!=="learner" && !/\/(office|decisions|exchange)$/.test(url.pathname))continue;
+          try{evidence.set(k,await refresh(config,k,db,readSource))}catch{}
+        }
+      }
       const mine = ([key,item]) => {
         if(!Object.hasOwn(item.staff,actor.role)||item.staff[actor.role]!==actor.id)return false;
         if(actor.role!=="learner"||!config.requireRelease)return true;
         const state=item.op.view(actor,key);
         return Boolean(state && !["draft","reviewed"].includes(state.phase) &&
-          releaseIssues(config,key,item.op.edition(actor,key,item.course)).length===0);
+          releaseIssues(scope,key,item.op.edition(actor,key,item.course)).length===0);
       };
       if (method === "GET" && url.pathname === "/runs")
         return reply(200, {
@@ -252,12 +278,14 @@ export function delivery(config, send = fetch) {
           }
           if(info.threads)info.slideCount=course.count;
           info.classroom = resources(config, id, actor, view, accounts.access);
+          if(config.sync && actor.role==="reviewer")
+            info.checks=releaseIssues(scope,id,course);
           if (actor.role === "director") {
             info.checks = commissioning({
               ...config,
               runs: { [id]: config.runs[id] },
             }, view).issues;
-            info.checks.push(...releaseIssues(config,id,course));
+            info.checks.push(...releaseIssues(scope,id,course));
             if (view?.phase === "decision")
               info.externalReady = reviewed(config, id, view);
           }
@@ -273,7 +301,7 @@ export function delivery(config, send = fetch) {
       }
       if (route === "exchange") {
         if (method === "POST") {
-          check(!releaseIssues(config,id,course).length);
+          check(!releaseIssues(scope,id,course).length);
           connect.release(actor, id);
         }
         try {
@@ -324,7 +352,7 @@ export function delivery(config, send = fetch) {
           check(!Object.hasOwn(payload, "base"));
           payload.base = run.course;
         }
-        if(action==="enrol" || action==="session")check(!releaseIssues(config,id,course).length);
+        if(action==="enrol" || action==="session")check(!releaseIssues(scope,id,course).length);
         if (action === "enrol" && config.runs[id].requireAdmission === true)
           check(accounts.view(id, actor).admission === "accepted");
 
@@ -332,7 +360,15 @@ export function delivery(config, send = fetch) {
           check(
             payload.currency === { UK: "GBP", PK: "PKR", DE: "EUR" }[market],
           );
-        const applied = op.apply(actor, id, request, revision, action, payload);
+        let approval;
+        if(config.sync && action==="review" && view?.phase==="draft"){
+          const e=evidence.get(id);
+          check(e && actor.role==="reviewer");
+          approval={reviewer:actor.id,decision:request,event:e.central[0].event_id,registration,approved:true};
+          evidence.set(id,{...e,local:approval});
+          check(!releaseIssues(scope,id,course).length);
+        }
+        const applied = op.apply(actor, id, request, revision, action, payload,approval);
         return reply(200, { applied, view: op.view(actor, id) });
       }
       if (

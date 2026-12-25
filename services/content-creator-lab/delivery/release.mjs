@@ -15,11 +15,19 @@ export function releaseIssues(config,id,course,now=Date.now()){
  if(!config.requireRelease)return [];
  try{
   const run=config.runs[id];
-  if(!uuid(id)||!run||!config.releaseDir)return [missing];
+  if(!uuid(id)||!run)return [missing];
+  let e;
+  if(config.sync){
+   e=config.evidence?.get(id);
+   if(!e)return ["Approval sources unavailable or no matching receipt"];
+   if(!e.local)return ["Awaiting independent local review"];
+  }else{
+  if(!config.releaseDir)return [missing];
   const file=join(config.releaseDir,id+".json");
   const stat=lstatSync(file);
   if(!stat.isFile()||realpathSync(file)!==file||stat.size>12582912||(stat.mode&0o077))return [missing];
-  const e=JSON.parse(readFileSync(file,"utf8"));
+  e=JSON.parse(readFileSync(file,"utf8"));
+  }
   if(e.org!==config.org||e.tenant!==config.tenant||e.run!==id||
      e.registration!==run.registration||!uuid(config.studioTenant)||e.studioTenant!==config.studioTenant||
      !config.origin||!config.service||e.origin!==config.origin||e.service!==config.service)return [mismatch];

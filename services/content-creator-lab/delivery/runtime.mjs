@@ -35,8 +35,13 @@ export function runtime(e, mounts = () => readFileSync("/proc/self/mountinfo", "
   const planning = get("EDU_PLANNING", hosted ? {} : undefined);
   if (planning !== undefined && (!planning || Array.isArray(planning) || typeof planning !== "object"))
     throw Error("Invalid planning configuration");
+  const sync=get("EDU_APPROVAL_SYNC",undefined);
+  if(e.EDU_APPROVAL_SYNC!==undefined && (hosted || e.EDU_BIND_ALL==="true" || !sync ||
+    !Array.isArray(sync.bindings)||!sync.receiver||!sync.studio||sync.receiver===sync.studio))
+    throw Error("Use distinct local approval sources and verified gateway bindings");
   return {
-    requireRelease: hosted || e.EDU_BIND_ALL==="true" || Boolean(e.EDU_RELEASE_DIR),
+    sync,
+    requireRelease: Boolean(sync) || hosted || e.EDU_BIND_ALL==="true" || Boolean(e.EDU_RELEASE_DIR),
     releaseDir: hosted ? join(e.EDU_DATA_DIR,"releases") : e.EDU_RELEASE_DIR,
     studioTenant:e.EDU_STUDIO_TENANT, origin:e.EDU_PORTAL_ORIGIN, service:e.EDU_SERVICE_ORIGIN || (hosted ? e.RENDER_EXTERNAL_URL : undefined),
     org:e.EDU_ORG, tenant:e.EDU_TENANT, auth:e.SUPABASE_URL, publicKey:key, path, runs, planning,

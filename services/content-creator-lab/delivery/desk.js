@@ -60,6 +60,7 @@ async function perform(task) {
   }
 }
 const rules = [
+  ["reviewer","reviewed enrolled planned studying assessing decision","withdrawReview","Withdraw approval and block learner access",""],
   ["author", "unstarted", "draft", "Prepare draft", ""],
   [
     "reviewer",
@@ -159,6 +160,7 @@ function formFor(role, view, market, base) {
     ],
   ]) {
     if (
+      (action==="withdrawReview" && !view.releaseActive) ||
       role !== owner ||
       !phases
         .split(" ")
@@ -535,3 +537,4 @@ async function load() {
 runs.onchange = () => perform(refresh);
 $("reload").onclick = () => perform(load);
 perform(load);
+
