@@ -188,3 +188,30 @@ the live ledger and the repository journal matched at 32 entries (0000–0031) w
   every service, link, blueprint and blueprint product identical; all row counts unchanged (education 10/18/8/0/10).
 - Still required before Fleetora can be used: a platform administrator, activating the three draft blueprints, and
   per tenant 10 passing shadow-routing checks plus an approved cutover request.
+
+## Sixth follow-up the same day: entries 0033 (access findings) and 0034 (MotoResQ workspace)
+
+Applied under the owner's authorisation and the 00:41:40 UTC restore point, with scoped
+rollbacks committed first (`1118a9b`). Ledger and journal matched at 33 entries before.
+
+| Entry | Source | SHA256 | Ledger time |
+|---|---|---|---|
+| `0033_access_findings` | `docs/factory/access-findings-candidate.sql` | `3bf64a1053b3a25561622cac504974ea7690d9efc95902ed48774f2c7eaf0b64` | 1798235384342 |
+| `0034_motoresq_workspace` | `docs/factory/motoresq-workspace-candidate.sql` | `7fd7164c8503b3c42530ace7758038f69d321b0321281541d95e67bdec282c7a` | 1798235416283 |
+
+Rollbacks: `docs/factory/rollback/hosted-forward-0033.rollback.sql` (`3dc79d7d…ecc6`),
+`docs/factory/rollback/hosted-forward-0034.rollback.sql` (`28d7bada…9b87`).
+Rehearsal: `verification/hosted-forward-0033-0034-rehearsal.mjs` (throwaway database, synthetic tenants).
+
+- 0033: policy "tenants insert by authed" removed; INSERT on `tenants` revoked from visitors
+  (signed-in users already held none; no column rights existed). `create_my_tenant` unchanged
+  (same body hash, signed-in execute only). "practice fee approval control update" now uses the
+  write policy's condition in USING; WITH CHECK, restrictive kind, command and role unchanged.
+  Policies 326 -> 325. Catalogue and starter-pack reads for signed-in users reviewed and left.
+  Not changed, outside the request: visitors still hold SELECT/UPDATE/DELETE table rights on
+  `tenants`; no policy applies to visitors, so row security refuses every row.
+- 0034: organisation `66276667-79f9-417e-8b4a-83a9bc9ea292` and tenant
+  `02ea0c9b-e50f-4cef-b59e-13fbdd27027a` (slug `motoresq`, draft, GB/GBP/Europe/London);
+  `all-road-aid` assignment requested / launch draft / not activated; one disabled, unverified
+  connection without credential or capability. No member, administrator, service, job, event,
+  binding or entitlement. Other tenants, assignments, policies, privileges and functions unchanged.
