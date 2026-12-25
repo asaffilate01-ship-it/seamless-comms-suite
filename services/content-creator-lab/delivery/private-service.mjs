@@ -355,7 +355,9 @@ export function delivery(config, send = fetch) {
           input.current +
           (input.move === "continue" ? 1 : input.move === "previous" ? -1 : 0);
         check(accounts.access(id, actor, dest));
-        return reply(200, session.commit(input));
+        const saved=session.commit(input);
+        db.prepare("INSERT OR REPLACE INTO study_activity VALUES(?,?,?)").run(id,actor.id,Date.now());
+        return reply(200,saved);
       }
       if (method !== "GET" && view.phase !== "studying")
         return reply(409, { error: "Attempt locked" });

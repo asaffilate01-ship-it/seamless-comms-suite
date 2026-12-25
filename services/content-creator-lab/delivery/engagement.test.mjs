@@ -165,3 +165,89 @@ test("H5P text import keeps key separate, rejects scripts, multiple keys and uns
   await assert.rejects(file("example", "H5P.Video"));
   await assert.rejects(file("example", undefined, true));
 });
+
+import { gradePreview } from "./engagement.mjs";
+test("synthetic AGS preview needs closure, internal completion and director access", () => {
+  const actor = { role: "director", org: "skillfinch", tenant: "test" },
+    transcript = {
+      reference: "t",
+      total: 6,
+      maximum: 8,
+      date: "2026-12-25T10:00:00Z",
+    },
+    academic = { phase: "closed", transcript },
+    info = { graduation: {} };
+  assert.equal(
+    gradePreview({ ...actor, role: "learner" }, "r", academic, info),
+    undefined,
+  );
+  assert.equal(gradePreview(actor, "r", academic, {}), undefined);
+  const a = gradePreview(actor, "r", academic, info);
+  assert.equal(a.score.scoreGiven, 6);
+  assert.equal(a.score.scoreMaximum, 8);
+  assert.notEqual(
+    a.score.userId,
+    gradePreview(actor, "other", academic, info).score.userId,
+  );
+  assert.throws(() =>
+    gradePreview(
+      actor,
+      "r",
+      { ...academic, transcript: { ...transcript, total: 9 } },
+      info,
+    ),
+  );
+});
+import { recordSummary } from "./engagement.mjs";
+test("inactivity check is scoped, respects an agreed pause and ignores future lessons", (t) => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  const actor = {
+    org: "test",
+    tenant: "site",
+    mfa: true,
+    id: "teacher",
+    role: "tutor",
+  };
+  const rule = { enabled: true, days: 7, evidence: "support-plan" };
+  const config = {
+    org: "test",
+    tenant: "site",
+    runs: {
+      abc: {
+        staff: { tutor: "teacher", learner: "student" },
+        supportRule: rule,
+      },
+    },
+  };
+  db.exec(`create table edu_run(org,tenant,run,state);insert into edu_run values('test','site','abc','{"attended":[]}');
+ create table edu_decision(run,org,tenant,at,action,revision);insert into edu_decision values('abc','test','site','2026-12-10','session',1);
+ create table exam_log(run,action,at);`);
+  engagement(db, config);
+  const now = Date.parse("2026-12-25");
+  const checkAt = (start) =>
+    recordSummary(
+      db,
+      config,
+      "abc",
+      actor,
+      {
+        phase: "studying",
+        sessions: [{ lesson: 1, start, finish: start + 1000 }],
+      },
+      {},
+      now,
+    );
+  const start = Date.parse("2026-12-10");
+  assert.equal(checkAt(start).supportSignal.days, 15);
+  assert.equal(checkAt(now + 1000).supportSignal, undefined);
+  rule.pauseUntil = "2027-01-01";
+  assert.equal(checkAt(start).supportSignal, undefined);
+  delete rule.pauseUntil;
+  db.prepare("insert into study_activity values(?,?,?)").run(
+    "abc",
+    "student",
+    now,
+  );
+  assert.equal(checkAt(start).supportSignal, undefined);
+});

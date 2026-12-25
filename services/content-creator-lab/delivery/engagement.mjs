@@ -7,7 +7,8 @@ const valid = (x) => typeof x === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(x);
 const message = (x, n) => typeof x === "string" && x.trim() && x.length <= n;
 // A group is explicit server configuration. Without a group only this registration participates.
 export function engagement(db, config, clock = Date.now) {
-  db.exec(`CREATE TABLE IF NOT EXISTS lesson_poll(id TEXT PRIMARY KEY,channel TEXT,question TEXT,options TEXT,opened INTEGER,ended INTEGER);
+  db.exec(`CREATE TABLE IF NOT EXISTS study_activity(run TEXT PRIMARY KEY,person TEXT,at INTEGER);
+ CREATE TABLE IF NOT EXISTS lesson_poll(id TEXT PRIMARY KEY,channel TEXT,question TEXT,options TEXT,opened INTEGER,ended INTEGER);
  CREATE UNIQUE INDEX IF NOT EXISTS active_lesson_poll ON lesson_poll(channel) WHERE ended IS NULL;
  CREATE TABLE IF NOT EXISTS lesson_vote(poll TEXT,person TEXT,choice INTEGER,PRIMARY KEY(poll,person));
  CREATE TABLE IF NOT EXISTS lesson_event(channel TEXT,request TEXT,digest TEXT,action TEXT,at INTEGER,PRIMARY KEY(channel,request));`);
@@ -222,5 +223,87 @@ export function recordSummary(
       ref: "register-" + x.lesson,
     }));
   }
+  info.gradePreview = gradePreview(actor, id, academic, info);
+  if (
+    ["director", "registrar", "tutor"].includes(actor.role) &&
+    academic?.phase === "studying"
+  ) {
+    const configRule = reg.supportRule;
+    if (
+      configRule?.enabled === true &&
+      Number.isInteger(configRule.days) &&
+      configRule.days >= 1 &&
+      configRule.days <= 365 &&
+      valid(configRule.evidence)
+    ) {
+      const started = get(
+        "SELECT at FROM edu_decision WHERE org=? AND tenant=? AND run=? AND action='session' ORDER BY revision LIMIT 1",
+        actor.org,
+        actor.tenant,
+        id,
+      )[0];
+      const last = get(
+        "SELECT at FROM exam_log WHERE run=? AND action IN ('start','submit') ORDER BY rowid DESC LIMIT 1",
+        id,
+      )[0];
+      const activity = get(
+        "SELECT at FROM study_activity WHERE run=? AND person=?",
+        id,
+        reg.staff.learner,
+      )[0];
+      const since = Math.max(
+        Math.min(...academic.sessions.map((x) => x.start)),
+        Date.parse(started?.at) || 0,
+        last?.at || 0,
+        activity?.at || 0,
+      );
+      const days = Math.floor((now - since) / 86400000);
+      if (
+        since &&
+        days >= configRule.days &&
+        Date.parse(configRule.pauseUntil ?? "1970-01-01") <= now
+      ) {
+        info.supportSignal = {
+          days,
+          threshold: configRule.days,
+          ref: "support-" + since,
+        };
+      }
+    }
+  }
   return info;
+}
+
+// Review-only mapping for synthetic LTI Assignment and Grade Services conformance exercises.
+// The identifier is a local fixture and must never be sent as a platform subject.
+export function gradePreview(actor, id, academic, info) {
+  const t = academic?.transcript;
+  if (
+    actor.role !== "director" ||
+    academic?.phase !== "closed" ||
+    !info.graduation ||
+    !t
+  )
+    return;
+  check(
+    Number.isSafeInteger(t.maximum) &&
+      t.maximum > 0 &&
+      Number.isSafeInteger(t.total) &&
+      t.total >= 0 &&
+      t.total <= t.maximum,
+  );
+  return {
+    mode: "synthetic-only",
+    mediaType: "application/vnd.ims.lis.v1.score+json",
+    score: {
+      userId:
+        "fixture-" +
+        fingerprint([actor.tenant, actor.org, id, t.reference]).slice(0, 16),
+      scoreGiven: t.total,
+      scoreMaximum: t.maximum,
+      timestamp: new Date(t.date).toISOString(),
+      activityProgress: "Completed",
+      gradingProgress: "FullyGraded",
+    },
+  };
 }

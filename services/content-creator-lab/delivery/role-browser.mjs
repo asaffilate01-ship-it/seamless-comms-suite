@@ -52,6 +52,17 @@ for (const engine of [firefox, webkit]) {
     await p.route("https://demo.invalid/", (r) =>
       r.fulfill({ contentType: "text/html", body: html }),
     );
+    await p.addInitScript(() => {
+      Object.defineProperty(globalThis, "LanguageModel", {
+        value: {
+          availability: async () => "available",
+          create: async () => ({
+            prompt: async () => globalThis.testAnswer,
+            destroy() {},
+          }),
+        },
+      });
+    });
     await p.goto("https://demo.invalid/");
     for (const width of [360, 768, 1440]) {
       await p.setViewportSize({ width, height: 900 });
@@ -74,6 +85,17 @@ for (const engine of [firefox, webkit]) {
             .locator("summary")
             .filter({ hasText: "Lesson help and revision" })
             .click();
+          await p.getByLabel("Ask about this lesson").fill("What is a debit?");
+          await p.evaluate(() => {
+            globalThis.testAnswer = "0";
+          });
+          await p.getByText("Choose a passage with on-device AI").click();
+          await p.getByText(/Suggested passage · Explanation/).waitFor();
+          await p.evaluate(() => {
+            globalThis.testAnswer = "Invented text";
+          });
+          await p.getByText("Choose a passage with on-device AI").click();
+          await p.getByText(/No supported suggestion/).waitFor();
           await p.getByText("Practise a decision").click();
           await p.getByText("Check the supporting evidence").click();
           await p.getByText("Evidence supports the conclusion").click();
