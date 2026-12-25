@@ -4247,6 +4247,76 @@ export type Database = {
           },
         ]
       }
+      fleetora_cutover_approvals: {
+        Row: {
+          consumed_at: string | null
+          created_at: string
+          evidence_snapshot: NonNullable<Json>
+          id: string
+          product_key: string
+          reason: string
+          requested_at: string
+          requested_by: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          target_mode: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          consumed_at?: string | null
+          created_at?: string
+          evidence_snapshot?: NonNullable<Json>
+          id?: string
+          product_key: string
+          reason: string
+          requested_at?: string
+          requested_by?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          target_mode: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          consumed_at?: string | null
+          created_at?: string
+          evidence_snapshot?: NonNullable<Json>
+          id?: string
+          product_key?: string
+          reason?: string
+          requested_at?: string
+          requested_by?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          target_mode?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fleetora_cutover_approvals_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "fleetora_cutover_approvals_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       form_definitions: {
         Row: {
           active_version: number
@@ -5205,6 +5275,127 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tenants"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      landlord_instance_tenants: {
+        Row: {
+          config: NonNullable<Json>
+          created_at: string
+          landlord_instance_id: string
+          migration_mode: string
+          status: string
+          tenant_id: string
+          updated_at: string
+          variant_product_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          config?: NonNullable<Json>
+          created_at?: string
+          landlord_instance_id: string
+          migration_mode?: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          variant_product_key: string
+        }
+        Update: {
+          config?: NonNullable<Json>
+          created_at?: string
+          landlord_instance_id?: string
+          migration_mode?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          variant_product_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "landlord_instance_tenants_landlord_instance_id_fkey"
+            columns: ["landlord_instance_id"]
+            isOneToOne: false
+            referencedRelation: "landlord_instances"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "landlord_instance_tenants_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "landlord_instance_tenants_variant_product_key_fkey"
+            columns: ["variant_product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+        ]
+      }
+      landlord_instances: {
+        Row: {
+          branding: NonNullable<Json>
+          created_at: string
+          id: string
+          instance_key: string
+          name: string
+          owner_organisation_id: string
+          policy: NonNullable<Json>
+          product_key: string
+          region_key: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          branding?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          instance_key: string
+          name: string
+          owner_organisation_id: string
+          policy?: NonNullable<Json>
+          product_key: string
+          region_key: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          branding?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          instance_key?: string
+          name?: string
+          owner_organisation_id?: string
+          policy?: NonNullable<Json>
+          product_key?: string
+          region_key?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "landlord_instances_owner_organisation_id_fkey"
+            columns: ["owner_organisation_id"]
+            isOneToOne: false
+            referencedRelation: "organisations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "landlord_instances_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "landlord_instances_region_key_fkey"
+            columns: ["region_key"]
+            isOneToOne: false
+            referencedRelation: "region_packs"
+            referencedColumns: ["region_key"]
           },
         ]
       }
@@ -9119,6 +9310,67 @@ export type Database = {
         }
         Relationships: []
       }
+      routing_shadow_evaluations: {
+        Row: {
+          candidate_distance_km: number | null
+          candidate_engine: string
+          evaluated_at: string
+          evidence: NonNullable<Json>
+          id: string
+          passed: boolean
+          product_key: string
+          sequence_match_ratio: number | null
+          source_distance_km: number | null
+          source_route_id: string
+          stop_count: number
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          candidate_distance_km?: number | null
+          candidate_engine?: string
+          evaluated_at?: string
+          evidence?: NonNullable<Json>
+          id?: string
+          passed: boolean
+          product_key: string
+          sequence_match_ratio?: number | null
+          source_distance_km?: number | null
+          source_route_id: string
+          stop_count: number
+          tenant_id: string
+        }
+        Update: {
+          candidate_distance_km?: number | null
+          candidate_engine?: string
+          evaluated_at?: string
+          evidence?: NonNullable<Json>
+          id?: string
+          passed?: boolean
+          product_key?: string
+          sequence_match_ratio?: number | null
+          source_distance_km?: number | null
+          source_route_id?: string
+          stop_count?: number
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "routing_shadow_evaluations_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "routing_shadow_evaluations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rrci_members: {
         Row: {
           role: string
@@ -12221,6 +12473,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      get_fleetora_migration_readiness: {
+        Args: { _product?: string; _tenant: string }
+        Returns: Json
+      }
+      get_fleetora_operator_state: {
+        Args: { _product?: string; _tenant: string }
+        Returns: Json
+      }
       get_product_location_links: { Args: { _tenant: string }; Returns: Json }
       get_rrci_access: { Args: { _workspace?: string }; Returns: Json }
       get_tenant_control_plane: { Args: { _tenant: string }; Returns: Json }
@@ -12596,9 +12856,34 @@ export type Database = {
         Args: { _blueprint: string; _tenant: string }
         Returns: undefined
       }
+      platform_bind_fleetora_tenant: {
+        Args: {
+          _base_url: string
+          _blueprint?: string
+          _brand_name: string
+          _brand_slug: string
+          _external_tenant_id: string
+          _landlord_instance: string
+          _tenant: string
+          _variant: string
+        }
+        Returns: Json
+      }
       platform_bootstrap_dishbee_pilot: {
         Args: Record<PropertyKey, never>
         Returns: Json
+      }
+      platform_create_landlord_instance: {
+        Args: {
+          _branding?: Json
+          _instance_key: string
+          _name: string
+          _organisation: string
+          _policy?: Json
+          _product: string
+          _region: string
+        }
+        Returns: string
       }
       platform_create_masked_voice_session: {
         Args: {
@@ -12630,6 +12915,14 @@ export type Database = {
         Args: { _tenant: string }
         Returns: Json
       }
+      platform_enable_haccora_dishbee_pilot: {
+        Args: { _enable_ai?: boolean }
+        Returns: Json
+      }
+      platform_enable_haccora_for_dishbee: {
+        Args: { _enable_ai?: boolean; _tenant: string }
+        Returns: Json
+      }
       platform_haccora_pilot_readiness: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -12654,6 +12947,23 @@ export type Database = {
         Args: { _domain: string; _tenant: string }
         Returns: string
       }
+      platform_request_fleetora_cutover: {
+        Args: {
+          _product: string
+          _reason: string
+          _target_mode: string
+          _tenant: string
+        }
+        Returns: string
+      }
+      platform_retry_haccora_provisioning: {
+        Args: { _tenant: string }
+        Returns: number
+      }
+      platform_review_fleetora_cutover: {
+        Args: { _approval: string; _decision: string; _note?: string }
+        Returns: undefined
+      }
       platform_revoke_masked_voice_session: {
         Args: { _session: string; _tenant: string }
         Returns: boolean
@@ -12676,6 +12986,19 @@ export type Database = {
           _tenant: string
         }
         Returns: undefined
+      }
+      platform_set_fleetora_feature_authority: {
+        Args: {
+          _authoritative: boolean
+          _entitlements: string[]
+          _product: string
+          _tenant: string
+        }
+        Returns: Json
+      }
+      platform_set_fleetora_migration_mode: {
+        Args: { _mode: string; _product: string; _tenant: string }
+        Returns: Json
       }
       platform_set_product_credential: {
         Args: {

@@ -148,6 +148,20 @@
       "when": 1798230224657,
       "tag": "0020_portfolio_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798230486694,
+      "tag": "0021_haccora_enablement",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798230515395,
+      "tag": "0022_fleetora_control",
+      "breakpoints": true
     }
   ]
 }

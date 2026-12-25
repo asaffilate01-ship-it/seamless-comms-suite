@@ -1,6 +1,6 @@
-# Hosted forward upgrade · 25 December 2026 · prepared, not applied
+# Hosted forward upgrade · 25 December 2026
 
-Source revision `43dc002` (PR #295). Nothing in this note was run against the hosted database.
+Source revision `43dc002` (PR #295). The first sections record the preparation, when nothing had been applied; the applied entries are listed at the end.
 
 ## Why it was not applied
 
@@ -53,3 +53,38 @@ The rebuilt path is close to, not identical with, the hosted catalogue: it holds
 * Ten control-plane functions stay absent: the three Haccora enable/retry functions, which activate or re-queue provisioning for a tenant, and seven Fleetora functions, which need `landlord_instances`, `landlord_instance_tenants`, `fleetora_cutover_approvals` and `get_fleetora_migration_readiness`.
 * Not restored from the Dishbee sources: offers and prices, provider registry rows and routes, the Buzz growth/pro/voice tiers, `haccora.compliance`, worker-only helper functions and the binding functions.
 * No platform administrator exists, so the administrator-only functions cannot be called by anyone until one is provisioned with a verified second factor.
+
+## Follow-up applied the same day: entries 0020–0022
+
+Entries 0015–0019 above were applied at 20:15 UTC after the owner confirmed the restorable backup of 25 December 2026 00:41:40 UTC. Three further entries followed at 20:23–20:28 UTC under the same authorisation. Each file was rehearsed first and applied byte for byte through the tracked runner; a scoped rollback was committed before each.
+
+| Entry | File | SHA-256 | Ledger time |
+|---|---|---|---|
+| 0020_portfolio_privileges | `docs/factory/portfolio-privileges-candidate.sql` | `9a7515b614f806855d14025c2aa9fb12a4bb5e9c31adf9bdffb709ee19eea346` | 1798230224657 |
+| 0021_haccora_enablement | `docs/factory/haccora-enablement-candidate.sql` | `6d3f546bc774103cd8aed5970b4e499a6e15a0d1f83da20fee04c3de77c21796` | 1798230486694 |
+| 0022_fleetora_control | `docs/factory/fleetora-control-candidate.sql` | `5e1e6e5fd4cf93a93a9f50bda5f1baded3b910df4a5c0da36125a80780afc157` | 1798230515395 |
+
+Rollbacks: `docs/factory/rollback/portfolio-privileges-0020.rollback.sql` and `docs/factory/rollback/hosted-forward-0021-0022.rollback.sql`. Rehearsal: `node verification/hosted-forward-fleetora-haccora-rehearsal.mjs`.
+
+* **0020** removes every visitor privilege on the two inventory tables and leaves signed-in users the grants the inventory file names. Policies and rows are untouched.
+* **0021** installs the three Haccora enable/retry definitions unchanged from the reviewed sources. Nothing was called.
+* **0022** installs four empty Fleetora tables, the readiness report and the seven control definitions. Nothing was called.
+
+Differences from the reviewed Fleetora sources, each narrower than the source:
+
+* The readiness report reads dispatch exceptions only when that table exists; while it is absent both cutovers are ineligible.
+* Cutover approvals hold plain account ids instead of references into the managed accounts table.
+* Signed-in users can only read the four tables; the source also let them insert and update cutover approvals directly.
+* The trigger that marked a landlord active when a tenant was bound, and its function, are not restored.
+* The catalogue and blueprint rows, the dispatch and operations functions and the replacement of `get_tenant_product_readiness` are not restored.
+
+## Blockers that remain after 0022
+
+* No platform administrator exists, so none of the administrator-only functions can be called.
+* Haccora enabling stops at "Unknown service": the Haccora service catalogue and its dependencies are not in the hosted database.
+* Fleetora landlord creation and tenant binding stop: `fleetora` is recorded as an internal product, not a landlord, `fleetpulse-uae` has no parent, and the FleetPulse blueprints are absent. Aligning those identities is an owner decision.
+* Fleetora cutover stays ineligible until the dispatch exception records exist.
+* The service role cannot read Fleetora readiness, because the existing tenant product readiness check was left as it is.
+* `dishbee-plus` keeps its present identity.
+* Five foreign keys on the new Fleetora tables have no covering index, and the four read policies call the account lookup per row. Both follow the reviewed source; the tables are empty.
+* WhatsApp privilege changes wait for the change that follows PR 298.
