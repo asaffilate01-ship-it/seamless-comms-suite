@@ -74,6 +74,46 @@ async function act(role, action, payload) {
 }
 try {
   await act("author", "draft");
+  {
+    const page = await browser.newPage({
+      viewport: { width: 360, height: 780 },
+    });
+    page.setDefaultTimeout(10000);
+    await page.route("**/*", (r) =>
+      r
+        .request()
+        .url()
+        .startsWith(root + "/")
+        ? r.continue()
+        : r.abort(),
+    );
+    await page.addInitScript(
+      (s) => localStorage.setItem("sb-test-auth-token", JSON.stringify(s)),
+      {
+        access_token: token("author").slice(7),
+        refresh_token: "fake",
+        expires_at: Date.now() / 1000 + 3600,
+        user: { id: staff.author },
+      },
+    );
+    await page.goto(root);
+    await page.getByText("Up to date").waitFor();
+    await page.getByText("Edit lesson and teaching materials").click();
+    await page
+      .getByLabel("Title", { exact: true })
+      .first()
+      .fill("Revised workshop");
+    await page.getByLabel("Revision note").fill("New tutor edition");
+    await page.getByText("Save lesson revision").click();
+    await page
+      .getByText("Revised workshop", { exact: true })
+      .filter({ visible: true })
+      .first()
+      .waitFor();
+    revision++;
+    await page.close();
+    console.log("Mobile author revision passed");
+  }
   await act("reviewer", "review", {
     rights: "R",
     accuracy: "A",
@@ -153,6 +193,10 @@ try {
       );
     }
     if (width === 1440) {
+      const download = page.waitForEvent("download");
+      await page.getByText("Download my xAPI activity").click();
+      assert.equal((await download).suggestedFilename(), "my-activity.json");
+      await page.getByText("Up to date").waitFor();
       page.on("dialog", (d) => d.accept());
       await page.getByText("Practice assessment", { exact: true }).click();
       await page.getByText("Begin timed practice").click();
@@ -204,6 +248,12 @@ try {
       (await page.locator("input[name=lesson]").count()) > 0,
       role === "tutor",
     );
+    if (role === "reviewer") {
+      const download = page.waitForEvent("download");
+      await page.getByText("SCORM 2004 · whole course").click();
+      assert.equal((await download).suggestedFilename(), "series.zip");
+      await page.getByText("Up to date").waitFor();
+    }
     if (role === "tutor") {
       page.on("dialog", (d) => d.accept());
       await page.getByText("Confirm attendance").first().click();

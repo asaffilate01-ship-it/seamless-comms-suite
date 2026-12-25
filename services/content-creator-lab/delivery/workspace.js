@@ -98,6 +98,75 @@ export async function workspace({
     if (info.admission === "offered")
       action(p, "decline", "Record declined offer", "evidence");
   }
+  if (info.tasks) {
+    const p = panel(
+      "Case file · " +
+        info.tasks.filter((x) => !x.closed).length +
+        " open tasks",
+    );
+    for (const x of info.caseHistory)
+      add(p, "p", x.action + " · " + x.evidence);
+    if (info.admission !== "new")
+      action(p, "task", "Schedule follow-up", "date evidence");
+    for (const x of info.tasks) {
+      add(
+        p,
+        "p",
+        (x.closed ? "Closed" : x.overdue ? "Overdue" : "Due") +
+          " · " +
+          x.date +
+          " · " +
+          x.reason,
+      );
+      if (!x.closed)
+        action(p, "completeTask", "Close task " + x.id, "evidence", {
+          task: x.id,
+        });
+    }
+    add(p, "h3", "Verified correspondence");
+    if (!info.correspondence.length)
+      add(p, "p", "No verified message references available.");
+    for (const x of info.correspondence)
+      add(
+        p,
+        "p",
+        x.date +
+          " · " +
+          x.direction +
+          " · Thread " +
+          x.thread +
+          " · Receipt " +
+          x.receipt,
+      );
+  }
+  if (["director", "finance"].includes(role)) {
+    const p = panel("Teaching pay review");
+    const { lines } = await request(base + "/payroll");
+    const totals = new Map();
+    for (const x of lines) {
+      const label = x.currency + " · Tutor " + x.tutor;
+      if (x.verified) totals.set(label, (totals.get(label) || 0) + x.minor);
+      add(
+        p,
+        "p",
+        label +
+          " · " +
+          x.run.slice(0, 8) +
+          " · Lesson " +
+          x.lesson +
+          " · " +
+          x.minutes +
+          " min · " +
+          (x.verified ? x.minor / 100 : "Recheck contract"),
+      );
+    }
+    for (const [key, total] of totals) add(p, "h3", key + " · " + total / 100);
+    add(
+      p,
+      "p",
+      "Approved hours across assigned programmes. Unverified terms are excluded. No payroll transfer.",
+    );
+  }
   if (info.fees) {
     const p = panel(
       role === "learner"
@@ -114,6 +183,33 @@ export async function workspace({
       "p",
       "Seven full days of grace apply to personal fees. A director must review restrictions. Existing lessons and support remain available.",
     );
+    if (["finance", "director"].includes(role) && view.budget != null) {
+      const billed = info.fees.reduce((n, f) => n + f.minor, 0);
+      const paid = info.fees.reduce((n, f) => n + f.paid, 0);
+      add(
+        p,
+        "p",
+        "Invoiced " +
+          money(billed) +
+          " · Verified allocations " +
+          money(paid) +
+          " · Outstanding " +
+          money(billed - paid),
+      );
+      if (view.budget !== billed)
+        add(
+          p,
+          "p",
+          "Budget awaiting allocation · " + money(view.budget - billed),
+        );
+      if (view.net !== paid)
+        add(
+          p,
+          "p",
+          "Check payment evidence against verified receipts. Difference · " +
+            money(view.net - paid),
+        );
+    }
     if (role === "finance" && view.budget != null) {
       add(
         p,
@@ -155,6 +251,8 @@ export async function workspace({
       const bind = (code, label, fields = "evidence") =>
         action(line, code, label, fields, { reference: f.reference });
       if (role === "finance") {
+        if (f.reminder)
+          bind("reminder", f.reminder + " · Record reminder evidence");
         bind("allocate", "Allocate verified receipt", "receipt minor");
         if (f.contact && !f.claim) bind("claim", "Record claim evidence");
         if (f.next === "Follow up with funder")
@@ -341,6 +439,27 @@ export async function workspace({
       if (s.result) {
         add(p, "h3", "Result · " + s.result.raw + " / " + s.result.max);
         for (const topic of s.result.revise) add(p, "p", "Revise · " + topic);
+        if (s.result.revise.length) {
+          const box = add(p, "section");
+          const drill = (payload) =>
+            perform(async () => {
+              const r = await send(payload);
+              box.replaceChildren();
+              if (r.feedback) add(box, "p", r.feedback);
+              if (!r.item) {
+                add(box, "h3", "Revision complete");
+                return;
+              }
+              add(box, "h3", r.remaining + " remaining · " + r.item.outcome);
+              add(box, "p", r.item.prompt);
+              r.item.options.forEach((option, choice) => {
+                add(box, "button", option).onclick = () =>
+                  drill({ action: "respond", choice, revision: r.revision });
+              });
+            });
+          add(box, "button", "Practise missed topics").onclick = () =>
+            drill({ action: "drill" });
+        }
         return;
       }
       add(

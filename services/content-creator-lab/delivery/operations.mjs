@@ -28,6 +28,7 @@ export function operations(db, staff, now = () => Date.now()) {
       new Set(roles.map((r) => staff[r])).size === roles.length,
   );
   db.exec(`create table if not exists edu_run(org text,tenant text,run text,revision integer,state text,primary key(org,tenant,run));
+ create table if not exists edu_editions(org text, tenant text, run text,revision integer, body text,primary key(org,tenant,run,revision));
  create table if not exists edu_decision(org text,tenant text,run text,request text,revision integer,fingerprint text,actor text,action text,reason text,at text,primary key(org,tenant,run,request),unique(org,tenant,run,revision));
  create table if not exists edu_session(org text,tenant text,run text,lesson integer,teacher text,room text,start integer,finish integer,mode text,primary key(org,tenant,run,lesson));`);
   function auth(actor, key) {
@@ -98,6 +99,16 @@ export function operations(db, staff, now = () => Date.now()) {
       s.phase === "closed"
     )
       result.transcript = s.transcript;
+    if (["author", "reviewer"].includes(role))
+      result.editions = [
+        0,
+        ...db
+          .prepare(
+            "select revision from edu_editions where org=? and tenant=? and run=? order by revision",
+          )
+          .all(...ids)
+          .map((x) => x.revision),
+      ];
     return result;
   }
   function apply(actor, key, request, rev, action, p = {}) {
@@ -143,6 +154,39 @@ export function operations(db, staff, now = () => Date.now()) {
             objectives: ids.map((n) => course.outcomes[n]),
           })),
         };
+      } else if (action === "editLesson" || action === "restoreEdition") {
+        gate("author", "draft");
+        const base = validate(p.base, true);
+        check(
+          base.school === schools[org] &&
+            base.code === org + "-01" &&
+            base.classes.length === s.lessons,
+        );
+        const previous = edition(actor, key, base);
+        check(hash(previous) === s.edition);
+        const next =
+          action === "restoreEdition"
+            ? edition(actor, key, base, p.source)
+            : previous;
+        if (action === "editLesson") {
+          check(
+            Number.isInteger(p.index) && p.index >= 0 && p.index < s.lessons,
+          );
+          next.classes[p.index] = { ids: p.ids, content: p.content };
+        }
+        next.version = base.version + "-r" + (s.revision + 1);
+        const clean = validate(next, true);
+        s.version = clean.version;
+        s.edition = hash(clean);
+        s.mapping = clean.classes.map(({ ids, content }) => ({
+          lesson: content.title,
+          objectives: ids.map((i) => clean.outcomes[i]),
+        }));
+        db.prepare("insert into edu_editions values(?,?,?,?,?)").run(
+          ...ids,
+          s.revision + 1,
+          JSON.stringify(clean),
+        );
       } else if (action === "review") {
         gate("reviewer", "draft");
         check(
@@ -210,24 +254,38 @@ export function operations(db, staff, now = () => Date.now()) {
             Number.isSafeInteger(p.start) &&
             p.start > 0,
         );
-        const end = p.start + s.minutes * 60000;
+        const dates = p.dates ?? [p.start];
         check(
-          Number.isSafeInteger(end) &&
-            !db
-              .prepare(
-                "select 1 from edu_session where org=? and tenant=? and (teacher=? or room=?) and start<? and finish>?",
-              )
-              .get(org, tenant, actor.id, p.room, end, p.start),
+          Array.isArray(dates) &&
+            dates[0] === p.start &&
+            dates.length &&
+            p.lesson + dates.length - 1 <= s.lessons,
         );
-        db.prepare("insert into edu_session values(?,?,?,?,?,?,?,?,?)").run(
-          ...ids,
-          p.lesson,
-          actor.id,
-          p.room,
-          p.start,
-          end,
-          p.mode,
-        );
+        for (const [i, start] of dates.entries()) {
+          check(
+            Number.isSafeInteger(start) &&
+              start > 0 &&
+              (!i || start > dates[i - 1]),
+          );
+          const end = start + s.minutes * 60000;
+          check(
+            Number.isSafeInteger(end) &&
+              !db
+                .prepare(
+                  "select 1 from edu_session where org=? and tenant=? and (teacher=? or room=?) and start<? and finish>?",
+                )
+                .get(org, tenant, actor.id, p.room, end, start),
+          );
+          db.prepare("insert into edu_session values(?,?,?,?,?,?,?,?,?)").run(
+            ...ids,
+            p.lesson + i,
+            actor.id,
+            p.room,
+            start,
+            end,
+            p.mode,
+          );
+        }
         s.phase = "studying";
         s.mode = p.mode;
       } else if (action === "attend") {
@@ -324,7 +382,25 @@ export function operations(db, staff, now = () => Date.now()) {
       throw e;
     }
   }
-  return { apply, view };
+  function edition(actor, key, base, revision) {
+    const ids = auth(actor, key);
+    if (revision === 0) return validate(base, true);
+    const row =
+      revision === undefined
+        ? db
+            .prepare(
+              "select body from edu_editions where org=? and tenant=? and run=? order by revision desc limit 1",
+            )
+            .get(...ids)
+        : db
+            .prepare(
+              "select body from edu_editions where org=? and tenant=? and run=? and revision=?",
+            )
+            .get(...ids, revision);
+    check(row || revision === undefined);
+    return row ? JSON.parse(row.body) : validate(base, true);
+  }
+  return { apply, view, edition };
 }
 export const rehearsalStaff = Object.fromEntries(
   roles.map((r) => [r, "synthetic-" + r]),

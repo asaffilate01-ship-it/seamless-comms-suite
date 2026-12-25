@@ -51,7 +51,9 @@ export function exchange(db, config, assigned, now = Date.now) {
         "closed",
       ].includes(r.op.view(actor, id)?.phase),
     );
-    const course = learner(r.course),
+    const course = learner(
+        r.op.edition ? r.op.edition(actor, id, r.course) : r.course,
+      ),
       media = c.media || [];
     check(media.length <= 100);
     const assets = media.map(({ module, url, digest, caption, rights }) => {

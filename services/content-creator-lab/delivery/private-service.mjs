@@ -1,3 +1,4 @@
+import { sequencePackage, packCourse } from "../portability/pack.mjs";
 import { exchange } from "../education/exchange.mjs";
 import { lifecycle } from "./lifecycle.mjs";
 import { exams } from "./intelligence.mjs";
@@ -171,9 +172,58 @@ export function delivery(config, send = fetch) {
         run = assigned.get(id);
       if (root !== "runs" || !run || !mine([id, run]))
         return reply(403, { error: "Access denied" });
-      const { op, course, registration, market } = run,
+      const { op, registration, market } = run,
+        course = op.edition(actor, id, run.course),
         route = parts.join("/");
       const view = op.view(actor, id);
+      if (
+        method === "GET" &&
+        ["scorm2004", "scorm12", "series"].includes(route)
+      ) {
+        check(
+          ["author", "reviewer", "director"].includes(actor.role) &&
+            view &&
+            !["draft", "unstarted"].includes(view.phase),
+        );
+        const bytes =
+          route === "series"
+            ? await sequencePackage(course)
+            : await packCourse(course, route);
+        return new Response(bytes, {
+          headers: {
+            "Content-Type": "application/zip",
+            "Content-Disposition": 'attachment; filename="' + route + '.zip"',
+            "Cache-Control": "no-store",
+          },
+        });
+      }
+      if (route === "payroll" && method === "GET") {
+        check(["director", "finance"].includes(actor.role));
+        const lines = [];
+        for (const [key, r] of [...assigned].filter(mine)) {
+          const info = accounts.view(key, actor);
+          for (const line of info.timesheets.filter((x) => x.approved)) {
+            const terms = config.staffTerms?.[r.staff.tutor];
+            const valid =
+              terms?.verified === true &&
+              terms.contract === line.contract &&
+              terms.currency === info.currency &&
+              line.minor ===
+                Math.round((terms.hourlyMinor * line.minutes) / 60);
+            lines.push({
+              run: key,
+              tutor: r.staff.tutor,
+              lesson: line.lesson,
+              currency: info.currency,
+              minutes: line.minutes,
+              minor: line.minor,
+              verified: valid,
+              approval: line.approved,
+            });
+          }
+        }
+        return reply(200, { lines });
+      }
       if (route === "office") {
         if (method === "GET") return reply(200, accounts.view(id, actor));
         if (method === "POST")
@@ -205,7 +255,11 @@ export function delivery(config, send = fetch) {
             !Array.isArray(payload) &&
             !Object.hasOwn(payload, "course"),
         );
-        if (action === "draft") payload.course = course;
+        if (action === "draft") payload.course = run.course;
+        if (["editLesson", "restoreEdition"].includes(action)) {
+          check(!Object.hasOwn(payload, "base"));
+          payload.base = run.course;
+        }
         if (action === "enrol" && config.runs[id].requireAdmission === true)
           check(accounts.view(id, actor).admission === "accepted");
 
@@ -314,6 +368,7 @@ export function httpService(service) {
   const files = new Map([
     ["/", ["desk.html", "text/html"]],
     ["/desk.js", ["desk.js", "text/javascript"]],
+    ["/editor.js", ["editor.js", "text/javascript"]],
     ["/workspace.js", ["workspace.js", "text/javascript"]],
     ["/desk.css", ["desk.css", "text/css"]],
     [
@@ -388,9 +443,14 @@ if (
     tenant: e.EDU_TENANT,
     runs: JSON.parse(e.EDU_RUNS),
     ...Object.fromEntries(
-      ["contracts", "receipts", "staffTerms", "assets", "connection"].map(
-        (k) => [k, JSON.parse(e["EDU_" + k.toUpperCase()] || "null")],
-      ),
+      [
+        "contracts",
+        "receipts",
+        "staffTerms",
+        "assets",
+        "connection",
+        "mailIndex",
+      ].map((k) => [k, JSON.parse(e["EDU_" + k.toUpperCase()] || "null")]),
     ),
     auth: e.SUPABASE_URL,
     publicKey: e.SUPABASE_ANON_KEY,

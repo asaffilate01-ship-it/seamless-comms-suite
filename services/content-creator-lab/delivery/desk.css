@@ -169,3 +169,30 @@ summary {
     padding: 0.6rem;
   }
 }
+fieldset {
+  min-inline-size: 0;
+  border: 1px solid #c7cbe1;
+  border-radius: 0.75rem;
+  padding: 0.85rem;
+}
+fieldset label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+}
+fieldset input[type="checkbox"] {
+  width: 1.3rem;
+  height: 1.3rem;
+  flex: none;
+}
+details form textarea {
+  min-height: 7rem;
+  resize: vertical;
+}
+section button {
+  margin-block: 0.25rem;
+  margin-inline-end: 0.4rem;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
