@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teaching setup · Omniqora</title><link rel="stylesheet" href="/staff.css"></head><body>
+<header><b>Omniqora <span>/ Academic services</span></b><strong id="mode">Connecting</strong></header>
+<main><h1>Teaching setup</h1><p>Check the team and course before teaching begins. This desk cannot grant access or release lessons.</p>
+<section class="bar"><label>Institution<select id="org"></select></label><label id="persona" hidden>Test account<select id="role"></select></label><button id="reload">Refresh</button><button id="logout" hidden>Sign out</button></section>
+<output id="status" aria-live="polite"></output>
+<section id="login" hidden><h2>Verify your account</h2>
+<form id="credentials"><label>Work email<input name="email" type="email" required autocomplete="username"></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button>Continue</button></form>
+<div id="challenge" hidden><p>Use the authenticator linked to your work account.</p>
+<button id="enrol" hidden>Set up authenticator</button><img id="qr" alt="Scan privately using your authenticator app" width="200" hidden>
+<form id="factor"><label>Authenticator code<input name="otp" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label><button>Verify code</button></form></div></section>
+<div id="desk"></div>
+</main><script src="/auth.js"></script><script type="module" src="/staff.js"></script></body></html>
