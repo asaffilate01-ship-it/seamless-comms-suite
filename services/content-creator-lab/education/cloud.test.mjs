@@ -117,6 +117,18 @@ for(const institution of institutions){
  const [a,b]=queries({org:institution,tenant,studioTenant:tenant,runs:{[run]:{staff,registration,exchange:{course:id,revision:1}}}},run);
  const get=async sql=>Object.values((await db.query(sql)).rows[0])[0];
  const source=await get(a),dest=await get(b);
+ const args={org:institution,tenant,studioTenant:tenant,runs:{[run]:{staff,registration,exchange:{course:id,revision:1}}}};
+ if(mapped)assert.throws(()=>queries(args,run,true));
+ else {
+  const [,legacy]=queries(args,run,true);
+  assert.equal((await get(legacy)).inbox,null);
+  await db.exec(`drop table ${schema}.identity_review`);
+  assert.deepEqual((await get(legacy)).inbox,dest.inbox);
+  await db.exec(`alter table ${schema}.drafts disable trigger protect_course_identity`);
+  assert.equal((await get(legacy)).inbox,null);
+  await db.exec(`alter table ${schema}.drafts enable trigger protect_course_identity`);
+  await db.exec(mappingSQL);
+ }
  assert.equal(source.central[0].event_id,dest.inbox[0].event_id);
  assert.equal(source.central[0].fingerprint,dest.inbox[0].fingerprint);
  assert.equal(dest.grants[0].active,true);

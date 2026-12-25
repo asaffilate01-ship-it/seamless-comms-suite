@@ -5,11 +5,14 @@ import {institutions} from "../education/connector.mjs";
 const exec=promisify(execFile);
 const uuid=x=>typeof x==="string"&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(x);
 const assert=x=>{if(!x)throw Error("Approval source unavailable")};
-export function queries(c,id){
+const hasLegacyMapping=org=>["skillfinch","unipathway","traindirekt"].includes(org);
+const inboxSchema=org=>org==="aviation"?"oq_aviation_inbox":"oq_inbox";
+export function queries(c,id,noQueue=false){
  const {org,tenant,studioTenant}=c, r=c.runs[id], x=r.exchange;
  assert(institutions.includes(org)&&[tenant,studioTenant,id,x?.course,r.registration,...Object.values(r.staff)].every(uuid));
  assert(Number.isSafeInteger(x.revision)&&x.revision>0);
- const schema=org==="aviation"?"oq_aviation_inbox":"oq_inbox";
+ const schema=inboxSchema(org);
+ assert(!noQueue||!hasLegacyMapping(org));
  const match="course='"+x.course+"' and revision="+x.revision;
  const enabled="u.deleted_at is null and (u.banned_until is null or u.banned_until<=now()) and exists(select 1 from auth.mfa_factors f where f.user_id=u.id and f.status='verified')";
  return [
@@ -32,10 +35,14 @@ export function queries(c,id){
  select institution,course,revision,event_id,state,payload::text as "payloadText",
  encode(sha256(convert_to(payload::text,'UTF8')),'hex') fingerprint
  from ${schema}.drafts i where institution='${org}' and ${match}
- and not exists(select 1 from ${schema}.identity_review m
+ ${noQueue?`and to_regclass('${schema}.identity_review') is null
+ and exists(select 1 from pg_catalog.pg_trigger where tgrelid='${schema}.drafts'::regclass
+    and tgname='protect_course_identity' and tgenabled in ('O','A'))
+ and not exists(select 1 from ${schema}.drafts other where other.course<>i.course and other.payload=i.payload)`:` and not exists(select 1 from ${schema}.identity_review m
    where m.old_event=i.event_id or (m.source_course=i.course and m.source_revision=i.revision
     and (m.tenant is distinct from '${tenant}'::uuid or m.decision is null or m.withdrawn_at is not null or m.approved_at>now()
     or m.fingerprint<>encode(sha256(convert_to(i.payload::text,'UTF8')),'hex'))))
+`}
  and exists(select 1 from ${schema}.binding where institution='${org}' and enabled)) q),
  'grants',(select json_agg(json_build_object('user_id',u.id,'role',g.item->>'role','org','${org}',
  'tenant',g.item->>'tenant','active',g.item->'active','mfa',true))
@@ -52,7 +59,15 @@ async function read(name,sql){
 // Refresh on demand. No stale file fallback, no browser-supplied approvals.
 export async function refresh(c,id,db,readSource=read){
  const start=Date.now(),r=c.runs[id],{org,tenant,studioTenant,origin,service,sync}=c;
- const [a,b]=queries(c,id);
+ // The seven original receivers without a conflicting draft do not need a
+ // schema change. Never infer absence from a failed query or missing privileges.
+ let noQueue=false;
+ if(!hasLegacyMapping(org)){
+   const meta=await readSource(sync.receiver,`select json_build_object('absent',to_regclass('${inboxSchema(org)}.identity_review') is null)`);
+   assert(typeof meta.absent==="boolean");
+   noQueue=meta.absent;
+ }
+ const [a,b]=queries(c,id,noQueue);
  const [{central},{inbox,grants}]=await Promise.all([readSource(sync.studio,a),readSource(sync.receiver,b)]);
  assert(central?.length===1&&inbox?.length===1&&Array.isArray(grants));
  const {payloadText,...draft}=inbox[0];

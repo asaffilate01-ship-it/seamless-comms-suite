@@ -659,8 +659,9 @@ for(const org of institutions)test(org+" synchronises approval, outage, replay a
   config.connection={enabled:true,expires:e.expires,key:randomUUID().replaceAll("-","").repeat(2)};
   save(e); // Even a complete manual file must not override failed synchronisation.
   let offline=false;
-  const read=async name=>{
+  const read=async (name,sql)=>{
     if(offline)throw Error("Disconnected");
+    if(sql.includes("json_build_object('absent'"))return {absent:true};
     return structuredClone(name==="studio"?{central:e.central}:
       {inbox:[{...e.inbox[0],payloadText:e.payloadText}],grants:e.grants});
   };
