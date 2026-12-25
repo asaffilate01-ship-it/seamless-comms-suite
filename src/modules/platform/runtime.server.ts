@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- Supabase generated types lag the platform kernel migrations. */
 import { matchesReceipt } from "./receipt";
+import { PROPERTY_REVIEW_EVENT, isPropertyReviewEvent } from "../../../adapters/omniqora-platform-sdk/property-review.mjs";
 import { z } from "zod";
 import { createHash } from "node:crypto";
 import {
@@ -616,6 +617,12 @@ export async function servePlatformRuntime(request: Request) {
         capability: "events.write",
       });
       await assertActiveProduct(db, event.tenantId, event.productKey);
+      const propertyReview = event.eventType === PROPERTY_REVIEW_EVENT;
+      if (propertyReview) {
+        if (!isPropertyReviewEvent(event)) return reply({ error: "Invalid property review reference" }, 422);
+        if (process.env.OMNIQORA_PROPERTY_REVIEW_ENABLED !== "true") return reply({ error: "Property review intake disabled" }, 503);
+        authoriseServiceScope(credential, { tenantId: event.tenantId, productKey: event.productKey, capability: "property.review.write" });
+      }
       const receipt = {
         tenant_id: event.tenantId,
         product_key: event.productKey,
@@ -647,6 +654,7 @@ export async function servePlatformRuntime(request: Request) {
         return reply({ error: "Idempotency key already used with different input" }, 409);
       }
       if (existing.data) {
+        if (propertyReview) return reply({ id: existing.data.id, idempotent: true, reviewStatus: "received_not_processed" });
         await projectFleetoraEvent(db, event);
         return reply({ id: existing.data.id, idempotent: true });
       }
@@ -655,6 +663,9 @@ export async function servePlatformRuntime(request: Request) {
       if (inserted.error || !inserted.data)
         throw new Error(inserted.error?.message ?? "Event could not be recorded");
 
+      // Property review intake is deliberately receipt-only; never fan out to
+      // potentially outbound automation subscribers or mark the task completed.
+      if (propertyReview) return reply({ id: inserted.data.id, reviewStatus: "received_not_processed" }, 201);
       await projectFleetoraEvent(db, event);
 
       const subscriptions = await db
