@@ -1,3 +1,5 @@
+import { productPermission } from "./channel-policy";
+import { connectManifest } from "./product-manifests";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 type Send = {
@@ -18,6 +20,15 @@ export async function dispatchWhatsApp(input: Send) {
   const { channel, tenant, to, template } = input;
   if (!/^\d{3,30}$/.test(channel.phone_number_id) || !/^\d{7,20}$/.test(to)) {
     throw new Error("Invalid WhatsApp address");
+  }
+  const {data:sender,error:lookup}=await db.from("whatsapp_channels")
+    .select("product_key,external_tenant_id,scope_kind,scope_id")
+    .eq("tenant_id",tenant).eq("id",channel.id).eq("phone_number_id",channel.phone_number_id)
+    .eq("status","configured").eq("outbound_enabled",true).maybeSingle();
+  if (lookup || !sender || !(await productPermission(tenant,{
+    product:sender.product_key,external:sender.external_tenant_id,kind:sender.scope_kind,scope:sender.scope_id
+  },connectManifest(sender.product_key),params=>db.rpc("connect_authorised",params)))) {
+    return {status:"blocked" as const,waMessageId:null};
   }
   const { data: id, error } = await db.rpc("connect_reserve", {
     p_tenant: tenant, p_channel: channel.id, p_thread: input.thread, p_to: to,
