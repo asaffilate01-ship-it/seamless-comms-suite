@@ -1,0 +1,6 @@
+export type PropertyReviewProduct = "gabley" | "immoviq" | "hmo-flow" | "craftvaro" | "premisora";
+export type PropertyReviewClaim = Readonly<{productKey:PropertyReviewProduct;sourceOrgId:string;mappingId:string;tenantId:string;leaseToken:string;reviewId:string;reviewKind:"repair"|"compliance"|"communication";revision:number;occurredAt:string}>;
+export type PropertyReviewBinding = Readonly<{active:boolean;authorised:boolean;productKey:PropertyReviewProduct;sourceOrgId:string;mappingId:string;tenantId:string;origin:string;token:string}>;
+export type PropertyReviewAck = Readonly<{reviewId:string;sourceOrgId:string;mappingId:string;tenantId:string;productKey:PropertyReviewProduct;leaseToken:string;revision:number;receiptId:string}>;
+export type PropertyReviewSendResult = {status:"disabled"|"invalid_claim"|"mapping_unavailable"|"stale_claim"|"unconfirmed"} | {status:"received";receiptId:string};
+export function submitPropertyReviewClaim(options:{enabled:boolean;expectedProduct:PropertyReviewProduct;claim:unknown;resolveBinding:(claim:PropertyReviewClaim)=>Promise<PropertyReviewBinding|null>;verifyLease:(claim:PropertyReviewClaim)=>Promise<boolean>;acknowledge:(ack:PropertyReviewAck)=>Promise<boolean>;fetchImpl?:typeof fetch}):Promise<PropertyReviewSendResult>;
