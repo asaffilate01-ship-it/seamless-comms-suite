@@ -165,3 +165,26 @@ Skipped, with reasons: `geo_zones`, `dispatch_job_stops`, `dispatch_agent_positi
 * Fleetora identity (`fleetora` landlord role, `fleetpulse-uae` parent) and blueprint activation, not changed.
 * Shadow routing evidence (10 passes) and cutover approvals must exist per tenant before any cutover is eligible.
 * Exception review and SLA evaluation routines are not installed, so exceptions can only be written by the service role.
+
+## Fifth follow-up the same day: entry 0032 (Fleetora hierarchy)
+
+Applied under the owner's approval of the Fleetora hierarchy and the 00:41:40 UTC restore point, after
+the live ledger and the repository journal matched at 32 entries (0000–0031) with nothing pending.
+
+- Source: `docs/factory/fleetora-hierarchy-candidate.sql`, SHA256 `536cb0776828c48b9f0f6921c80b3cc49b4b6472e7765c68123d4772daff96c2`,
+  recorded unchanged as `drizzle/migrations/0032_fleetora_hierarchy.sql` (ledger time 1798233988252).
+- Scoped rollback, committed first (`172fd67`): `docs/factory/rollback/hosted-forward-0032.rollback.sql`,
+  SHA256 `152bab5369b423ea1a4e011f331554104db43d8f2a3e20b440cc0db0881881df`. It restores the three fields only and
+  refuses once the hierarchy is in use or is not in the applied state.
+- Rehearsal: `verification/hosted-forward-0032-rehearsal.mjs` (throwaway database, synthetic tenants only).
+- Change: `fleetora` role product → landlord; `fleetpulse-uae` role product → experience and parent none → `fleetora`,
+  as in `20261004100000_fleetora_saas_factory_activation.sql`. Unlike that source, both stay `internal` and every other
+  field (name, description, category, deployment mode, implementation status, metadata, timestamps) is kept.
+- References checked before applying: 0 tenant products, connections, provider bindings, location links, data routes,
+  domains, brands, landlord instances, landlord tenants, cutover approvals and provisioning jobs for either key;
+  16 optional default-off service links; 3 blueprint product rows; 3 draft blueprints.
+- Production after applying: ledger 33; 195 tables (0 without row security), 326 policies, 226 functions, triggers
+  unchanged; policy, privilege and function fingerprints identical; every other product row (FleetSora included),
+  every service, link, blueprint and blueprint product identical; all row counts unchanged (education 10/18/8/0/10).
+- Still required before Fleetora can be used: a platform administrator, activating the three draft blueprints, and
+  per tenant 10 passing shadow-routing checks plus an approved cutover request.
