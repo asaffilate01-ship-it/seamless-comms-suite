@@ -9,7 +9,7 @@ import {useState} from 'react';
 import {AppShell} from '@/components/app/shell';
 import {useTenant} from '@/hooks/useTenant';
 import catalogue from '@/modules/ecosystem/catalogue.json';
-import {getBridgeStatus,checkConnectionReadiness} from '@/modules/ecosystem/ecosystem.functions';
+import {inspectWorkspaceLaunch,getBridgeStatus,checkConnectionReadiness} from '@/modules/ecosystem/ecosystem.functions';
 import {Input} from '@/components/ui/input';
 import {Button} from '@/components/ui/button';
 
@@ -150,6 +150,7 @@ function Integrations(){
  const clearFilters=()=>{setSearch('');setSourceStatus('all');};
  return <AppShell title="Product connections" subtitle="Manage source-specific access, configuration and readiness across your SaaS portfolio.">
   {canInspect && <PortfolioMessaging showLab={/^https:\/\/[a-z0-9.-]+$/i.test(labUrl)} />}
+  {tenantId && canInspect && <LaunchCheck key={"launch-"+tenantId} tenantId={tenantId}/>}
   {tenantId && canInspect && <WorkspaceSetup key={tenantId} tenantId={tenantId}/>}
   {canInspect && <EducationStatus />}
   {canInspect && <ApiDirectory key={tenantId}/>}
@@ -216,4 +217,35 @@ function Integrations(){
    {!products.length&&<div className="rounded-xl border bg-card p-6 text-center"><p className="font-medium">No matching deployment records.</p><p className="mt-1 text-sm text-muted-foreground">Try another product or status.</p><Button variant="outline" className="mt-3" onClick={clearFilters}>Reset search</Button></div>}
   </section>
  </AppShell>;
+}
+
+function LaunchCheck({tenantId}:{tenantId:string}){
+  const inspect=useServerFn(inspectWorkspaceLaunch);
+  const check=useMutation({mutationFn:()=>inspect({data:{tenantId}}),retry:false});
+  const result=check.isSuccess ? check.data : undefined;
+  const labels=['Connected products with a verification date','Provider bindings','Configured WhatsApp numbers','Services with billing references','Payment requests marked paid','Recorded usage events'];
+  return <section aria-labelledby="launch-check" className="mb-5 rounded-xl border bg-card p-4 sm:p-6">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h2 id="launch-check" className="text-lg font-semibold">Workspace launch checks</h2>
+      <Button type="button" disabled={check.isPending} onClick={()=>check.mutate()}>{check.isPending?'Checking…':'Check this workspace'}</Button>
+    </div>
+    <p className="my-2 text-sm text-muted-foreground">Read existing records without contacting providers, sending messages or taking payments.</p>
+    <div role="status">
+      {check.isError && <p>Check unavailable. Confirm your workspace access and try again.</p>}
+      {result && <>
+        <p className="text-sm">Checked {new Date(result.checkedAt).toLocaleString()} · {result.mfa?'Two-step verification confirmed for this session':<a href="/app/settings" className="underline">Verify your authenticator</a>}</p>
+        <dl className="my-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {labels.map((label,i)=><div key={label} className="rounded-lg border bg-background p-3">
+            <dt className="text-sm">{label}</dt>
+            <dd className="mt-1 text-lg font-semibold">{result.counts[i]??'Unavailable'}</dd>
+          </div>)}
+        </dl>
+        <p className="text-sm">Counts include historical records. Confirm current product access, message delivery and payment settlement separately.</p>
+      </>}
+    </div>
+    <nav aria-label="Launch setup" className="mt-3 flex flex-wrap gap-x-5 text-sm underline">
+      <a className="py-3" href="/app/tenant-factory">Manage product assignments</a>
+      <a className="py-3" href="/app/whatsapp">Verify WhatsApp numbers</a>
+    </nav>
+  </section>;
 }

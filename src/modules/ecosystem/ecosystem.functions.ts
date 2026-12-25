@@ -54,3 +54,28 @@ export const getConnectUsage = createServerFn({method:'POST'})
       state:z.string().nullable(),units:z.coerce.number().int().nonnegative(),oldest:z.string()
     })).parse(rows);
   });
+
+export const inspectWorkspaceLaunch = createServerFn({method:'POST'})
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({tenantId:z.string().uuid()}).strict())
+  .handler(async ({context,data})=>{
+    const db=context.supabase;
+    const requireManager=async()=>{
+      const {data:member,error}=await db.from("tenant_members").select("role")
+        .eq("tenant_id",data.tenantId).eq("user_id",context.userId).maybeSingle();
+      if(error || !member || !["owner","admin"].includes(member.role)) throw new Error("Workspace administrator required");
+    };
+    await requireManager();
+    const options={head:true,count:"exact" as const};
+    const results=await Promise.all([
+      db.from("product_connections").select("id",options).eq("tenant_id",data.tenantId).eq("status","connected").not("last_verified_at","is",null),
+      db.from("provider_bindings").select("id",options).eq("tenant_id",data.tenantId),
+      (db as any).from("whatsapp_channels").select("id",options).eq("tenant_id",data.tenantId).eq("status","configured"),
+      db.from("tenant_services").select("billing_reference",options).eq("tenant_id",data.tenantId).not("billing_reference","is",null).neq("billing_reference",""),
+      db.from("order_payment_requests").select("paid_at",options).eq("tenant_id",data.tenantId).not("paid_at","is",null),
+      db.from("usage_events").select("id",options).eq("tenant_id",data.tenantId),
+    ]);
+    await requireManager();
+    const counts=results.map(({error,count}):number|null=>error || !Number.isSafeInteger(count) || count<0 ? null : count);
+    return {counts,mfa:context.claims.aal==="aal2",checkedAt:new Date().toISOString()};
+  });
