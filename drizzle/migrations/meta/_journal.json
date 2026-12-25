@@ -141,6 +141,13 @@
       "when": 1798229840918,
       "tag": "0019_location_readiness",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798230224657,
+      "tag": "0020_portfolio_privileges",
+      "breakpoints": true
     }
   ]
 }
