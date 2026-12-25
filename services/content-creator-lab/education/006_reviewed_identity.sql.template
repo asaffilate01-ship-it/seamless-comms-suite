@@ -1,0 +1,61 @@
+-- Apply after 005. No browser, service key or connector may create a mapping.
+begin;
+set local lock_timeout='3s';
+create table if not exists oq_inbox.identity_review (
+ old_event uuid primary key references oq_inbox.drafts(event_id),
+ old_course uuid not null, old_revision integer not null check(old_revision>0),
+ source_course uuid not null unique check(source_course<>old_course),
+ source_revision integer not null check(source_revision>0),
+ fingerprint text not null check(fingerprint ~ '^[a-f0-9]{64}$'),
+ tenant uuid, decision uuid unique, reviewer uuid, approved_at timestamptz, withdrawn_at timestamptz,
+ check(num_nonnulls(tenant,decision,reviewer,approved_at) in (0,4))
+);
+alter table oq_inbox.identity_review enable row level security;
+revoke all on oq_inbox.identity_review from public,anon,authenticated,service_role;
+
+-- Private operator records a documented decision. No public RPC.
+create or replace function oq_inbox.record_mapping(
+ prior_event uuid, source_id uuid, source_version integer, digest text,
+ campus uuid, reviewer_id uuid, decision_id uuid
+) returns void language plpgsql set search_path='' as $$
+begin
+ perform pg_catalog.pg_advisory_xact_lock(7218901,pg_catalog.hashtext('SCHOOL'));
+ if not exists(select 1 from auth.users u join auth.mfa_factors f on f.user_id=u.id
+    where u.id=reviewer_id and u.deleted_at is null and (u.banned_until is null or u.banned_until<=now())
+    and f.status='verified' and (u.raw_app_meta_data->'academic_delivery'->'SCHOOL') @>
+        jsonb_build_object('active',true,'role','reviewer','tenant',campus))
+ then raise exception 'Verified destination reviewer required'; end if;
+ update oq_inbox.identity_review m set decision=decision_id,reviewer=reviewer_id,tenant=campus,approved_at=now()
+ where old_event=prior_event and source_course=source_id and source_revision=source_version
+ and fingerprint=digest and withdrawn_at is null and decision is null
+ and exists(select 1 from oq_inbox.drafts d where d.event_id=m.old_event and d.course=m.old_course
+    and d.revision=m.old_revision and d.institution='SCHOOL' and d.state='pending_local_review'
+    and encode(sha256(convert_to(d.payload::text,'UTF8')),'hex')=digest);
+ if not found then raise exception 'Missing, changed or already decided'; end if;
+end $$;
+revoke all on function oq_inbox.record_mapping(uuid,uuid,integer,text,uuid,uuid,uuid) from public,anon,authenticated,service_role;
+
+create or replace function oq_inbox.prevent_duplicate_identity() returns trigger
+language plpgsql set search_path='' as $$
+declare prior oq_inbox.drafts%rowtype;
+begin
+ if new.institution is distinct from 'SCHOOL' then raise exception 'Unexpected institution'; end if;
+ perform pg_catalog.pg_advisory_xact_lock(7218901,pg_catalog.hashtext(new.institution));
+ if exists(select 1 from oq_inbox.identity_review m where m.source_course=new.course and m.source_revision=new.revision
+    and (m.decision is null or m.withdrawn_at is not null or m.fingerprint<>encode(sha256(convert_to(new.payload::text,'UTF8')),'hex')))
+ then raise exception 'Content already exists under another course. Reconcile before staging.'; end if;
+ for prior in select * from oq_inbox.drafts d where d.institution=new.institution and d.course<>new.course and d.payload=new.payload loop
+  if not exists(
+   select 1 from oq_inbox.identity_review m
+   where m.old_event=prior.event_id and m.old_course=prior.course and m.old_revision=prior.revision
+     and prior.state='pending_local_review' and m.source_course=new.course and m.source_revision=new.revision
+     and m.fingerprint=encode(sha256(convert_to(new.payload::text,'UTF8')),'hex')
+     and m.withdrawn_at is null and m.decision is not null and m.approved_at<=now()
+     and not exists(select 1 from oq_inbox.drafts d where d.course=new.course or (d.course=prior.course and d.event_id<>prior.event_id))
+   for share of m
+  ) then raise exception 'Content already exists under another course. Reconcile before staging.'; end if;
+ end loop;
+ return new;
+end $$;
+revoke all on function oq_inbox.prevent_duplicate_identity() from public,anon,authenticated,service_role;
+commit;

@@ -77,9 +77,9 @@ function setup(t, org = "skillfinch") {
     assert.equal(res.status, status, action);
     if (status === 200) rev++;
   }
-  const restart = () => {
+  const restart = (readSource) => {
     s.close();
-    s = delivery(config, auth);
+    s = delivery(config, auth,readSource);
   };
   return {
     call,
@@ -90,6 +90,7 @@ function setup(t, org = "skillfinch") {
     config,
     registration,
     service: s,
+    current:()=>s,
     restart,
     revoke: () => (active = false),
   };
@@ -649,4 +650,46 @@ test("Hosted service blocks enrolment and removes revoked access immediately",as
     assert.equal((await call("learner",path)).status,403);
   save(e);assert.equal((await list()).length,1);
   unlinkSync(file);assert.equal((await list()).length,0);
+});
+
+for(const org of institutions)test(org+" synchronises approval, outage, replay and withdrawal without files",async t=>{
+  const f=setup(t,org),{e,save}=evidence(t,f);
+  const {config,act,call,id,staff}=f;
+  config.sync={studio:"studio",receiver:"receiver",bindings:e.bindings};
+  config.connection={enabled:true,expires:e.expires,key:randomUUID().replaceAll("-","").repeat(2)};
+  save(e); // Even a complete manual file must not override failed synchronisation.
+  let offline=false;
+  const read=async name=>{
+    if(offline)throw Error("Disconnected");
+    return structuredClone(name==="studio"?{central:e.central}:
+      {inbox:[{...e.inbox[0],payloadText:e.payloadText}],grants:e.grants});
+  };
+  f.restart(read);
+  await act("author","draft");
+  const decision={action:"review",revision:1,request:randomUUID(),payload:{reason:"Reviewed against independent evidence",rights:"R",accuracy:"A",assessment:"B",accessibility:"C",mapping:"D"}};
+  const review=()=>call("reviewer","/decisions","POST",decision);
+  offline=true;assert.equal((await review()).status,409);
+  offline=false;assert.equal((await review()).status,200);assert.equal((await review()).status,200);
+  const register=()=>call("registrar","/decisions","POST",{action:"enrol",revision:2,request:randomUUID(),payload:{reason:"Synthetic registration",route:"private",consent:"Yes",eligibility:"Yes",supportReview:"Yes",tutorCheck:"Yes"}});
+  e.central[0].acknowledged=false;assert.equal((await register()).status,409);
+  e.central[0].acknowledged=true;assert.equal((await register()).status,200);
+  f.restart(read);
+  const learner=async status=>assert.equal((await call("learner","/office")).status,status);
+  assert.equal((await call("director","/exchange","POST",{})).status,200);
+  const pending=async()=>f.current().handle({method:"POST",path:"/api/education/v2",
+    headers:{authorization:"Bearer "+config.connection.key},
+    body:JSON.stringify({org,tenant:config.tenant,action:"pending"})});
+  assert.equal((await pending()).status,200);
+  await learner(200);offline=true;await learner(403);offline=false;await learner(200);
+  e.grants.find(x=>x.user_id===staff.tutor).mfa=false;await learner(403);
+  e.grants.find(x=>x.user_id===staff.tutor).mfa=true;
+  const old=e.central[0].event_id;
+  e.central[0].event_id=e.inbox[0].event_id=randomUUID();await learner(403);
+  e.central[0].event_id=e.inbox[0].event_id=old;await learner(200);
+  const withdrawal={action:"withdrawReview",revision:3,request:randomUUID(),payload:{reason:"Withdrawing the local decision"}};
+  assert.equal((await call("author","/decisions","POST",withdrawal)).status,409);
+  assert.equal((await call("reviewer","/decisions","POST",withdrawal)).status,200);
+  f.restart(read);await learner(403);
+  assert.equal((await pending()).status,403);
+  assert.throws(()=>delivery({...config,sync:undefined,requireRelease:false}));
 });

@@ -50,6 +50,7 @@ export function operations(db, staff, now = () => Date.now(), policy, seats) {
     if (!s) return null;
     const role = actor.role;
     const result = {
+      ...(s.approval && role==="reviewer"?{releaseActive:s.approval.approved}:{}),
       title: s.title,
       version: s.version,
       phase: s.phase,
@@ -121,7 +122,7 @@ export function operations(db, staff, now = () => Date.now(), policy, seats) {
       ];
     return result;
   }
-  function apply(actor, key, request, rev, action, p = {}) {
+  function apply(actor, key, request, rev, action, p = {}, approval) {
     const ids = auth(actor, key),
       [org, tenant] = ids;
     check(ref(request) && note(p.reason) && Number.isSafeInteger(rev));
@@ -213,7 +214,11 @@ export function operations(db, staff, now = () => Date.now(), policy, seats) {
             (k) => [k, p[k]],
           ),
         );
+        if(approval) s.approval=approval;
         s.phase = "reviewed";
+      } else if(action==="withdrawReview"){
+        check(role==="reviewer" && s.approval?.approved===true && s.approval.reviewer===actor.id);
+        s.approval.approved=false;
       } else if (action === "enrol") {
         gate("registrar", "reviewed");
         check(

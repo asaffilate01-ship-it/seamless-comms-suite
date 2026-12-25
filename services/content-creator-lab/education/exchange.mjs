@@ -141,7 +141,7 @@ export function exchange(db, config, assigned, now = Date.now) {
       summary,
     };
   }
-  function transport(headers, input) {
+  function transport(headers, input, pendingAllowed) {
     try {
       const auth = String(headers.get("authorization") || "");
       check(
@@ -157,6 +157,14 @@ export function exchange(db, config, assigned, now = Date.now) {
         const x = one(
           "SELECT * FROM edu_release WHERE ack IS NULL ORDER BY rowid LIMIT 1",
         );
+        if(x && pendingAllowed){
+          const denied=()=>Response.json({error:"Exchange declined"},{status:403});
+          return pendingAllowed(x).then(ok=>{
+            if(!ok||!active()||!one("SELECT id FROM edu_release WHERE id=? AND ack IS NULL",x.id))return denied();
+            const {id,course,revision,body,digest}=x;
+            return Response.json({org,tenant,data:{id,course,revision,content:JSON.parse(body),digest}});
+          }).catch(denied);
+        }
         data = x
           ? {
               id: x.id,
@@ -273,3 +281,4 @@ export function exchange(db, config, assigned, now = Date.now) {
   }
   return { release, status, transport };
 }
+
