@@ -152,6 +152,18 @@ try {
         ),
       );
     }
+    if (width === 1440) {
+      page.on("dialog", (d) => d.accept());
+      await page.getByText("Practice assessment", { exact: true }).click();
+      await page.getByText("Begin timed practice").click();
+      await page.locator("fieldset button[aria-pressed]").first().click();
+      await page.locator("button[aria-pressed=true]").first().waitFor();
+      await page.getByText("Submit practice").click();
+      await page
+        .getByText(/Result ·/)
+        .first()
+        .waitFor();
+    }
     assert.deepEqual(errors, []);
     await page.close();
     console.log(width, "keyboard, resume and zoom passed");

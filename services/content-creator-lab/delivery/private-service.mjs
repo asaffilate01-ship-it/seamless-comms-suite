@@ -1,3 +1,6 @@
+import { exchange } from "../education/exchange.mjs";
+import { lifecycle } from "./lifecycle.mjs";
+import { exams } from "./intelligence.mjs";
 // Opt-in service for a single institution. No simulated actors or network writes.
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -110,10 +113,19 @@ export function delivery(config, send = fetch) {
     db.close();
     throw e;
   }
+  const connect = exchange(db, config, assigned);
+  const accounts = lifecycle(db, config);
+  const exam = exams(db, config);
   async function handle({ method, path, headers, body = "" }) {
     let actor;
     try {
       headers = new Headers(headers);
+      if (
+        method === "POST" &&
+        path === "/api/education/v2" &&
+        Buffer.byteLength(body) <= 512000
+      )
+        return connect.transport(headers, body);
       actor = await authenticate(config, headers.get("authorization"), send);
     } catch {
       return reply(403, { error: "Access denied" });
@@ -128,14 +140,32 @@ export function delivery(config, send = fetch) {
       if (method === "GET" && url.pathname === "/runs")
         return reply(200, {
           role: actor.role,
-          runs: [...assigned]
-            .filter(mine)
-            .map(([id, r]) => ({
-              id,
-              market: r.market,
-              title: r.course.title,
-              phase: r.op.view(actor, id)?.phase || "unstarted",
-            })),
+          runs: [...assigned].filter(mine).map(([id, r]) => ({
+            id,
+            market: r.market,
+            title: r.course.title,
+            phase: r.op.view(actor, id)?.phase || "unstarted",
+            ...(["director", "finance"].includes(actor.role)
+              ? {
+                  reviews: [
+                    ...new Set(
+                      accounts
+                        .view(id, actor)
+                        .fees.filter(
+                          (f) =>
+                            f.balance > 0 &&
+                            ![
+                              "Upcoming",
+                              "Grace period",
+                              "Await funder response",
+                            ].includes(f.next),
+                        )
+                        .map((f) => f.next),
+                    ),
+                  ],
+                }
+              : {}),
+          })),
         });
       const [, root, id, ...parts] = url.pathname.split("/"),
         run = assigned.get(id);
@@ -144,6 +174,21 @@ export function delivery(config, send = fetch) {
       const { op, course, registration, market } = run,
         route = parts.join("/");
       const view = op.view(actor, id);
+      if (route === "office") {
+        if (method === "GET") return reply(200, accounts.view(id, actor));
+        if (method === "POST")
+          return reply(200, accounts.apply(id, actor, JSON.parse(body), view));
+      }
+      if (route === "exchange") {
+        if (method === "POST") connect.release(actor, id);
+        try {
+          return reply(200, connect.status(id, actor));
+        } catch {
+          return reply(200, { state: "Binding unavailable" });
+        }
+      }
+      if (route === "assessment" && method === "POST")
+        return reply(200, exam(id, actor, view?.phase, JSON.parse(body)));
       if (method === "GET" && !route)
         return reply(200, { role: actor.role, market, view });
       if (
@@ -161,6 +206,9 @@ export function delivery(config, send = fetch) {
             !Object.hasOwn(payload, "course"),
         );
         if (action === "draft") payload.course = course;
+        if (action === "enrol" && config.runs[id].requireAdmission === true)
+          check(accounts.view(id, actor).admission === "accepted");
+
         if (action === "budget")
           check(
             payload.currency === { UK: "GBP", PK: "PKR", DE: "EUR" }[market],
@@ -179,9 +227,18 @@ export function delivery(config, send = fetch) {
         registration,
         course.classes.map((c) => c.content.slides.length),
       );
+      if (route === "study" || route === "sequence") {
+        // Preserve work saved before the first deployment of fee review.
+        session.get().units.forEach((unit, i) => {
+          if (unit.completion_status !== "not attempted")
+            accounts.remember(id, actor, i);
+        });
+      }
       if (method === "GET" && route === "study") {
         const state = session.get(),
           lesson = learner(course);
+        if (!accounts.access(id, actor, state.current, true))
+          return reply(200, { restricted: true });
         lesson.classes = [lesson.classes[state.current]];
         return reply(200, { course: lesson, attempt: state });
       }
@@ -189,8 +246,14 @@ export function delivery(config, send = fetch) {
         route === "sequence" &&
         method === "POST" &&
         view.phase === "studying"
-      )
-        return reply(200, session.commit(JSON.parse(body)));
+      ) {
+        const input = JSON.parse(body);
+        const dest =
+          input.current +
+          (input.move === "continue" ? 1 : input.move === "previous" ? -1 : 0);
+        check(accounts.access(id, actor, dest));
+        return reply(200, session.commit(input));
+      }
       if (method !== "GET" && view.phase !== "studying")
         return reply(409, { error: "Attempt locked" });
       if (route === "xapi/activities/state")
@@ -251,6 +314,7 @@ export function httpService(service) {
   const files = new Map([
     ["/", ["desk.html", "text/html"]],
     ["/desk.js", ["desk.js", "text/javascript"]],
+    ["/workspace.js", ["workspace.js", "text/javascript"]],
     ["/desk.css", ["desk.css", "text/css"]],
     [
       "/auth.js",
@@ -323,6 +387,11 @@ if (
     org: e.EDU_ORG,
     tenant: e.EDU_TENANT,
     runs: JSON.parse(e.EDU_RUNS),
+    ...Object.fromEntries(
+      ["contracts", "receipts", "staffTerms", "assets", "connection"].map(
+        (k) => [k, JSON.parse(e["EDU_" + k.toUpperCase()] || "null")],
+      ),
+    ),
     auth: e.SUPABASE_URL,
     publicKey: e.SUPABASE_ANON_KEY,
     path: e.EDU_DB,

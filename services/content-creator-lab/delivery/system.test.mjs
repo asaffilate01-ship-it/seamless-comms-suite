@@ -1,0 +1,383 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { randomUUID, randomBytes } from "node:crypto";
+import { tmpdir } from "node:os";
+import { mkdtempSync, rmSync } from "node:fs";
+import { lifecycle } from "./lifecycle.mjs";
+import { statistics, exams } from "./intelligence.mjs";
+import { exchange } from "../education/exchange.mjs";
+import { institutions } from "../education/connector.mjs";
+import { pack, pathwaysFor } from "../curriculum/pilots.mjs";
+import { operations, rehearsalStaff } from "./operations.mjs";
+function fixture(t, org = "skillfinch") {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  const tenant = randomUUID(),
+    id = randomUUID(),
+    staff = Object.fromEntries(
+      Object.keys(rehearsalStaff).map((r) => [r, randomUUID()]),
+    );
+  const actor = (role) => ({ id: staff[role], role, org, tenant, mfa: true });
+  const plan = pathwaysFor(org)[0].id,
+    course = pack(plan, org);
+  const reg = {
+    plan,
+    staff,
+    market: "UK",
+    personalLiability: {
+      verified: true,
+      learner: staff.learner,
+      evidence: "signed",
+      maxMinor: 5000,
+    },
+    exchange: {
+      course: randomUUID(),
+      revision: 1,
+      subject: randomUUID(),
+      allowReturn: true,
+    },
+  };
+  const config = {
+    org,
+    tenant,
+    runs: { [id]: reg },
+    connection: {
+      key: randomBytes(32).toString("hex"),
+      expires: "2099-01-01",
+      enabled: true,
+    },
+    contracts: {},
+    receipts: {},
+  };
+  const op = operations(db, staff);
+  const assigned = new Map([[id, { op, staff, course }]]);
+  let clock = Date.parse("2026-12-08T00:10:00Z");
+  const book = lifecycle(db, config, () => clock);
+  const academic = { phase: "studying", route: "private", budget: 7000 };
+  const act = (
+    role,
+    action,
+    p,
+    request = randomUUID(),
+    revision = book.view(id, actor(role)).revision,
+  ) =>
+    book.apply(
+      id,
+      actor(role),
+      { revision, request, action, payload: { reason: "Test evidence", ...p } },
+      academic,
+    );
+  return {
+    db,
+    id,
+    staff,
+    reg,
+    actor,
+    config,
+    assigned,
+    op,
+    course,
+    book,
+    act,
+    academic,
+    now: () => clock,
+    advance: (n) => (clock += n),
+  };
+}
+test("seven full grace days, signed personal debt only, reviewed restriction, protected access and payment restoration", (t) => {
+  const { id, actor, book, act, advance, config } = fixture(t);
+  const reference = "one",
+    invoice = {
+      reference,
+      minor: 3000,
+      payer: "learner",
+      evidence: "signed",
+      due: "2026-12-01",
+    };
+  assert.throws(() =>
+    act("finance", "invoice", { ...invoice, evidence: "guess" }),
+  );
+  const payment = { reference, receipt: "receipt01", minor: 3000 };
+  const req = randomUUID();
+  act("finance", "invoice", invoice, req, 0);
+  act("finance", "invoice", invoice, req, 0);
+  const decision = { reference, evidence: "proof" };
+  assert.throws(() => act("director", "restrict", decision));
+  assert.equal(book.access(id, actor("learner"), 0, true), true);
+  advance(86400000);
+  assert.equal(
+    book.view(id, actor("director")).fees[0].next,
+    "Director review required",
+  );
+  assert.ok(book.access(id, actor("learner"), 1));
+  assert.throws(() => act("finance", "restrict", decision));
+  act("director", "restrict", decision);
+  assert.ok(book.access(id, actor("learner"), 0));
+  assert.equal(book.access(id, actor("learner"), 1), false);
+  for (const protection of ["dispute", "arrangement"]) {
+    act("finance", protection, decision);
+    assert.ok(book.access(id, actor("learner"), 1));
+    assert.throws(() => act("director", "restrict", decision));
+    act("director", "resolve", decision);
+    assert.ok(book.access(id, actor("learner"), 1));
+    act("director", "restrict", decision);
+  }
+  assert.throws(() => act("finance", "allocate", payment));
+  config.receipts.receipt01 = {
+    org: config.org,
+    tenant: config.tenant,
+    run: id,
+    invoice: reference,
+    minor: 3000,
+    currency: "GBP",
+    settled: true,
+    verified: true,
+  };
+  act("finance", "allocate", payment);
+  assert.ok(book.access(id, actor("learner"), 1));
+  assert.throws(() => act("finance", "allocate", payment));
+  assert.equal(book.view(id, actor("learner")).fees[0].balance, 0);
+  assert.throws(() =>
+    book.view(id, { ...actor("finance"), tenant: randomUUID() }),
+  );
+});
+test("funder debt never follows the learner, deadlines require an existing verified schedule", (t) => {
+  const { act, id, actor, book, config, academic } = fixture(t);
+  academic.route = "public";
+  const invoice = {
+    reference: "A",
+    payer: "funder",
+    minor: 4000,
+    contract: "C",
+    evidence: "claim1",
+  };
+  act("finance", "invoice", invoice);
+  const next = () => book.view(id, actor("finance")).fees[0].next;
+  assert.match(next(), /Verify contract/);
+  assert.equal(book.view(id, actor("learner")).fees.length, 0);
+  const p = { reference: "A", evidence: "ticket" };
+  assert.throws(() => act("finance", "claim", p));
+  config.contracts.C = {
+    verified: true,
+    org: config.org,
+    tenant: config.tenant,
+    run: id,
+    currency: "GBP",
+    payer: "funder",
+    validFrom: "2026-01-01",
+    validTo: "2026-12-31",
+    contact: "contact1",
+    funder: "agency",
+    evidence: "signed",
+    instalments: [
+      { reference: "A", minor: 4000, claimBy: "2026-11-01", due: "2026-11-30" },
+    ],
+  };
+  assert.match(next(), /Claim due/);
+  act("finance", "claim", p);
+  assert.match(next(), /Follow up/);
+  act("finance", "followUp", { ...p, date: "2026-12-15" });
+  assert.match(next(), /Await funder/);
+  assert.throws(() => act("director", "restrict", p));
+  assert.ok(book.access(id, actor("learner"), 1));
+});
+test("admission, asset reservation, contracted teaching hours, moderation and internal CPD", (t) => {
+  const { book, act, id, actor, config, db, academic, advance } = fixture(t);
+  for (const a of ["enquiry", "apply", "offer", "accept"])
+    act("registrar", a, { evidence: "E" });
+  const start = Date.parse("2026-12-09T09:00:00Z");
+  db.prepare("INSERT INTO edu_session VALUES(?,?,?,?,?,?,?,?,?)").run(
+    config.org,
+    config.tenant,
+    id,
+    1,
+    actor("tutor").id,
+    "room",
+    start,
+    start + 5400000,
+    "classroom",
+  );
+  config.assets = ["projector"];
+  const payload = { lesson: 1, asset: "projector", evidence: "attendance" };
+  act("registrar", "reserve", payload);
+  assert.throws(() => act("tutor", "reserve", payload));
+  advance(2 * 86400000);
+  assert.throws(() => act("tutor", "timesheet", payload));
+  config.staffTerms = {
+    [actor("tutor").id]: {
+      verified: true,
+      currency: "GBP",
+      contract: "T",
+      hourlyMinor: 2500,
+    },
+  };
+  act("tutor", "timesheet", payload);
+  assert.equal(
+    act("director", "approveHours", payload).timesheets[0].minor,
+    3750,
+  );
+  academic.phase = "assessing";
+  act("assessor", "assess", { ...payload, score: 72 });
+  assert.deepEqual(book.view(id, actor("learner")).modules, []);
+  act("moderator", "verifyModule", { ...payload, minutes: 90 });
+  academic.lessons = 1;
+  academic.phase = "closed";
+  assert.equal(act("director", "graduate", payload).graduation.minutes, 90);
+});
+test("unique cohort, KR-20, answer analysis and suppressed small groups", (t) => {
+  const f = fixture(t);
+  const exam = exams(f.db, f.config, f.now);
+  for (let n = 0; n < 10; n++) {
+    const id = randomUUID(),
+      learner = randomUUID(),
+      a = { ...f.actor("learner"), id: learner };
+    f.config.runs[id] = { ...f.reg, staff: { ...f.staff, learner } };
+    let s = exam(id, a, "studying", { action: "start" });
+    assert.ok(!("key" in s.items[0]));
+    assert.throws(() => exam(id, a, "studying", { action: "start" }));
+    s = exam(id, a, "studying", {
+      action: "answer",
+      index: 0,
+      choice: 0,
+      revision: s.revision,
+    });
+    exam(id, a, "studying", { action: "submit", revision: s.revision });
+  }
+  const result = exam(f.id, f.actor("assessor"), "studying", {
+    action: "report",
+  });
+  assert.equal(result.n, 10);
+  assert.ok(result.questions.length);
+  assert.equal(statistics([]).suppressed, true);
+  const data = statistics(
+    Array.from({ length: 10 }, (_, i) => ({
+      items: ["a", "b"].map((prompt) => ({
+        prompt,
+        key: 0,
+        options: ["y", "n"],
+        outcome: "c",
+      })),
+      answers: i < 5 ? [0, 0] : [1, 1],
+      result: { raw: i < 5 ? 2 : 0 },
+    })),
+  );
+  assert.equal(data.kr20, 1);
+  assert.equal(data.questions[0].correlation, 1);
+});
+for (const org of institutions)
+  test(
+    org + " authenticated exchange, revision gate and approved return",
+    async (t) => {
+      const { db, id, actor, config, assigned, op, course, reg } = fixture(
+        t,
+        org,
+      );
+      const hub = exchange(db, config, assigned);
+      assert.throws(() => hub.release(actor("director"), id));
+      op.apply(actor("author"), id, "a", 0, "draft", {
+        course,
+        reason: "Draft prepared",
+      });
+      op.apply(actor("reviewer"), id, "b", 1, "review", {
+        rights: "R",
+        accuracy: "A",
+        assessment: "B",
+        accessibility: "C",
+        mapping: "D",
+        reason: "Checked independently",
+      });
+      const event = hub.release(actor("director"), id);
+      const post = (action, data, tenant = config.tenant) =>
+        hub.transport(
+          new Headers({ authorization: "Bearer " + config.connection.key }),
+          JSON.stringify({ org, tenant, action, data }),
+        );
+      assert.equal(post("pending", {}, randomUUID()).status, 403);
+      const { data } = await post("pending", {}).json();
+      assert.equal(event, data.id);
+      assert.equal(data.content.modules.length, course.classes.length);
+      assert.equal(post("ack", { id: event, digest: data.digest }).status, 200);
+      const result = {
+        id: randomUUID(),
+        type: "grade",
+        value: 75,
+        release: event,
+        module: 1,
+        subject: reg.exchange.subject,
+      };
+      assert.equal(post("event", result).status, 403);
+      assert.equal(
+        post("event", {
+          id: randomUUID(),
+          release: event,
+          type: "review",
+          value: "approved",
+        }).status,
+        200,
+      );
+      for (let n = 0; n < 2; n++)
+        assert.equal(post("event", result).status, 200);
+      assert.equal(post("event", { ...result, value: 85 }).status, 403);
+      const reference = randomUUID();
+      assert.equal(
+        (await post("certificate", { reference }).json()).data.valid,
+        false,
+      );
+      config.connection.certificates = {
+        [reference]: {
+          org,
+          tenant: config.tenant,
+          verified: true,
+          revoked: false,
+          expires: "2099-01-01",
+          evidence: "verified",
+        },
+      };
+      assert.equal(
+        (await post("certificate", { reference }).json()).data.valid,
+        true,
+      );
+      config.connection.certificates[reference].revoked = true;
+      assert.equal(
+        (await post("certificate", { reference }).json()).data.valid,
+        false,
+      );
+      if (process.env.LINK_MATRIX) {
+        const { link } = await import(
+          process.env.LINK_MATRIX + "/" + org + "/link.mjs"
+        );
+        const dir = mkdtempSync(tmpdir() + "/edu-");
+        t.after(() => rmSync(dir, { recursive: true, force: true }));
+        const subject = reg.exchange.subject,
+          reviewer = randomUUID();
+        const c = link(
+          {
+            org,
+            tenant: config.tenant,
+            subjects: [subject],
+            reviewers: [reviewer],
+            origin: "https://test.invalid",
+            key: config.connection.key,
+            expires: "2099-01-01",
+            path: dir + "/db",
+          },
+          async (url, o) => hub.transport(new Headers(o.headers), o.body),
+        );
+        t.after(() => c.close());
+        db.prepare("UPDATE edu_release SET ack=NULL,decision=NULL").run();
+        assert.equal((await c.cycle()).review, 1);
+        c.decide(data.id, reviewer, data.digest, true);
+        for (const [type, value] of Object.entries({
+          grade: 92,
+          progress: 87,
+          minutes: 24,
+          attendance: "present",
+          iqa: "sampled",
+          completion: "completed",
+        }))
+          c.record(randomUUID(), event, subject, type, value, 1);
+        assert.equal((await c.cycle()).pending, 0);
+      }
+    },
+  );

@@ -1,3 +1,4 @@
+import { workspace } from "./workspace.js";
 const $ = (id) => document.getElementById(id);
 const body = $("body"),
   runs = $("runs"),
@@ -239,7 +240,16 @@ function formFor(role, view, market, base) {
   }
 }
 async function lesson(base) {
-  const { attempt: a, course } = await request(base + "/study");
+  const study = await request(base + "/study");
+  if (study.restricted) {
+    add(
+      body,
+      "p",
+      "New lessons are on hold following review. Use My fees and support or message the registrar.",
+    );
+    return;
+  }
+  const { attempt: a, course } = study;
   const unit = a.units[a.current],
     l = course.classes[0],
     slides = l.slides;
@@ -327,6 +337,35 @@ async function refresh() {
   if (!runs.value) return;
   const base = "/" + runs.value;
   const { role, market, view: row } = await request(base);
+  if (["finance", "director"].includes(role)) {
+    const list = await request("");
+    const entries = list.runs.filter((x) => x.reviews?.length);
+    const queue = add(body, "details");
+    add(
+      queue,
+      "summary",
+      "Fee and funding reviews · " + entries.length + " programmes",
+    );
+    if (!entries.length)
+      add(queue, "p", "No outstanding reviews for assigned programmes.");
+    for (const item of entries) {
+      const jump = add(
+        queue,
+        "button",
+        item.title +
+          " · " +
+          item.id.slice(0, 8) +
+          " · " +
+          item.reviews.join(", "),
+      );
+      jump.disabled = item.id === runs.value;
+      jump.onclick = () =>
+        perform(async () => {
+          runs.value = item.id;
+          await refresh();
+        });
+    }
+  }
   const view = row || { phase: "unstarted", revision: 0 };
   const panel = add(body, "section");
   add(
@@ -415,6 +454,7 @@ async function refresh() {
   }
   if (role === "learner" && view.phase === "studying") await lesson(base);
   formFor(role, view, market, base);
+  await workspace({ add, request, perform, refresh, body, role, view, base });
 }
 async function load() {
   body.replaceChildren();
