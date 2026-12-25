@@ -85,6 +85,33 @@ Differences from the reviewed Fleetora sources, each narrower than the source:
 * Fleetora landlord creation and tenant binding stop: `fleetora` is recorded as an internal product, not a landlord, `fleetpulse-uae` has no parent, and the FleetPulse blueprints are absent. Aligning those identities is an owner decision.
 * Fleetora cutover stays ineligible until the dispatch exception records exist.
 * The service role cannot read Fleetora readiness, because the existing tenant product readiness check was left as it is.
-* `dishbee-plus` keeps its present identity.
+* `dishbee-plus` kept its identity at that point; entry 0023 below aligned it.
 * Five foreign keys on the new Fleetora tables have no covering index, and the four read policies call the account lookup per row. Both follow the reviewed source; the tables are empty.
-* WhatsApp privilege changes wait for the change that follows PR 298.
+* WhatsApp privilege changes waited for PR 298; entry 0024 below made them.
+
+## Second follow-up the same day: entries 0023–0026
+
+Applied at 20:36–20:44 UTC under the same authorisation and the same restore point. Each file was rehearsed first and applied byte for byte; one scoped rollback covering all four was committed beforehand.
+
+| Entry | File | SHA-256 | Ledger time |
+|---|---|---|---|
+| 0023_dishbee_plus_alignment | `docs/factory/dishbee-plus-alignment-candidate.sql` | `0fac9b9188de053de68d492bc3c39424d6a8c3919b55e77aa720ec98c35004e9` | 1798231008572 |
+| 0024_whatsapp_channel_privileges | `docs/factory/whatsapp-channel-privileges-candidate.sql` | `a4fdac61723c7bafcb5937bd33783a214aa8d883c9833a0eedd642f36e316645` | 1798231394800 |
+| 0025_landlord_instance_admin | `docs/factory/landlord-instance-admin-candidate.sql` | `69a04ed880fc74cf6950fdc24f84d4ce51919ccb5af3454be39ea53d59364ebe` | 1798231431975 |
+| 0026_haccora_service_catalogue | `docs/factory/haccora-service-catalogue-candidate.sql` | `1d72a8d587afd6724af51e56ab689a09ab0d6d4acb94e49db3e2e0935bdfc35a` | 1798231443011 |
+
+Rollback: `docs/factory/rollback/hosted-forward-0023-0026.rollback.sql` (`5d393538f62b69cabc70c864854c7579e2a02179a65bdb963abc918513c5a8a6`). Rehearsal: `node verification/hosted-forward-0023-0026-rehearsal.mjs`.
+
+* **0023** makes `dishbee-plus` an active experience under `dishbee` (owner decision). Three fields change; `updated_at`, the three service links and the blueprint are as they were. The Dishbee catalogue audit now reports no gaps and `catalogue_deployed` true; `production_accepted` stays false.
+* **0024** removes every visitor and signed-in privilege on `whatsapp_channels` and `whatsapp_channel_status`, then lets signed-in users read eighteen non-secret columns and the status view. `access_token`, `verify_token` and `app_secret` are readable by the service role only. Both policies remain.
+* **0025** requires a platform administrator with a verified second factor to create a landlord instance, and that same person must also be an owner or administrator of the organisation.
+* **0026** inserts eleven Haccora services, fourteen requirements and twelve product links, every link optional and off by default.
+
+Left out of 0026, with the missing platform service each needs: `haccora.ai-copilot` (`omniqora.ai-governance`), `haccora.graphrag` (`omniqora.graphrag`), `haccora.regulatory-intelligence` (`haccora.graphrag`, `omniqora.regulatory-monitoring`), `haccora.dishbee-sync` (`omniqora.connectors`). The Haccora blueprints, the product row update and the `service_product_dependencies` table of the source were not applied.
+
+## Blockers that remain after 0026
+
+* No platform administrator exists.
+* Enabling Haccora for a Dishbee tenant still stops at "Unknown service", because `haccora.dishbee-sync` and three AI services wait for four platform services that are not in the hosted catalogue.
+* Fleetora landlord creation and binding still stop on the catalogue identity, which was preserved, and on the absent FleetPulse blueprints.
+* The "channels writable by admin" policy on `whatsapp_channels` remains but no longer has any effect for signed-in users, who hold no write privilege.

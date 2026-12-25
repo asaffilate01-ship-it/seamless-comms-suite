@@ -169,6 +169,27 @@
       "when": 1798231008572,
       "tag": "0023_dishbee_plus_alignment",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798231394800,
+      "tag": "0024_whatsapp_channel_privileges",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798231431975,
+      "tag": "0025_landlord_instance_admin",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798231443011,
+      "tag": "0026_haccora_service_catalogue",
+      "breakpoints": true
     }
   ]
 }
