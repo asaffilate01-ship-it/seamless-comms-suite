@@ -115,3 +115,30 @@ Left out of 0026, with the missing platform service each needs: `haccora.ai-copi
 * Enabling Haccora for a Dishbee tenant still stops at "Unknown service", because `haccora.dishbee-sync` and three AI services wait for four platform services that are not in the hosted catalogue.
 * Fleetora landlord creation and binding still stop on the catalogue identity, which was preserved, and on the absent FleetPulse blueprints.
 * The "channels writable by admin" policy on `whatsapp_channels` remains but no longer has any effect for signed-in users, who hold no write privilege.
+
+## Third follow-up the same day: entries 0027–0029
+
+Applied at 20:51 UTC under the same authorisation and restore point. Insert-only catalogue rows; each file was rehearsed first and applied byte for byte; one scoped rollback covering all three was committed beforehand.
+
+| Entry | File | SHA-256 | Ledger time |
+|---|---|---|---|
+| 0027_platform_prerequisite_services | `docs/factory/platform-prerequisite-services-candidate.sql` | `d863454911e7aad677b6bd19dca9aec137be2fd895a0780f4b2307b2aebb470b` | 1798231863708 |
+| 0028_haccora_remaining_services | `docs/factory/haccora-remaining-services-candidate.sql` | `f50be4a6021d1ce867e33d8815bd9bdc1e5d5e88bce34d5120d588aa0e6702fd` | 1798231873507 |
+| 0029_fleetpulse_blueprints | `docs/factory/fleetpulse-blueprints-candidate.sql` | `1370acd6faacbfb8f6630a7979b74d40cdbe531273722894fc6ec55e1ebab390` | 1798231883867 |
+
+Rollback: `docs/factory/rollback/hosted-forward-0027-0029.rollback.sql` (`815e7ca7635f2d54458a67d560e7d53783816e9b3c7bdb2699786f18a54599fa`). Rehearsal: `node verification/hosted-forward-0027-0029-rehearsal.mjs`.
+
+* **0027** adds `omniqora.ai-governance`, `omniqora.connectors`, `omniqora.graphrag` and `omniqora.regulatory-monitoring` with their five requirements. They are linked to no product: the source switched them on by default for the Omniqora product, which a tenant holds.
+* **0028** adds `haccora.ai-copilot`, `haccora.graphrag`, `haccora.regulatory-intelligence` and `haccora.dishbee-sync` with ten requirements and five optional, default-off links. The Haccora catalogue now holds all 15 services and all 24 reviewed requirements, every one resolvable.
+* **0029** adds the three FleetPulse/Fleetora blueprints as drafts with their source contents, and fourteen optional, default-off product links. A draft cannot be applied to a tenant.
+
+## What Fleetora still needs (not changed)
+
+* Identity: `fleetora` would need role `landlord` (today `product`, status `internal`) and `fleetpulse-uae` would need parent `fleetora` (today none). The source also sets both active, `fleetora` hybrid and both in category logistics. References to the two rows today: 16 product links, 3 blueprint product rows, and three functions that name them; no tenant product, connection, binding, landlord instance or any of the other 68 referencing tables holds a row.
+* Blueprints: the three drafts would need to be active before a tenant can be bound.
+* Dispatch: the readiness report needs `dispatch_exceptions` with `tenant_id`, `product_key`, `severity` and `status`. That table comes from `20261004103000_dispatch_fleet_operations_v3.sql` (11 tables, 4 functions) and gains `product_key` in `20261004140000_fleetora_sla_intelligence_v6.sql` (2 tables, 5 functions, 1 trigger); it references `dispatch_jobs` from `20261002113000_geo_dispatch_tracking_v2.sql` (9 tables, 3 functions). None of those 22 tables exists in the hosted database.
+
+## Blockers that remain after 0029
+
+* No platform administrator exists; with one, enabling Haccora for a tenant that holds Dishbee would now record requests.
+* Fleetora: the identity, blueprint activation and dispatch items above.
