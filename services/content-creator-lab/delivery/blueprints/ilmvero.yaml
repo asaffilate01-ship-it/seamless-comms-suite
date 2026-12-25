@@ -1,0 +1,36 @@
+# Private delivery only. One paid service per explicitly selected destination.
+services:
+  - type: web
+    name: oq-delivery-ilmvero
+    runtime: node
+    region: frankfurt
+    plan: 0.5c-512mb
+    branch: main
+    rootDir: services/content-creator-lab
+    autoDeployTrigger: 'off'
+    buildCommand: npm install --omit=dev
+    startCommand: npm run start:delivery
+    healthCheckPath: /health
+    disk:
+      name: ilmvero-records
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: '24.24.0'
+      - key: EDU_ORG
+        value: ilmvero
+      - key: EDU_DATA_DIR
+        value: /var/data
+      - key: EDU_DB
+        value: /var/data/ilmvero.sqlite
+      - key: EDU_TENANT
+        sync: false
+      - key: EDU_RUNS
+        sync: false
+      - key: EDU_INITIALISE
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
