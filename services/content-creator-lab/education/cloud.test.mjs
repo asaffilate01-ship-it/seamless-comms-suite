@@ -1,3 +1,4 @@
+import {privateFA} from "../curriculum/programmes.mjs";
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { randomUUID as uuid,randomBytes } from 'node:crypto';
@@ -29,7 +30,8 @@ let classes=0;
 for(const institution of institutions){
  const schema=institution==='aviation'?'oq_aviation_inbox':'oq_inbox';
  const receiveName=institution==='aviation'?'oq_aviation_stage_v1':'oq_stage_v1';
- const draft=process.env.HYBRID_TEST==='1' && institution==='skillfinch'?pack('accounts',institution):
+ const fa=process.env.EDU_TEST_FA_DIR && ({skillfinch:'SkillFinch',unipathway:'UniPathway'})[institution];
+ const draft=fa?privateFA(institution,JSON.parse(readFileSync(process.env.EDU_TEST_FA_DIR+'/'+fa+'.json','utf8'))):process.env.HYBRID_TEST==='1' && institution==='skillfinch'?pack('accounts',institution):
  process.env.HYBRID_TEST==='1' && institution==='unipathway'?annual(institution):catalog[institution],space=uuid(),connector=uuid(),id=uuid(),token=randomBytes(32).toString('hex');
  classes+=draft.classes.length;
  await db.exec(`insert into course_studio.spaces values ('${space}','${tenant}','${institution}','omniqora',true);
@@ -51,6 +53,7 @@ for(const institution of institutions){
    if(url.includes('/user_roles'))return Response.json([{role:'admin'}]);
    assert.equal(url,'https://'+institution+'.invalid/rest/v1/rpc/'+(institution==='aviation'?'oq_aviation_stage_v1':'oq_stage_v1'));
    const event=JSON.parse(opt.body).p_event;
+   if(fa)assert.ok(event.content.classes.length===32&&event.content.classes.every(x=>x.slides.length===8));
    assert(!JSON.stringify(event).includes('"answer":'));
    const r=await receive(event,opt.headers['x-oq-delivery']);
    stageCount++;

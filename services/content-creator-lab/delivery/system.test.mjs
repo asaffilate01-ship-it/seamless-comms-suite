@@ -242,7 +242,11 @@ test("unique cohort, KR-20, answer analysis and suppressed small groups", (t) =>
       choice: 0,
       revision: s.revision,
     });
+    assert.deepEqual(exam(id,f.actor("tutor"),"studying",{action:"preparation"}),[]);
     exam(id, a, "studying", { action: "submit", revision: s.revision });
+    const topics=exam(id,f.actor("tutor"),"studying",{action:"preparation"});
+    assert.ok(topics.length&&topics.every(x=>typeof x==="string"));
+    assert.throws(()=>exam(id,f.actor("finance"),"studying",{action:"preparation"}));
   }
   const result = exam(f.id, f.actor("assessor"), "studying", {
     action: "report",

@@ -75,7 +75,7 @@ export function exchange(db, config, assigned, now = Date.now) {
       );
       return { module, url, digest, caption };
     });
-    const questions = bankFor(org, config.runs[id].plan).map(
+    const questions = bankFor(org, config.runs[id].plan,config.faDraft).map(
       ({ outcome, prompt, options }) => ({ outcome, prompt, options }),
     );
     const content = {

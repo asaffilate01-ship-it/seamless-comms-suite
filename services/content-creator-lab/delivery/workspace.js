@@ -25,6 +25,7 @@ export async function workspace({
     add(detail, "summary", label);
     const form = add(detail, "form");
     const titles = {
+      slide: "Slide number",
       reference: "Invoice reference",
       minor: "Amount in minor units · " + info.currency,
       lesson: "Lesson number",
@@ -49,7 +50,7 @@ export async function workspace({
         el.minLength = 4;
         el.maxLength = 1200;
       } else if (["date", "due"].includes(k)) el.type = "date";
-      else if (["minor", "score", "minutes", "lesson"].includes(k)) {
+      else if (["minor", "score", "minutes", "lesson", "slide"].includes(k)) {
         el.type = "number";
         el.min = ["score", "minutes"].includes(k) ? 0 : 1;
         if (k === "score") el.max = 100;
@@ -71,7 +72,7 @@ export async function workspace({
           [...new FormData(form)].map(([k, v]) => [k.slice(7), v]),
         ),
       };
-      for (const k of ["minor", "score", "minutes", "lesson"])
+      for (const k of ["minor", "score", "minutes", "lesson", "slide"])
         if (k in payload) payload[k] = Number(payload[k]);
       if (!confirm(label + "? This decision is recorded.")) return;
       perform(async () => {
@@ -84,6 +85,52 @@ export async function workspace({
         await refresh();
       });
     };
+  }
+  if(info.threads && view?.phase==="draft"){
+    const box=panel("Editorial review · "+info.threads.filter(x=>!x.closed).length+" open");
+    add(box,"p","Review a specific lesson and slide. The author replies against the current revision before independent resolution.");
+    if(role==="reviewer")action(box,"commentSlide","Request a revision","lesson slide evidence",{edition:view.revision});
+    for(const item of info.threads){
+      add(box,"h3","Lesson "+item.lesson+" · Slide "+item.slide+" · Revision "+item.edition);
+      add(box,"p",item.reason);
+      for(const reply of item.replies)add(box,"p","Author · "+reply.edition+" · "+reply.reason);
+      const fixed={item:item.id,edition:view.revision};
+      if(item.closed)add(box,"p","Resolved · "+item.closed.reason);
+      else if(role==="author")action(box,"replySlide","Reply to reviewer","evidence",fixed);
+      else if(item.replies.at(-1)?.edition===view.revision)action(box,"resolveSlide","Resolve after review","evidence",fixed);
+    }
+  }
+  if(info.available?.length||info.actions?.length){
+    const open=info.actions.filter(x=>!x.closed);
+    const box=panel("Evidence and follow-up · "+open.length+" open");
+    add(box,"p","Use existing evidence references only. No personal or sensitive case details. These checks do not issue awards, process refunds or submit claims.");
+    for(const item of info.available)action(box,"openAction",item.title,"date evidence",{kind:item.kind});
+    for(const a of [...info.actions].sort((a,b)=>a.due.localeCompare(b.due))){
+      add(box,"h3",a.title+" · "+(a.closed?"Checked":a.overdue?"Overdue":"Due")+" · "+a.due);
+      add(box,"p",a.reason+" · "+a.evidence+" · "+a.owner);
+      if(a.closed)add(box,"p",a.closed.reason+" · "+a.closed.evidence);
+      else if(a.owner===role)action(box,"checkAction","Verify "+a.evidence,"evidence",{item:a.id});
+    }
+  }
+  if(info.centre){
+    const {totals:t,matrix,finance}=info.centre;
+    const box=panel("Assigned programmes · "+t.runs+" registrations");
+    add(box,"p",t.attended+" of "+t.planned+" scheduled attendances confirmed · "+t.completed+" internal completions · "+t.overdue+" overdue of "+t.open+" open actions");
+    for(const f of finance){
+      const amount=n=>new Intl.NumberFormat(undefined,{style:"currency",currency:f.currency}).format(n/100);
+      add(box,"p",amount(f.billed)+" billed · "+amount(f.received)+" paid · "+amount(f.outstanding)+" outstanding");
+    }
+    if(matrix.length){
+      add(box,"h3","Employer and practical evidence");
+      for(const row of matrix)add(box,"p",row.run.slice(0,8)+" · "+row.title+" · "+row.due+" · "+row.state);
+      add(box,"button","Export review matrix").onclick=()=>{
+        const data=["Registration,Review,Due,Status",...matrix.map(r=>[r.run,r.title,r.due,r.state].join(","))];
+        const a=document.createElement("a");
+        a.download="assigned-evidence.csv";
+        a.href=URL.createObjectURL(new Blob([data.join("\r\n")],{type:"text/csv"}));
+        a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+      };
+    }
   }
   if (role === "registrar") {
     const p = panel("Admissions · " + info.admission);
