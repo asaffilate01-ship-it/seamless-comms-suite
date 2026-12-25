@@ -3877,6 +3877,84 @@ export type Database = {
           },
         ]
       }
+      dishbee_factory_binding_attempts: {
+        Row: {
+          accepted_at: string | null
+          connection_id: string
+          control_plane_hash: string
+          control_plane_suffix: string
+          created_at: string
+          external_tenant_id: string
+          location_mappings: NonNullable<Json>
+          provisioning_job_id: string
+          receipt: Json | null
+          runtime_credential_id: string
+          runtime_key_id: string
+          state: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          connection_id: string
+          control_plane_hash: string
+          control_plane_suffix: string
+          created_at?: string
+          external_tenant_id: string
+          location_mappings: NonNullable<Json>
+          provisioning_job_id: string
+          receipt?: Json | null
+          runtime_credential_id: string
+          runtime_key_id: string
+          state?: string
+          tenant_id: string
+        }
+        Update: {
+          accepted_at?: string | null
+          connection_id?: string
+          control_plane_hash?: string
+          control_plane_suffix?: string
+          created_at?: string
+          external_tenant_id?: string
+          location_mappings?: NonNullable<Json>
+          provisioning_job_id?: string
+          receipt?: Json | null
+          runtime_credential_id?: string
+          runtime_key_id?: string
+          state?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dishbee_factory_binding_attempts_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: true
+            referencedRelation: "product_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dishbee_factory_binding_attempts_provisioning_job_id_fkey"
+            columns: ["provisioning_job_id"]
+            isOneToOne: false
+            referencedRelation: "provisioning_jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dishbee_factory_binding_attempts_runtime_credential_id_fkey"
+            columns: ["runtime_credential_id"]
+            isOneToOne: false
+            referencedRelation: "platform_service_credentials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dishbee_factory_binding_attempts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       document_records: {
         Row: {
           created_at: string
@@ -4926,6 +5004,49 @@ export type Database = {
             referencedColumns: ["id", "brand_id", "tenant_id", "product_key"]
           },
         ]
+      }
+      integration_provider_catalogue: {
+        Row: {
+          capabilities: string[]
+          countries: string[]
+          created_at: string
+          display_name: string
+          documentation_url: string | null
+          integration_mode: string
+          metadata: NonNullable<Json>
+          provider_family: string
+          provider_key: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          capabilities?: string[]
+          countries?: string[]
+          created_at?: string
+          display_name: string
+          documentation_url?: string | null
+          integration_mode?: string
+          metadata?: NonNullable<Json>
+          provider_family: string
+          provider_key: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          capabilities?: string[]
+          countries?: string[]
+          created_at?: string
+          display_name?: string
+          documentation_url?: string | null
+          integration_mode?: string
+          metadata?: NonNullable<Json>
+          provider_family?: string
+          provider_key?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       intelligence_jobs: {
         Row: {
@@ -6294,6 +6415,142 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      portfolio_assets: {
+        Row: {
+          architecture_role: string
+          audit_status: string | null
+          canonical_product_key: string | null
+          canonical_repository_url: string | null
+          common_services: string[]
+          created_at: string
+          id: string
+          links_to: string | null
+          live_url: string | null
+          migration_stage: string
+          migration_structure: string | null
+          name: string
+          owner_notes: string | null
+          parent_landlord: string | null
+          proposed_role: string
+          repository_url: string | null
+          source_row: number
+          stage_progress: number
+          target_mode: string
+          tenant_id: string
+          traits: string[]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          architecture_role: string
+          audit_status?: string | null
+          canonical_product_key?: string | null
+          canonical_repository_url?: string | null
+          common_services?: string[]
+          created_at?: string
+          id?: string
+          links_to?: string | null
+          live_url?: string | null
+          migration_stage?: string
+          migration_structure?: string | null
+          name: string
+          owner_notes?: string | null
+          parent_landlord?: string | null
+          proposed_role: string
+          repository_url?: string | null
+          source_row: number
+          stage_progress?: number
+          target_mode?: string
+          tenant_id: string
+          traits?: string[]
+          updated_at?: string
+        }
+        Update: {
+          architecture_role?: string
+          audit_status?: string | null
+          canonical_product_key?: string | null
+          canonical_repository_url?: string | null
+          common_services?: string[]
+          created_at?: string
+          id?: string
+          links_to?: string | null
+          live_url?: string | null
+          migration_stage?: string
+          migration_structure?: string | null
+          name?: string
+          owner_notes?: string | null
+          parent_landlord?: string | null
+          proposed_role?: string
+          repository_url?: string | null
+          source_row?: number
+          stage_progress?: number
+          target_mode?: string
+          tenant_id?: string
+          traits?: string[]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portfolio_assets_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portfolio_migration_events: {
+        Row: {
+          actor_user_id: string | null
+          asset_id: string
+          created_at: string
+          details: NonNullable<Json>
+          event_type: string
+          from_stage: string | null
+          id: string
+          tenant_id: string
+          to_stage: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actor_user_id?: string | null
+          asset_id: string
+          created_at?: string
+          details?: NonNullable<Json>
+          event_type: string
+          from_stage?: string | null
+          id?: string
+          tenant_id: string
+          to_stage?: string | null
+        }
+        Update: {
+          actor_user_id?: string | null
+          asset_id?: string
+          created_at?: string
+          details?: NonNullable<Json>
+          event_type?: string
+          from_stage?: string | null
+          id?: string
+          tenant_id?: string
+          to_stage?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portfolio_migration_events_tenant_id_asset_id_fkey"
+            columns: ["tenant_id", "asset_id"]
+            isOneToOne: false
+            referencedRelation: "portfolio_assets"
+            referencedColumns: ["tenant_id", "id"]
+          },
+          {
+            foreignKeyName: "portfolio_migration_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       practice_client_portal_access: {
         Row: {
@@ -8097,6 +8354,78 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_location_links: {
+        Row: {
+          created_at: string
+          external_location_id: string
+          id: string
+          last_verified_at: string | null
+          metadata: NonNullable<Json>
+          product_connection_id: string
+          product_key: string
+          status: string
+          tenant_id: string
+          tenant_location_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          external_location_id: string
+          id?: string
+          last_verified_at?: string | null
+          metadata?: NonNullable<Json>
+          product_connection_id: string
+          product_key: string
+          status?: string
+          tenant_id: string
+          tenant_location_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          external_location_id?: string
+          id?: string
+          last_verified_at?: string | null
+          metadata?: NonNullable<Json>
+          product_connection_id?: string
+          product_key?: string
+          status?: string
+          tenant_id?: string
+          tenant_location_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_location_links_product_connection_id_fkey"
+            columns: ["product_connection_id"]
+            isOneToOne: false
+            referencedRelation: "product_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_location_links_product_key_fkey"
+            columns: ["product_key"]
+            isOneToOne: false
+            referencedRelation: "product_catalogue"
+            referencedColumns: ["product_key"]
+          },
+          {
+            foreignKeyName: "product_location_links_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_location_links_tenant_location_id_fkey"
+            columns: ["tenant_location_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_locations"
             referencedColumns: ["id"]
           },
         ]
@@ -11892,6 +12221,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      get_product_location_links: { Args: { _tenant: string }; Returns: Json }
       get_rrci_access: { Args: { _workspace?: string }; Returns: Json }
       get_tenant_control_plane: { Args: { _tenant: string }; Returns: Json }
       get_tenant_product_readiness: {
@@ -12188,6 +12518,7 @@ export type Database = {
         Args: { _listing: string; _tenant: string }
         Returns: Json
       }
+      haccora_counts_evidence_valid: { Args: { p: Json }; Returns: boolean }
       has_tenant_entitlement: {
         Args: { _service: string; _tenant: string }
         Returns: boolean
@@ -12295,6 +12626,15 @@ export type Database = {
         }
         Returns: string
       }
+      platform_dishbee_family_readiness: {
+        Args: { _tenant: string }
+        Returns: Json
+      }
+      platform_haccora_pilot_readiness: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      platform_haccora_readiness: { Args: { _tenant: string }; Returns: Json }
       platform_link_product: {
         Args: {
           _base_url?: string
@@ -12390,6 +12730,15 @@ export type Database = {
           _primary?: boolean
           _product: string
           _tenant: string
+        }
+        Returns: string
+      }
+      platform_upsert_product_location_link: {
+        Args: {
+          _connection: string
+          _external_location: string
+          _metadata?: Json
+          _tenant_location: string
         }
         Returns: string
       }

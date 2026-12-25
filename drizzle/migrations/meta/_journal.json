@@ -106,6 +106,41 @@
       "when": 1798217176629,
       "tag": "0014_education_institution_list",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798229720586,
+      "tag": "0015_portfolio_inventory",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798229764286,
+      "tag": "0016_portfolio_connect",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798229773440,
+      "tag": "0017_quantminster_connect",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798229819189,
+      "tag": "0018_dishbee_family",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798229840918,
+      "tag": "0019_location_readiness",
+      "breakpoints": true
     }
   ]
 }

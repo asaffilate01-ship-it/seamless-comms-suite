@@ -3,8 +3,8 @@ import { readFile, readdir } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 
 // Disposable embedded PostgreSQL only. Never reads deployment credentials.
-// Rebuilds the hosted path (20 baseline sources, then every tracked Drizzle
-// entry after 0000) and rehearses the prepared forward candidates on top.
+// Rebuilds the hosted path as it stood before entries 0015-0019 (20 baseline
+// sources, then tracked Drizzle entries 0001-0014) and rehearses the prepared forward candidates on top.
 const root = new URL('../', import.meta.url);
 const text = path => readFile(new URL(path, root), 'utf8');
 const db = new PGlite();
@@ -23,7 +23,8 @@ for (const version of baseline) {
     await db.query('INSERT INTO auth.users(id,email) VALUES($1,$2)', [id, 'fixture@example.invalid']);
   await db.exec(await text('supabase/migrations/' + match[0]));
 }
-const tracked = (await readdir(new URL('drizzle/migrations/', root))).filter(n => /^\d{4}_.+\.sql$/.test(n) && !n.startsWith('0000_')).sort();
+const tracked = (await readdir(new URL('drizzle/migrations/', root))).filter(n => /^\d{4}_.+\.sql$/.test(n) && !n.startsWith('0000_') && n < '0015').sort();
+assert.equal(tracked.length, 14, 'the hosted path before this upgrade is tracked entries 0001-0014');
 for (const name of tracked) await db.exec('begin;' + await text('drizzle/migrations/' + name) + '\ncommit;');
 
 const scalar = async (sql, params = []) => Object.values((await db.query(sql, params)).rows[0])[0];
@@ -83,6 +84,10 @@ const state = async () => JSON.stringify([await fingerprint(), await catalogue()
   await scalar("select count(*)::int from pg_class where relnamespace='public'::regnamespace"),
   await scalar("select count(*)::int from pg_proc where pronamespace='public'::regnamespace")]);
 
+// The hosted database hands every privilege on new public tables and functions to
+// visitors and signed-in users by default. Reproduce that so the checks below are honest.
+await db.exec(`ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;
+ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated, service_role;`);
 const pristine = await state();
 // Every candidate first runs and rolls back without leaving a trace.
 async function rehearse(path) {
@@ -105,6 +110,9 @@ const unchanged = async label => {
 // 1. Portfolio inventory.
 const inventory = await rehearse('docs/factory/portfolio-inventory-candidate.sql');
 await assert.rejects(db.exec('begin;' + inventory), /already exists/); await db.exec('rollback');
+assert.equal(await scalar("select has_table_privilege('anon','public.portfolio_assets','delete')"), true, 'hosted defaults leave the inventory tables too open');
+await rehearse('docs/factory/portfolio-privileges-candidate.sql');
+assert.equal(await scalar("select has_table_privilege('authenticated','public.portfolio_assets','select,insert,update') and has_table_privilege('authenticated','public.portfolio_migration_events','select,insert') and not has_table_privilege('authenticated','public.portfolio_migration_events','update')"), true);
 for (const table of ['portfolio_assets', 'portfolio_migration_events']) {
   assert.equal(await scalar("select relrowsecurity from pg_class where oid=('public.'||$1)::regclass", [table]), true);
   for (const privilege of ['select', 'insert', 'update', 'delete'])
