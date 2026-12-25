@@ -374,7 +374,14 @@ export function operations(db, staff, now = () => Date.now(), policy, seats) {
         };
       } else if (action === "message") {
         check(roles.includes(p.to) && p.to !== role && s.messages.length < 100);
-        s.messages.push({ from: role, to: p.to, text: p.reason, at });
+        if (p.replyTo !== undefined)
+          check(ref(p.replyTo) && s.messages.some(m=>m.id===p.replyTo && m.from===p.to && m.to===role));
+        s.messages.push({ id:request, from: role, to: p.to, text: p.reason, at,
+          ...(p.replyTo ? {replyTo:p.replyTo} : {}) });
+      } else if (action === "readMessage") {
+        const message = s.messages.find(m=>m.id===p.item && m.to===role);
+        check(ref(p.item) && message && !message.readAt);
+        message.readAt=at;
       } else throw Error("Unknown operation");
       s.revision++;
       db.prepare("insert or replace into edu_run values(?,?,?,?,?)").run(

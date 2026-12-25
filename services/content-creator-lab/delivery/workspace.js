@@ -27,7 +27,7 @@ export async function workspace({
     const titles = {
       slide: "Slide number",
       reference: "Invoice reference",
-      minor: "Amount in minor units · " + info.currency,
+      minor: "Amount · " + info.currency,
       lesson: "Lesson number",
       minutes: "Verified CPD minutes",
       score: "Score out of 100",
@@ -50,7 +50,8 @@ export async function workspace({
         el.minLength = 4;
         el.maxLength = 1200;
       } else if (["date", "due"].includes(k)) el.type = "date";
-      else if (["minor", "score", "minutes", "lesson", "slide"].includes(k)) {
+      else if (k === "minor") moneyField(el, info.currency, false);
+      else if (["score", "minutes", "lesson", "slide"].includes(k)) {
         el.type = "number";
         el.min = ["score", "minutes"].includes(k) ? 0 : 1;
         if (k === "score") el.max = 100;
@@ -73,8 +74,8 @@ export async function workspace({
         ),
       };
       for (const k of ["minor", "score", "minutes", "lesson", "slide"])
-        if (k in payload) payload[k] = Number(payload[k]);
-      if (!confirm(label + "? This decision is recorded.")) return;
+        if (k in payload) payload[k] = k==="minor" ? minorUnits(payload[k]) : Number(payload[k]);
+      if (!confirm(label + (payload.minor!=null?" · "+money(payload.minor):"") + "? This decision is recorded.")) return;
       perform(async () => {
         await request(base + "/office", {
           action: code,
@@ -637,6 +638,7 @@ export async function workspace({
         );
     };
   }
+  launchpad({add,body,view,role,info,action,base,request,perform,refresh});
   finishOverview();
 }
 const desks={
@@ -677,8 +679,8 @@ function overview({body,add,role,view,info,base,perform,request,refresh,action})
   denominator=fees.reduce((a,x)=>a+x.minor,0);numerator=fees.reduce((a,x)=>a+x.paid,0);label="Fees collected";
   card("Billed",money(denominator),"This registration");card("Received",money(numerator),"Allocated receipts");card("Outstanding",money(denominator-numerator),"All invoices");
  }else if(["moderator","assessor"].includes(role)){
-  numerator=modules.filter(x=>x.confirmed).length;label="Verified modules";
-  card("Assessed",modules.length,"Modules");card("To verify",modules.length-numerator,"Module decisions");card("Open evidence",open.length,"Assigned workflow");
+  numerator=modules.filter(x=>x.confirmed).length;denominator = modules.length; label = "Verified assessed results";
+  card("Assessed",modules.length,"Modules");card("To verify",modules.length-numerator,"Module decisions");card("Course coverage",numerator+" / "+lessons,"Verified lessons");
  }else if(role==="appealReviewer"){
   card("Review stage",view.stage||"Waiting","Current decision");card("Revision",view.revision,"Academic record");card("Updates",view.notifications?.length||0,"Messages");
  }else{
@@ -858,4 +860,154 @@ function studyTools(detail,add,request,base,perform){
   const url=URL.createObjectURL(new Blob([[l.title,l.explanation,l.workedExample,l.activity,l.quiz,l.revision].join("\n\n")],{type:"text/plain"}));
   a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
  }));
+}
+
+// Keep money as decimal text until submission. Never round a floating-point input.
+function minorUnits(text) {
+  if (!/^[0-9]{1,8}([.,][0-9]{1,2})?$/.test(text)) throw Error("conflict");
+  const [whole, fraction = ""] = text.split(/[.,]/);
+  return Number(whole + fraction.padEnd(2, "0"));
+}
+function moneyField(input, currency, allowZero) {
+  input.type="text";
+  input.inputMode="decimal";
+  input.pattern="[0-9]{1,8}([.,][0-9]{1,2})?";
+  input.placeholder=currency==="EUR"?"120,00":"120.00";
+  const output=document.createElement("output");
+  output.setAttribute("aria-live","polite");
+  input.after(output);
+  input.addEventListener("input",()=>{
+    input.setCustomValidity("");
+    output.textContent="";
+    if(!input.value)return;
+    try{
+      const minor=minorUnits(input.value);
+      if((!allowZero && !minor)||minor>=1000000000)throw Error();
+      output.textContent=new Intl.NumberFormat(currency==="EUR"?"de-DE":"en-GB",{style:"currency",currency}).format(minor/100);
+    }catch{
+      output.textContent="Enter an amount below 10 million with up to two decimals. Omit thousands separators.";
+      input.setCustomValidity(output.textContent);
+    }
+  });
+}
+
+function launchpad({add,body,view,role,info,action,base,request,perform,refresh}) {
+  const root=body.querySelector(".hub"),hero=root.querySelector(".hubHero");
+  const de=info.currency==="EUR";
+  const t=(en,german)=>de?german:en;
+  const date=n=>new Date(n).toLocaleString(de?"de-DE":"en-GB",{dateStyle:"medium",timeStyle:"short"});
+  const panels=[...body.querySelectorAll("details,section")].filter(n=>!n.parentElement.closest("details,section"));
+  const label=n=>n.querySelector("summary,h2,h3")?.textContent || n.querySelector("button")?.textContent;
+  const jump=n=>{
+    if(n.tagName==="DETAILS")n.open=true;
+    n.tabIndex=-1;n.focus({preventScroll:true});n.scrollIntoView({block:"start"});
+  };
+  const link=(parent,title,n)=>{const b=add(parent,"button",title);b.type="button";b.onclick=()=>jump(n);return b};
+  const box=title=>{const p=add(root,"details");p.className="deskGroup";add(p,"summary",title);return p};
+  const messages=[...(view.notifications||[])].reverse();
+  const unread=messages.filter(m=>m.to===role&&m.id&&!m.readAt);
+  const mail=box(t("Inbox","Postfach")+" · "+messages.length);
+  const compose=body.querySelector('select[name="to"]')?.closest("details");
+  if(compose)link(mail,t("New message","Neue Nachricht"),compose);
+  if(!messages.length)add(mail,"p",t("No messages for this registration.","Keine Nachrichten für diese Anmeldung."));
+  const send=(code,payload,key)=>perform(async()=>{
+    await request(base+"/decisions",{action:code,request:key,revision:view.revision,payload});
+    await refresh();
+    const updated=body.querySelector(".deskInbox");if(updated)jump(updated);
+  });
+  mail.classList.add("deskInbox");
+  const filter=add(mail,"input");filter.type="search";filter.placeholder=t("Search messages","Nachrichten suchen");filter.setAttribute("aria-label",filter.placeholder);
+  filter.oninput=()=>{for(const a of mail.querySelectorAll("article"))a.hidden=!a.textContent.toLowerCase().includes(filter.value.toLowerCase().trim())};
+  for(const m of messages){
+    const a=add(mail,"article");
+    add(a,"strong",m.from+" → "+m.to);
+    add(a,"p",date(m.at)+(m.readAt?" · "+t("Read","Gelesen"):""));
+    const parent=messages.find(x=>m.replyTo&&x.id===m.replyTo);
+    if(parent)add(a,"small",t("Reply to ","Antwort auf ")+parent.text.slice(0,80));
+    add(a,"p",m.text);
+    if(m.to===role&&m.id&&view.phase!=="closed"){
+      if(!m.readAt){
+        const key=crypto.randomUUID();
+        add(a,"button",t("Mark read","Als gelesen markieren")).onclick=()=>send("readMessage",{item:m.id,reason:"Recipient acknowledged message"},key);
+      }
+      const d=add(a,"details");add(d,"summary",t("Reply","Antworten"));
+      const f=add(d,"form"),input=add(add(f,"label",t("Private reply","Private Antwort")),"textarea");
+      input.required=true;input.minLength=4;input.maxLength=1200;
+      let key=crypto.randomUUID();input.oninput=()=>key=crypto.randomUUID();
+      add(f,"button",t("Send to ","Senden an ")+m.from);
+      f.onsubmit=e=>{e.preventDefault();if(input.value.trim().length>=4)send("message",{to:m.from,replyTo:m.id,reason:input.value.trim()},key)};
+    }
+  }
+  const calendar=box(t("Class schedule","Stundenplan"));
+  const slots=[...(view.sessions||[])].sort((a,b)=>a.start-b.start);
+  const upcoming=slots.filter(x=>x.finish>Date.now()||x.start>Date.now());
+  add(calendar,"p",Intl.DateTimeFormat().resolvedOptions().timeZone);
+  if(!slots.length)add(calendar,"p",t("No sessions available for this role.","Keine Termine für diese Rolle verfügbar."));
+  for(const slot of slots){
+    const a=add(calendar,"article");
+    add(a,"strong",date(slot.start)+" · "+slot.mode);
+    add(a,"p",[slot.lesson&&t("Lesson ","Lektion ")+slot.lesson,slot.room,slot.finish&&date(slot.finish)].filter(Boolean).join(" · "));
+  }
+  let support;
+  if(info.progression){
+    support=box(t("Progression and support","Beratung und Übergang"));
+    add(support,"p","Record references only. Keep personal documents with the authorised adviser. No external disclosure, visa decision or job offer is made.");
+    if(role==="learner")for(const kind of info.routes)action(support,"requestSupport","Request "+kind+" support","evidence",{kind});
+    for(const r of info.progression){
+      add(support,"h3",r.kind+" · "+r.status);
+      add(support,"small",r.updated);
+      for(const e of r.log||[])add(support,"p",e.date+" · "+e.stage+" · "+e.evidence);
+      if(r.next)action(support,"advanceSupport","Record next step · "+r.next,"evidence",{item:r.id,stage:r.next});
+      if(!r.withdrawn&&role==="learner")action(support,"withdrawSupport","Withdraw "+r.kind+" request","evidence",{item:r.id});
+    }
+  }
+  let room;
+  if(["tutor","registrar","director"].includes(role)){
+    room=box(t("Classroom check","Raumprüfung"));
+    add(room,"p","Session checklist only. Confirm touch calibration and the remote learner experience manually. No recording is kept.");
+    const status=add(room,"output");status.setAttribute("aria-live","polite");
+    const checks=["Touch display calibrated","Remote participant can see the lesson","Microphone and echo checked","Captions and accessibility checked","Private notes hidden","Offline pack and backup connection ready"];
+    const fields=checks.map(s=>{const l=add(room,"label");l.className="roomCheck";const x=add(l,"input");x.type="checkbox";x.onchange=update;add(l,"span",s);return x});
+    function update(){status.textContent=fields.filter(f=>f.checked).length+" / "+fields.length+" checks confirmed"}
+    update();
+    const result=add(room,"p");result.setAttribute("role","status");
+    add(room,"button","List available device counts").onclick=async()=>{
+      try{
+        const list=await navigator.mediaDevices.enumerateDevices();
+        result.textContent=["audioinput","videoinput","audiooutput"].map(k=>k+" · "+list.filter(x=>x.kind===k).length).join(" / ")+" · Visibility depends on permissions.";
+      }catch{result.textContent="Device list unavailable. Check the meeting app."}
+    };
+    add(room,"button","Test speaker").onclick=async()=>{
+      let ctx;
+      try{
+        ctx=new AudioContext();await ctx.resume();
+        const tone=ctx.createOscillator(),gain=ctx.createGain();
+        tone.connect(gain).connect(ctx.destination);gain.gain.value=.035;
+        tone.onended=()=>ctx.close();tone.start();tone.stop(ctx.currentTime+.4);
+        result.textContent="Confirm you heard the test tone.";
+      }catch{ctx?.close();result.textContent="Check speaker permissions in the meeting app."}
+    };
+    add(room,"button","Reset checks").onclick=()=>{fields.forEach(f=>f.checked=false);update();result.textContent=""};
+  }
+  const queue=box(t("Work queue","Aufgaben"));
+  const priority={registrar:/Admissions|Case file/,finance:/Finance review|invoice/i,tutor:/Register checks|Classroom/,learner:/Handout|Lesson help/,author:/Editorial|Prepare draft/,reviewer:/Editorial|Programme setup/,moderator:/Module results/,assessor:/Outcome evidence|Module results/,director:/Programme setup|Assigned programmes/,appealReviewer:/Uphold|Request reassessment/};
+  const quick=panels.find(n=>priority[role]?.test(label(n)));
+  const due=(info.actions||[]).filter(a=>a.owner===role&&!a.closed).sort((a,b)=>a.due.localeCompare(b.due));
+  const evidence=panels.find(n=>label(n)?.startsWith("Evidence and follow-up"));
+  if(evidence)for(const a of due)link(queue,(a.overdue?"Overdue · ":"")+a.due+" · "+a.title,evidence);
+  if(support)link(queue,label(support),support);
+  if(room)link(queue,label(room),room);
+  for(const p of panels)if(p!==compose&&label(p))link(queue,"→ "+label(p),p);
+  const main=due.length&&evidence?evidence:unread.length?mail:quick||queue;
+  link(hero,unread.length&&main===mail?t("Unread messages","Ungelesene Nachrichten")+" · "+unread.length:label(main)+" →",main);
+  if(upcoming.length)link(hero,t("Next class","Nächster Kurs")+" · "+date(upcoming[0].start),calendar);
+  const nav=add(body,"nav");nav.className="deskNav";nav.setAttribute("aria-label",t("Academic shortcuts","Schnellzugriff"));
+  body.prepend(nav);
+  const icons=["M3 10L12 3L21 10V21H15V14H9V21H3Z","M4 4H20V20H4ZM8 9H16M8 14H14","M3 6H21V21H3ZM7 3V8M17 3V8M3 11H21","M3 5H21V19H3ZM3 6L12 13L21 6","M4 6H20M4 12H20M4 18H20"];
+  const buttons=[[t("Today","Heute"),hero],[t("Tasks","Aufgaben"),queue],[t("Dates","Termine"),calendar],[t("Inbox","Postfach")+(unread.length?" ("+unread.length+")":""),mail],[t("More","Mehr"),root.querySelector(".hubTools")]];
+  buttons.forEach(([name,target],i)=>{
+    const b=link(nav,name,target),ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg"),path=document.createElementNS(ns,"path");
+    svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");path.setAttribute("d",icons[i]);svg.append(path);b.prepend(svg);
+    if(i===4)b.onclick=()=>{jump(target);target.querySelector("input").focus({preventScroll:true})};
+  });
 }
