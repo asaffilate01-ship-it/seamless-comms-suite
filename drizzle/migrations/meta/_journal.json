@@ -99,6 +99,13 @@
       "when": 1798069718914,
       "tag": "0013_education_course_studio",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798217176629,
+      "tag": "0014_education_institution_list",
+      "breakpoints": true
     }
   ]
 }
