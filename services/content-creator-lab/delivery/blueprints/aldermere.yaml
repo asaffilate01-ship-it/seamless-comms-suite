@@ -26,6 +26,10 @@ services:
         value: /var/data/aldermere.sqlite
       - key: EDU_TENANT
         sync: false
+      - key: EDU_STUDIO_TENANT
+        sync: false
+      - key: EDU_PORTAL_ORIGIN
+        sync: false
       - key: EDU_RUNS
         sync: false
       - key: EDU_INITIALISE

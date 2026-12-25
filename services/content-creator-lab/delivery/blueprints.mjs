@@ -30,7 +30,7 @@ services:
         value: /var/data
       - key: EDU_DB
         value: /var/data/${org}.sqlite
-${["EDU_TENANT","EDU_RUNS","EDU_INITIALISE","SUPABASE_URL","SUPABASE_PUBLISHABLE_KEY"].map(key=>"      - key: "+key+"\n        sync: false").join("\n")}
+${["EDU_TENANT","EDU_STUDIO_TENANT","EDU_PORTAL_ORIGIN","EDU_RUNS","EDU_INITIALISE","SUPABASE_URL","SUPABASE_PUBLISHABLE_KEY"].map(key=>"      - key: "+key+"\n        sync: false").join("\n")}
 `;
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href)

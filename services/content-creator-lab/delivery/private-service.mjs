@@ -1,3 +1,4 @@
+import { releaseIssues } from "./release.mjs";
 import { runtime } from "./runtime.mjs";
 import {engagement,recordSummary} from "./engagement.mjs";
 import {centreReport} from "./casework.mjs";
@@ -89,6 +90,7 @@ export function delivery(config, send = fetch) {
     };
     db.exec("BEGIN IMMEDIATE");
     bind("institution", [org, tenant, config.auth]);
+    const rosterRoles=new Map();
     for (const [key, { staff, plan, registration, market }] of Object.entries(
       runs,
     )) {
@@ -99,6 +101,10 @@ export function delivery(config, send = fetch) {
           Object.values(staff).every(uuid) &&
           ["UK", "PK", "DE"].includes(market),
       );
+      for(const [role,subject] of Object.entries(staff)){
+        check(!rosterRoles.has(subject)||rosterRoles.get(subject)===role);
+        rosterRoles.set(subject,role);
+      }
       const course = specialCourse(org,plan,config.faDraft) ?? pack(plan, org);
       bind("run/" + key, [
         Object.entries(staff).sort(),
@@ -142,9 +148,13 @@ export function delivery(config, send = fetch) {
       check(Buffer.byteLength(body) <= 512000);
       const url = new URL(path, "https://private.invalid");
       check(url.origin === "https://private.invalid");
-      const mine = ([, item]) =>
-        Object.hasOwn(item.staff, actor.role) &&
-        item.staff[actor.role] === actor.id;
+      const mine = ([key,item]) => {
+        if(!Object.hasOwn(item.staff,actor.role)||item.staff[actor.role]!==actor.id)return false;
+        if(actor.role!=="learner"||!config.requireRelease)return true;
+        const state=item.op.view(actor,key);
+        return Boolean(state && !["draft","reviewed"].includes(state.phase) &&
+          releaseIssues(config,key,item.op.edition(actor,key,item.course)).length===0);
+      };
       if (method === "GET" && url.pathname === "/runs")
         return reply(200, {
           role: actor.role,
@@ -247,6 +257,7 @@ export function delivery(config, send = fetch) {
               ...config,
               runs: { [id]: config.runs[id] },
             }, view).issues;
+            info.checks.push(...releaseIssues(config,id,course));
             if (view?.phase === "decision")
               info.externalReady = reviewed(config, id, view);
           }
@@ -261,7 +272,10 @@ export function delivery(config, send = fetch) {
           }
       }
       if (route === "exchange") {
-        if (method === "POST") connect.release(actor, id);
+        if (method === "POST") {
+          check(!releaseIssues(config,id,course).length);
+          connect.release(actor, id);
+        }
         try {
           return reply(200, connect.status(id, actor));
         } catch {
@@ -310,6 +324,7 @@ export function delivery(config, send = fetch) {
           check(!Object.hasOwn(payload, "base"));
           payload.base = run.course;
         }
+        if(action==="enrol" || action==="session")check(!releaseIssues(config,id,course).length);
         if (action === "enrol" && config.runs[id].requireAdmission === true)
           check(accounts.view(id, actor).admission === "accepted");
 
