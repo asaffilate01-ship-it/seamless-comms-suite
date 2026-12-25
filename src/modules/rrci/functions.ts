@@ -17,7 +17,7 @@ export const listComplianceWorkspaces = createServerFn({ method: 'POST' })
 
 export const complianceOperation = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator(z.object({ workspace: z.string().uuid(), operation: browserOperations, payload: z.record(z.unknown()) }).strict())
+  .inputValidator(z.object({ workspace: z.string().uuid(), operation: browserOperations, payload: z.record(z.string(), z.unknown()) }).strict())
   .handler(async ({ context, data }) => {
     const [access] = await currentAccess(context.supabase, data.workspace);
     if (!access || access.subject !== context.userId || !access.permissions.includes(requiredPermission[data.operation])) {

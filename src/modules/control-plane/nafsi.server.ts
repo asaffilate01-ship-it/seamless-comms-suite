@@ -77,7 +77,7 @@ const shadowEnvelope = z
     evaluationId: z.string().uuid(),
     capability,
     testCaseKey: id,
-    context: z.record(z.unknown()),
+    context: z.record(z.string(), z.unknown()),
     evidenceRefs: z.array(evidenceRef).max(50),
   })
   .strict();
@@ -291,7 +291,7 @@ const eventEnvelope = z
         aggregateId: z.string().max(200).nullable(),
         revision: z.number().int().nonnegative(),
         idempotencyKey: id,
-        payload: z.record(z.unknown()),
+        payload: z.record(z.string(), z.unknown()),
       })
       .strict(),
   })

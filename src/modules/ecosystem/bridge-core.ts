@@ -60,7 +60,7 @@ export function permit(b: Binding, name: BridgeInput['contract']) {
 export const lawScope = z.object({schema_version:z.literal(1),operation:z.literal('prepare_assessment'),firm_id:id,case_id:id,request_id:id,context_revision:z.number().int().nonnegative(),kind:z.enum(['legal','correspondence'])}).strict();
 export function gatewayInput(b: Binding, raw: unknown): BridgeInput {
   if (raw && typeof raw === 'object' && 'mode' in raw && raw.mode === 'part_photo') throw new BridgeError(503, 'Photo recognition requires a separately configured vision adapter; retain manual review');
-  const body = z.object({tenantId:id,scopeId:id.optional(),contract:contract.optional(),question:z.string().min(1).max(2000).optional(),context:z.unknown(),policy:z.record(z.unknown()).optional(),mode:z.string().optional()}).strict().parse(raw);
+  const body = z.object({tenantId:id,scopeId:id.optional(),contract:contract.optional(),question:z.string().min(1).max(2000).optional(),context:z.unknown(),policy:z.record(z.string(), z.unknown()).optional(),mode:z.string().optional()}).strict().parse(raw);
   checkScope(b,body.tenantId,body.scopeId ?? body.tenantId);
   if (body.mode) throw new BridgeError(503, 'Image recognition is not enabled on this gateway; use the source manual review workflow');
   let name = body.contract;
@@ -72,7 +72,7 @@ export function gatewayInput(b: Binding, raw: unknown): BridgeInput {
   permit(b,name);
   if (body.policy?.noExternalActions === false || body.policy?.readOnly === false) throw new BridgeError(422, 'Only read-only drafts are supported');
   const payload = name === 'taxnuvia_matching'
-    ? z.object({brief:z.record(z.unknown()),candidates:z.array(z.record(z.unknown())).min(1).max(20)}).strict().parse(body.context)
+    ? z.object({brief:z.record(z.string(), z.unknown()),candidates:z.array(z.record(z.string(), z.unknown())).min(1).max(20)}).strict().parse(body.context)
     : { question: z.string().min(1).max(2000).parse(body.question), context: body.context };
   return {contract:name, scope:{tenantId:body.tenantId,scopeId:body.scopeId ?? body.tenantId},payload};
 }

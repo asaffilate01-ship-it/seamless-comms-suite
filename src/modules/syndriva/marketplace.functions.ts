@@ -80,7 +80,7 @@ const createMarketplaceSchema = z.object({
   country: z.string().length(2).nullish(),
   timezone: z.string().min(2).max(100).default("Europe/London"),
   marketplaceModes: z.array(marketplaceMode).max(9).default([]),
-  config: z.record(z.unknown()).default({}),
+  config: z.record(z.string(), z.unknown()).default({}),
 });
 
 export const createSyndrivaMarketplace = createServerFn({ method: "POST" })
@@ -118,7 +118,7 @@ const setCapabilitySchema = z.object({
   marketplaceId: uuid,
   capabilityKey: z.string().min(2).max(100),
   enabled: z.boolean(),
-  config: z.record(z.unknown()).default({}),
+  config: z.record(z.string(), z.unknown()).default({}),
 });
 
 export const setSyndrivaMarketplaceCapability = createServerFn({ method: "POST" })
@@ -156,7 +156,7 @@ const connectionSchema = z.object({
   providerKey: z.string().max(100).nullish(),
   externalRef: z.string().max(240).nullish(),
   status: z.enum(["pending", "connected", "degraded", "failed", "disabled"]).default("pending"),
-  config: z.record(z.unknown()).default({}),
+  config: z.record(z.string(), z.unknown()).default({}),
 });
 
 export const connectSyndrivaMarketplace = createServerFn({ method: "POST" })
@@ -226,7 +226,7 @@ const eventSchema = z.object({
   marketplaceId: uuid,
   eventType: z.string().regex(/^marketplace\.[a-z0-9]+([._-][a-z0-9]+)*$/),
   subjectId: z.string().max(240).nullish(),
-  payload: z.record(z.unknown()).default({}),
+  payload: z.record(z.string(), z.unknown()).default({}),
   idempotencyKey: z.string().max(240).nullish(),
   correlationId: z.string().max(240).nullish(),
   causationId: z.string().max(240).nullish(),
