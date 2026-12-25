@@ -98,6 +98,69 @@ export async function workspace({
     if (info.admission === "offered")
       action(p, "decline", "Record declined offer", "evidence");
   }
+  if (info.classroom?.length) {
+    const p = panel("Classroom and recordings");
+    p.open = true;
+    for (const item of info.classroom) {
+      const destination = new URL(item.url);
+      if (
+        destination.protocol !== "https:" ||
+        destination.username ||
+        destination.password
+      )
+        continue;
+      const link = add(
+        add(p, "p"),
+        "a",
+        (item.kind === "live" ? "Join Teams session" : "Open recording") +
+          " · Lesson " +
+          item.lesson +
+          " ↗",
+      );
+      link.href = destination.href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+    }
+  }
+  if (info.checks?.length) {
+    const p = panel("Programme setup · " + info.checks.length + " outstanding");
+    for (const issue of info.checks) add(p, "p", issue);
+  }
+  if (info.externalReady === false)
+    add(
+      body,
+      "p",
+      "Board closure requires verified independent evidence for this decision revision.",
+    );
+  if (
+    info.incidents &&
+    ["studying", "assessing", "decision", "closed"].includes(view.phase)
+  ) {
+    const p = panel(
+      "Assessment observations · " +
+        info.incidents.filter((x) => !x.resolution).length +
+        " open",
+    );
+    add(
+      p,
+      "p",
+      "Record evidence for human review. Observations never change scores.",
+    );
+    if (role !== "director" && view.phase !== "closed")
+      action(p, "observe", "Record observation", "evidence");
+    for (const item of info.incidents) {
+      add(p, "p", item.reference + " · " + item.reason);
+      if (item.resolution) add(p, "p", "Reviewed · " + item.resolution.reason);
+      else if (role === "director")
+        action(
+          p,
+          "resolveObservation",
+          "Record review of " + item.reference,
+          "evidence",
+          { reference: item.reference },
+        );
+    }
+  }
   if (info.tasks) {
     const p = panel(
       "Case file · " +

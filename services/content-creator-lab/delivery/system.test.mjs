@@ -439,3 +439,96 @@ test("reminder suppression and targeted practice leave original mark intact", (t
   assert.throws(() => send("respond", { revision: 0, choice: 0 }));
   assert.deepEqual(send("view").result, result.result);
 });
+import {
+  resources,
+  reviewed,
+  examWindow,
+  commissioning,
+} from "./commission.mjs";
+test("scoped classroom release, recording consent and external decision evidence", (t) => {
+  const { reg, id, actor, config, book, act } = fixture(t);
+  const now = Date.now(),
+    start = now - 1000;
+  reg.registration = randomUUID();
+  const entry = {
+    verified: true,
+    registration: reg.registration,
+    org: config.org,
+    tenant: config.tenant,
+    run: id,
+    expires: "2099-01-01",
+    evidence: "check",
+    start,
+    lesson: 1,
+    live: "https://teams.microsoft.com/meet/1234",
+  };
+  reg.classroom = { 1: entry };
+  const session = { start, finish: now + 60000, lesson: 1, mode: "live" };
+  const list = () =>
+    resources(
+      config,
+      id,
+      actor("learner"),
+      { sessions: [session] },
+      book.access,
+    );
+  assert.equal(list()[0].kind, "live");
+  entry.live = "https://teams.microsoft.com.invalid/meet/1234";
+  assert.deepEqual(list(), []);
+  session.finish = now - 1;
+  config.recordingOrigins = ["https://training.invalid"];
+  Object.assign(entry, {
+    recording: "https://training.invalid/private/1",
+    consent: "consent",
+    release: true,
+  });
+  assert.deepEqual(list(), []);
+  entry.captions = "captions";
+  assert.equal(list()[0].kind, "recording");
+  entry.tenant = randomUUID();
+  assert.deepEqual(list(), []);
+  reg.requireEQA = true;
+  assert.ok(commissioning(config).issues.length);
+  const decision = { phase: "decision", revision: 8 };
+  assert.equal(reviewed(config, id, decision), false);
+  reg.externalReview = {
+    ...entry,
+    tenant: config.tenant,
+    status: "confirmed",
+    revision: 8,
+    reviewer: actor("assessor").id,
+  };
+  assert.equal(reviewed(config, id, decision), false);
+  reg.externalReview.reviewer = randomUUID();
+  assert.ok(reviewed(config, id, decision));
+  assert.equal(reviewed(config, id, { ...decision, revision: 9 }), false);
+  act("assessor", "observe", { evidence: "origin" });
+  assert.equal(book.view(id, actor("learner")).incidents, undefined);
+  assert.throws(() =>
+    act("assessor", "resolveObservation", {
+      reference: "origin",
+      evidence: "review",
+    }),
+  );
+  act("director", "resolveObservation", {
+    reference: "origin",
+    evidence: "review",
+  });
+  assert.ok(book.view(id, actor("moderator")).incidents[0].resolution);
+});
+test("exam booking includes the approved extra time", () => {
+  const day = Date.parse("2026-12-15T11:00:00Z");
+  const cfg = {
+    examMinutes: 30,
+    extraMinutes: 10,
+    examWindow: {
+      opens: "2026-12-15T11:00:00Z",
+      closes: "2026-12-15T11:40:00Z",
+      approved: true,
+      evidence: "authority",
+    },
+  };
+  examWindow(cfg, day);
+  assert.throws(() => examWindow(cfg, day - 1));
+  assert.throws(() => examWindow(cfg, day + 1));
+});
