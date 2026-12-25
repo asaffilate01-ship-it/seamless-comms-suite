@@ -72,3 +72,12 @@ The default listener is local. Only set EDU_BIND_ALL=true behind a protected HTT
 Optional run settings use server-controlled references. A classroom map is keyed by one-based lesson number. Each verified record binds org, tenant, run, registration, lesson and exact scheduled start in milliseconds. Include evidence and expires. The live field accepts an HTTPS Teams join link for the scheduled live session. Availability begins 15 minutes before the session. For a recording provide an access-controlled URL without a query string, release true, consent and captions references and an exact origin in EDU_RECORDINGORIGINS. The provider must enforce viewer permissions. No meeting is created or recorded by this service.
 
 An examWindow with approved true, evidence, opens and closes gates new starts. Allow time for the entire attempt including accommodations. Observations are private to the assigned assessor, moderator and director. Director disposition is required before board closure. To require external review set requireEQA true. The server must have externalReview with verified true, org, tenant, run, registration, evidence, expires, status confirmed, an independent reviewer reference and the exact acknowledged decision revision. Renew evidence after changes. External review is never inferred from an internal mark.
+
+
+## Private operations review
+
+Run lovable-readiness.sql through the Lovable database query for Omniqora. It returns counts only. Check for exactly one enabled space per intended institution and a separate reviewer. A delivery grant is insufficient to prove connectivity, subject qualifications or permission to release. Missing spaces require verified tenant and product mappings. Do not copy bindings from another institution.
+
+GET /runs/{id}/review-batch rebuilds a review-only list for the current director or finance officer across their assigned programmes. Refresh before acting. Each task ID fingerprints a snapshot and must never serve as a payment instruction or provider idempotency key. Resolve missing or duplicate contractual instalments at source. This service does not send mail, submit claims, move money or run payroll.
+
+The assessment timeline is restricted to the assigned assessor, moderator and director. Tab visibility events are limited to 100 per sitting and do not establish misconduct. Practice revision after an error requires two successful recalls and keeps the original mark. This is formative practice and has no authority to award qualifications.

@@ -477,3 +477,17 @@ test("lesson editing, restoration, review freeze, protected exports and atomic t
   assert.equal((await (await call("learner")).json()).view.sessions.length, 2);
   assert.equal((await call("learner", "/payroll")).status, 409);
 });
+
+
+test("finance batch and activity history enforce separate grants and revocation", async (t) => {
+  const { call, revoke } = setup(t);
+  const timeline = role => call(role, "/assessment", "POST", { action: "timeline" });
+  assert.equal((await timeline("assessor")).status, 200);
+  assert.equal((await timeline("finance")).ok, false);
+  assert.equal((await call("assessor", "/review-batch")).ok, false);
+  assert.deepEqual(await (await call("finance", "/review-batch")).json(),
+    { reviewOnly: true, tasks: [] });
+  revoke();
+  assert.equal((await call("finance", "/review-batch")).status, 403);
+  assert.equal((await timeline("director")).status, 403);
+});

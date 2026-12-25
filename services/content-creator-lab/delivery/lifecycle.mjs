@@ -66,7 +66,10 @@ export function lifecycle(db, config, now = Date.now) {
     const rows = s.fees.map((f) => {
       const funded = f.payer !== "learner",
         c = funded ? contract(f.contract) : null;
-      const schedule = c?.instalments?.find(
+      const entries = Array.isArray(c?.instalments)
+        ? c.instalments.filter((x) => x?.reference === f.reference)
+        : [];
+      const schedule = entries.length === 1 && entries.find(
         (x) =>
           x.reference === f.reference &&
           x.minor === f.minor &&

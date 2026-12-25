@@ -207,6 +207,8 @@ try {
         .getByText(/Result ·/)
         .first()
         .waitFor();
+      await page.getByText("Practise missed topics").click();
+      await page.getByText(/Topics left to practise/).waitFor();
     }
     assert.deepEqual(errors, []);
     await page.close();
@@ -248,6 +250,10 @@ try {
       (await page.locator("input[name=lesson]").count()) > 0,
       role === "tutor",
     );
+    assert.equal(await page.getByText(/Finance review ·/).count(),
+      ["director", "finance"].includes(role) ? 1 : 0);
+    assert.equal(await page.getByText(/Practice activity · Submitted/).count(),
+      ["director", "assessor", "moderator"].includes(role) ? 1 : 0);
     if (role === "reviewer") {
       const download = page.waitForEvent("download");
       await page.getByText("SCORM 2004 · whole course").click();

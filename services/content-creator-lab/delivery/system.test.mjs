@@ -532,3 +532,100 @@ test("exam booking includes the approved extra time", () => {
   assert.throws(() => examWindow(cfg, day - 1));
   assert.throws(() => examWindow(cfg, day + 1));
 });
+
+
+import { reviewBatch, verifiedPay } from "./handoff.mjs";
+import { bankFor } from "../portability/practice.mjs";
+
+test("adaptive recall survives resume, keeps scores fixed and limits activity to assigned reviewers", (t) => {
+  const f = fixture(t);
+  const exam = exams(f.db, f.config, f.now);
+  const use = (action, data = {}) =>
+    exam(f.id, f.actor("learner"), "studying", { action, ...data });
+  const history = () => exam(f.id, f.actor("moderator"), "studying", { action: "timeline" });
+  const start = use("start");
+  use("focusLost", { revision: start.revision });
+  assert.equal(history().flags, 1);
+  assert.throws(() => use("timeline"));
+  assert.throws(() => exam(f.id, { ...f.actor("assessor"), tenant: randomUUID() },
+    "studying", { action: "timeline" }));
+  const result = use("submit", { revision: start.revision }).result;
+  assert.deepEqual(history().events.map(e => e.action), ["start", "focusLost", "submit"]);
+  assert.doesNotMatch(JSON.stringify(history()), /answers|person|choice|prompt/);
+  const bank = bankFor(f.config.org, f.reg.plan);
+  const first = use("drill");
+  const key = item => bank.find(q => q.prompt === item.prompt).key;
+  let next = use("respond", { revision: 0, choice: (key(first.item) + 1) % first.item.options.length });
+  assert.equal(next.remaining, first.remaining + 1);
+  assert.deepEqual(use("drill"), next);
+  let repeats = 0;
+  for (let i = 0; next.item && i <= bank.length + 1; i++) {
+    if (next.item.prompt === first.item.prompt) repeats++;
+    next = use("respond", { revision: next.revision, choice: key(next.item) });
+  }
+  assert.equal(repeats, 2);
+  assert.equal(next.topics, 0);
+  assert.deepEqual(use("view").result, result);
+});
+
+test("review tasks are scoped, reproducible and withdrawn immediately on dispute", (t) => {
+  const { book, config, actor, act, advance, reg } = fixture(t);
+  const batch = (user = actor("finance")) => reviewBatch(config, user, book);
+  config.runs[randomUUID()] = { ...reg, staff: { ...reg.staff, finance: randomUUID() } };
+  act("finance", "invoice", { reference: "A", payer: "learner", minor: 500,
+    evidence: "signed", due: "2026-12-01" });
+  const snapshot = batch();
+  assert.equal(snapshot.tasks.length, 1);
+  assert.equal(snapshot.tasks[0].kind, "Review reminder");
+  assert.deepEqual(snapshot, batch());
+  assert.throws(() => batch(actor("learner")));
+  assert.throws(() => batch({ ...actor("finance"), mfa: false }));
+  assert.throws(() => batch({ ...actor("finance"), tenant: randomUUID() }));
+  advance(86400000);
+  assert.equal(batch().tasks.length, 2);
+  act("finance", "dispute", { reference: "A", evidence: "case" });
+  assert.deepEqual(batch().tasks, []);
+  const terms = { verified: true, contract: "C", currency: "GBP", hourlyMinor: 1000 };
+  const line = { contract: "C", minutes: 90, minor: 1500 };
+  assert.ok(verifiedPay(terms, "GBP", line));
+  assert.equal(verifiedPay({ ...terms, hourlyMinor: "1000" }, "GBP", line), false);
+});
+
+test("duplicate contractual dates cannot create a claim or a contact instruction", (t) => {
+  const { book, config, actor, act, id, academic } = fixture(t);
+  academic.route = "public";
+  act("finance", "invoice", { reference: "A", payer: "funder", minor: 500,
+    contract: "C", evidence: "claim" });
+  const entry = { reference: "A", minor: 500, claimBy: "2026-12-01", due: "2026-12-09" };
+  config.contracts.C = { org: config.org, tenant: config.tenant, run: id, verified: true,
+    evidence: "signed", currency: "GBP", payer: "funder", contact: "contact",
+    funder: "agency", validFrom: "2026-01-01", validTo: "2026-12-31",
+    instalments: [entry, { ...entry, due: "2026-12-10" }] };
+  const task = () => reviewBatch(config, actor("finance"), book).tasks[0];
+  assert.equal(task().kind, "Verify contract");
+  assert.equal(task().contact, undefined);
+  assert.throws(() => act("finance", "claim", { reference: "A", evidence: "ticket" }));
+  config.contracts.C.instalments.pop();
+  assert.equal(task().date, entry.claimBy);
+  config.contracts.C.verified = false;
+  assert.equal(task().kind, "Verify contract");
+});
+
+test("commissioning detects invalid exchange, stale review and incompatible terms", (t) => {
+  const { reg, config, id } = fixture(t);
+  reg.mailbox = "office";
+  config.staffTerms = { [reg.staff.tutor]: { verified: true, contract: "C", currency: "GBP", hourlyMinor: 1200 } };
+  const view = { phase: "decision", revision: 5 };
+  assert.deepEqual(commissioning(config, view).issues, []);
+  reg.requireEQA = true;
+  reg.registration = randomUUID();
+  reg.externalReview = { verified: true, status: "confirmed", reviewer: randomUUID(),
+    org: config.org, tenant: config.tenant, registration: reg.registration, run: id,
+    revision: 4, expires: "2099-01-01", evidence: "checked" };
+  config.connection.key = "0".repeat(64);
+  config.staffTerms[reg.staff.tutor].currency = "EUR";
+  reg.exchange.revision = 0;
+  assert.equal(commissioning(config, view).issues.length, 4);
+  reg.externalReview.revision = 5;
+  assert.equal(commissioning(config, view).issues.length, 3);
+});
