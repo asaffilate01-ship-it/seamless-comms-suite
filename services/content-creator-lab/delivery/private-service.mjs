@@ -1,3 +1,4 @@
+import { reviewBatch, verifiedPay } from "./handoff.mjs";
 import { resources, reviewed, commissioning } from "./commission.mjs";
 import { sequencePackage, packCourse } from "../portability/pack.mjs";
 import { exchange } from "../education/exchange.mjs";
@@ -198,6 +199,8 @@ export function delivery(config, send = fetch) {
           },
         });
       }
+      if (route === "review-batch" && method === "GET")
+        return reply(200, reviewBatch(config, actor, accounts));
       if (route === "payroll" && method === "GET") {
         check(["director", "finance"].includes(actor.role));
         const lines = [];
@@ -205,12 +208,7 @@ export function delivery(config, send = fetch) {
           const info = accounts.view(key, actor);
           for (const line of info.timesheets.filter((x) => x.approved)) {
             const terms = config.staffTerms?.[r.staff.tutor];
-            const valid =
-              terms?.verified === true &&
-              terms.contract === line.contract &&
-              terms.currency === info.currency &&
-              line.minor ===
-                Math.round((terms.hourlyMinor * line.minutes) / 60);
+            const valid = verifiedPay(terms, info.currency, line);
             lines.push({
               run: key,
               tutor: r.staff.tutor,
@@ -233,7 +231,7 @@ export function delivery(config, send = fetch) {
             info.checks = commissioning({
               ...config,
               runs: { [id]: config.runs[id] },
-            }).issues;
+            }, view).issues;
             if (view?.phase === "decision")
               info.externalReady = reviewed(config, id, view);
           }

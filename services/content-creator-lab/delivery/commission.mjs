@@ -94,19 +94,28 @@ export function examWindow(cfg, now) {
       Date.parse(window.closes) >= now + duration,
   );
 }
-export function commissioning(config) {
+export function commissioning(config, view) {
   const issues = [];
   if (
-    !config.connection?.enabled ||
+    config.connection?.enabled !== true ||
+    typeof config.connection.key !== "string" ||
+    !/^[a-f0-9]{64}$/.test(config.connection.key) ||
+    new Set(config.connection.key).size < 2 ||
     !(Date.parse(config.connection.expires) > Date.now())
   )
     issues.push("LMS exchange inactive or expired");
   for (const [id, r] of Object.entries(config.runs)) {
-    if (!r.exchange?.course) issues.push("Course release binding missing");
-    if (!r.mailbox) issues.push("Mailbox reference missing");
-    if (!config.staffTerms?.[r.staff.tutor]?.verified)
+    if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(r.exchange?.course) ||
+        !Number.isSafeInteger(r.exchange?.revision) || r.exchange.revision < 1)
+      issues.push("Course release binding missing or invalid");
+    if (!ref(r.mailbox)) issues.push("Mailbox reference missing");
+    const terms = config.staffTerms?.[r.staff.tutor];
+    if (terms?.verified !== true || !ref(terms.contract) ||
+        !Number.isSafeInteger(terms.hourlyMinor) || terms.hourlyMinor < 1 ||
+        terms.hourlyMinor > 1000000000 ||
+        terms.currency !== ({ UK: "GBP", DE: "EUR", PK: "PKR" })[r.market])
       issues.push("Teaching terms unverified");
-    if (r.requireEQA === true && !scoped(r.externalReview, config, id))
+    if (r.requireEQA === true && !reviewed(config, id, view))
       issues.push("External review evidence pending");
   }
   return {

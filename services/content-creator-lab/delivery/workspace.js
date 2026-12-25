@@ -203,6 +203,16 @@ export async function workspace({
       );
   }
   if (["director", "finance"].includes(role)) {
+    const batch = await request(base + "/review-batch");
+    const queue = panel("Finance review · " + batch.tasks.length + " tasks");
+    add(queue, "p", "Across your assigned programmes. Refresh before acting. No payments, claims or messages are sent.");
+    for (const task of batch.tasks) {
+      const value = task.minor === null ? "" : new Intl.NumberFormat(undefined,
+        { style: "currency", currency: task.currency }).format(task.minor / 100);
+      add(queue, "p", [task.date, task.kind, task.reference, value,
+        task.contact, "Programme " + task.run.slice(0, 8)].filter(Boolean).join(" · "));
+    }
+    if (!batch.tasks.length) add(queue, "p", "No pending finance tasks.");
     const p = panel("Teaching pay review");
     const { lines } = await request(base + "/payroll");
     const totals = new Map();
@@ -400,6 +410,14 @@ export async function workspace({
       action(p, "graduate", "Record internal completion", "evidence");
   }
   if (["director", "moderator", "assessor"].includes(role)) {
+    const timeline = await request(base + "/assessment", { action: "timeline" });
+    if (timeline.state) {
+      const history = panel("Practice activity · " + timeline.state);
+      add(history, "p", "Leaving a tab can have many causes. These events do not establish misconduct or affect marks.");
+      const labels = { start: "Started", focusLost: "Tab hidden", submit: "Submitted" };
+      for (const event of timeline.events)
+        add(history, "p", new Date(event.at).toLocaleString() + " · " + labels[event.action]);
+    }
     const p = panel("Exam intelligence");
     const report = await request(base + "/assessment", { action: "report" });
     add(
@@ -514,6 +532,7 @@ export async function workspace({
                 return;
               }
               add(box, "h3", r.remaining + " remaining · " + r.item.outcome);
+              add(box, "p", "Topics left to practise · " + r.topics);
               add(box, "p", r.item.prompt);
               r.item.options.forEach((option, choice) => {
                 add(box, "button", option).onclick = () =>

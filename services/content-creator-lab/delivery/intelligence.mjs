@@ -97,6 +97,20 @@ export function exams(db, config, clock = Date.now) {
       .update(JSON.stringify([cfg.plan, bank]))
       .digest("hex");
     const row = db.prepare("SELECT * FROM exam_sitting WHERE run=?").get(id);
+    if (p.action === "timeline") {
+      check(["assessor", "director", "moderator"].includes(actor.role));
+      if (!row) return { events: [], flags: 0 };
+      check(row.edition === edition && row.person === cfg.staff.learner);
+      const events = db.prepare(
+        "SELECT action,at FROM exam_log WHERE run=? AND action IN ('start','focusLost','submit') ORDER BY rowid DESC LIMIT 102"
+      ).all(id).reverse();
+      const attempt = JSON.parse(db.prepare(
+        "SELECT body FROM practice WHERE id=? AND org=? AND tenant=? AND person=?"
+      ).get(row.attempt, actor.org, actor.tenant, row.person).body);
+      const state = attempt.result?.expired || (!attempt.result && attempt.deadline <= clock())
+        ? "Time elapsed" : attempt.result ? "Submitted" : "In progress";
+      return { events, flags: row.flags, state };
+    }
     if (p.action === "report") {
       check(["assessor", "director", "moderator"].includes(actor.role));
       if (!db.prepare("SELECT 1 FROM exam_sitting LIMIT 1").get())
@@ -189,7 +203,15 @@ export function exams(db, config, clock = Date.now) {
             const correct = p.choice === q.key;
             feedback = (correct ? "Correct. " : "Review this idea. ") + q.why;
             const i = queue.shift();
-            if (!correct) queue.push(i);
+            // A miss now needs two successful recalls, separated by other
+            // topics when possible. Existing saved queues remain readable.
+            if (!correct) {
+              const rest = queue.filter((index) => index !== i);
+              queue.length = 0;
+              const gap = Math.ceil(rest.length / 2);
+              queue.push(...rest.slice(0, gap), i, ...rest.slice(gap), i);
+              feedback += " Try this twice more to consolidate it.";
+            }
             revision++;
             run(
               "INSERT OR REPLACE INTO revision_drill VALUES(?,?,?,?,?,?)",
@@ -206,6 +228,7 @@ export function exams(db, config, clock = Date.now) {
           return {
             revision,
             remaining: queue.length,
+            topics: new Set(queue.map((index) => bank[index].outcome)).size,
             feedback,
             item: q
               ? { prompt: q.prompt, options: q.options, outcome: q.outcome }
@@ -233,12 +256,13 @@ export function exams(db, config, clock = Date.now) {
             );
           } else if (p.action === "submit")
             attempt = store.submit(row.attempt, p.revision);
-          else if (p.action === "focusLost")
+          else if (p.action === "focusLost") {
+            check(row.flags < 100);
             run(
               "UPDATE exam_sitting SET flags=min(100,flags+1) WHERE run=?",
               id,
             );
-          else throw Error("Invalid assessment action");
+          } else throw Error("Invalid assessment action");
         }
       }
       if (p.action !== "view")
