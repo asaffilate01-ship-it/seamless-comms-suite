@@ -83,6 +83,7 @@ const state = async () => JSON.stringify([await fingerprint(), await catalogue()
   await scalar("select count(*)::int from pg_class where relnamespace='public'::regnamespace"),
   await scalar("select count(*)::int from pg_proc where pronamespace='public'::regnamespace")]);
 
+const pristine = await state();
 // Every candidate first runs and rolls back without leaving a trace.
 async function rehearse(path) {
   const sql = await text(path);
@@ -252,5 +253,13 @@ await db.query('delete from tenant_locations where id in ($1,$2)', [locationA, l
 assert.equal(await scalar('select count(*)::int from product_location_links'), 0, 'mappings follow their connection');
 await unchanged('Location and readiness');
 
-console.log('PASS hosted forward rehearsal: rollback leaves no trace; portfolio inventory, Connect coverage, Dishbee family and location/readiness candidates preserve existing rows, policies, grants and functions; tenant isolation, second-factor and visitor denial hold');
+// 5. The scoped rollback refuses while anything is in use, and otherwise restores the starting state exactly.
+const undo = await text('docs/factory/rollback/hosted-forward-0015-0019.rollback.sql');
+await db.query("insert into tenant_products(tenant_id,product_key,status) values($1,'dishbee-one','requested')", [A]);
+await assert.rejects(db.exec('begin;' + undo), /rollback refused/); await db.exec('rollback');
+await db.query("delete from tenant_products where tenant_id=$1 and product_key='dishbee-one'", [A]);
+await db.exec('begin;' + undo + '\ncommit;');
+assert.equal(await state(), pristine, 'the scoped rollback restores the exact starting state');
+
+console.log('PASS hosted forward rehearsal: rollback leaves no trace; portfolio inventory, Connect coverage, Dishbee family and location/readiness candidates preserve existing rows, policies, grants and functions; the scoped rollback restores the starting state; tenant isolation, second-factor and visitor denial hold');
 await db.close();
