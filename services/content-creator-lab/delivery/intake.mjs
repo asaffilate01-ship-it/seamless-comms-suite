@@ -1,3 +1,4 @@
+import {isCheck,readiness} from "./first-class.mjs";
 import {createHash,randomUUID} from "node:crypto";
 import {DatabaseSync} from "node:sqlite";
 import {institutions} from "../education/connector.mjs";
@@ -32,9 +33,9 @@ export function validate(c){
  return {...m,fingerprint:src.fingerprint,rights:c.mapping.rights};
 }
 
-export function intake(path,synthetic=false,now=Date.now){
- const db=new DatabaseSync(path);
- db.exec(`pragma journal_mode=WAL;pragma busy_timeout=4000;
+export function intake(path,synthetic=false,now=Date.now,readOnly=false){
+ const db=new DatabaseSync(path,{readOnly});
+ if(!readOnly)db.exec(`pragma journal_mode=WAL;pragma busy_timeout=4000;
  create table if not exists intake_scope(org text,tenant text,run text,registration text,digest text,
  primary key(org,tenant,run),unique(org,tenant,registration));
  create table if not exists intake_event(scope text,seq integer,id text unique,actor text,action text,
@@ -43,14 +44,15 @@ export function intake(path,synthetic=false,now=Date.now){
   const mapping=validate(c),person=c.people.find(x=>x.id===subject),at=now();
   check(person&&at<Date.parse(c.expires)&&at<Date.parse(person.until));
   const scope=hash([synthetic,c]),ids=[c.org,c.tenant,c.run,c.registration];
-  db.exec("begin immediate");
+  check(!readOnly||!command);
+  db.exec(readOnly?"begin":"begin immediate");
   try{
-   db.prepare("insert or ignore into intake_scope values(?,?,?,?,?)").run(...ids,scope);
+   if(!readOnly)db.prepare("insert or ignore into intake_scope values(?,?,?,?,?)").run(...ids,scope);
    check(db.prepare("select digest from intake_scope where org=? and tenant=? and run=? and registration=?").get(...ids)?.digest===scope);
    const events=db.prepare("select * from intake_event where scope=? order by seq").all(scope);
    const selector=role=>c.people.find(p=>p.role===role);
    const active=role=>Date.parse(selector(role).until)>at;
-   const last=role=>events.findLast(e=>e.role===role&&e.action!=="match"&&e.action!=="return");
+   const last=role=>events.findLast(e=>e.role===role&&!isCheck(e.action)&&e.action!=="match"&&e.action!=="return");
    const state=role=>!active(role)?"expired":last(role)?.action??"pending";
    const assigned=role=>role==="director"?state(role)==="accept":
     state(role)==="assign"&&state("director")==="accept"&&last(role).seq>last("director").seq;
@@ -74,6 +76,10 @@ export function intake(path,synthetic=false,now=Date.now){
     return choices;
    }
    const canReview=()=>mapping&&reviewer&&assigned("reviewer")&&assigned("director");
+   const count=staffRoles.filter(assigned).length;
+   const linked=validDecision()&&decision.action==="match";
+   const teamReady=count===staffRoles.length&&active("learner")&&(!mapping||linked);
+   const launch=readiness(c,events,person,assigned,teamReady,at);
    if(command){
     const {action,role,version,request,reason}=command;
     check(uuid(request)&&Number.isSafeInteger(version)&&ref(reason)&&roles.includes(role));
@@ -82,7 +88,12 @@ export function intake(path,synthetic=false,now=Date.now){
     if(prior)check(prior.signature===signature);
     else{
      check(events.length===version);
-     if(["match","return"].includes(action)){
+     if(isCheck(action)){
+      check(role===person.role);
+      const row=launch.rows.find(x=>x.choices.includes(action));
+      check(launch.controls.includes(action)||row);
+      if(action.endsWith("/confirm"))check(row.report!==reason);
+     }else if(["match","return"].includes(action)){
       check(canReview()&&role==="reviewer"&&command.fingerprint===mapping.fingerprint);
       check(!validDecision()||decision.action!==action);
      }else check(options(role).includes(action));
@@ -93,10 +104,8 @@ export function intake(path,synthetic=false,now=Date.now){
     db.exec("commit");
     return visit(c,subject);
    }
-   const count=staffRoles.filter(assigned).length;
-   const linked=validDecision()&&decision.action==="match";
    const result={org:c.org,role:person.role,version:events.length,synthetic,release:false,
-    expires:c.expires,rows:visible.map(p=>({role:p.role,label:p.label,evidence:p.evidence,until:p.until,
+    expires:c.expires,launch:person.role==="learner"?undefined:launch,rows:visible.map(p=>({role:p.role,label:p.label,evidence:p.evidence,until:p.until,
       qualification:p.role==="reviewer"?p.qualification:undefined,independence:p.role==="reviewer"?p.independence:undefined,
       state:state(p.role)==="assign"&&!assigned(p.role)?"recheck":state(p.role),choices:options(p.role)})),
     history:events.filter(e=>director||e.role===person.role).map(({seq,role,action,stamp,reason,actor})=>
@@ -106,8 +115,8 @@ export function intake(path,synthetic=false,now=Date.now){
     if(mapping)result.mapping={...mapping,status:validDecision()?decision.action:"pending",
      choices:canReview()?["match","return"].filter(x=>!validDecision()||decision.action!==x):[]};
    }
-   if(director&&count===staffRoles.length&&active("learner")&&(!mapping||linked)){
-    result.packet={purpose:"Manual verification only",synthetic,release:false,org:c.org,tenant:c.tenant,run:c.run,
+   if(director&&teamReady){
+    result.packet={launch,purpose:"Manual verification only",synthetic,release:false,org:c.org,tenant:c.tenant,run:c.run,
      registration:c.registration,plan:c.plan,market:c.market,course:c.course,revision:c.revision,
      expires:new Date(Math.min(Date.parse(c.expires),...c.people.map(p=>Date.parse(p.until)))).toISOString(),
      staff:Object.fromEntries(staffRoles.map(role=>[role,selector(role).id])),

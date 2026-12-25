@@ -694,3 +694,74 @@ for(const org of institutions)test(org+" synchronises approval, outage, replay a
   assert.equal((await pending()).status,403);
   assert.throws(()=>delivery({...config,sync:undefined,requireRelease:false}));
 });
+
+import {intake,roles as setupRoles} from "./intake.mjs";
+import {sample} from "./staff-server.mjs";
+import {tasks} from "./first-class.mjs";
+for(const org of institutions)test(org+" first lesson handover, pause and independent recovery",async t=>{
+ const f=setup(t,org),{e,save,course}=evidence(t,f);
+ const {config,id,staff,call,act,registration}=f,run=config.runs[id];
+ const c=Object.assign(sample(org),{tenant:config.tenant,studioTenant:config.studioTenant,
+  registration,run:id,auth:config.auth,course:run.exchange.course,author:staff.author,plan:run.plan,market:run.market});
+ for(const p of c.people)p.id=staff[p.role];
+ const fingerprint=e.central[0].fingerprint;
+ Object.assign(c.mapping.central[0],{tenant_id:c.studioTenant,author:c.author,course:c.course,fingerprint});
+ c.mapping.inbox[0].fingerprint=fingerprint;
+ e.central[0].author=staff.author;
+ config.staffConfig=config.releaseDir+"/staff.json";config.staffBuild=c.build;
+ writeFileSync(config.staffConfig,JSON.stringify([c]),{mode:0o600});
+ const path=config.staffConfig+".sqlite";
+ const ledger=intake(path);chmodSync(path,0o600);
+ let version=0;
+ const record=(actor,action,role=actor,reason="EVID-"+version)=>{
+  const view=ledger.visit(c,staff[actor],{version,action,role,reason,request:randomUUID(),fingerprint});
+  version=view.version;return view;
+ };
+ try{
+  f.restart();
+  assert.equal((await call("tutor","/office")).status,403);
+  record("director","accept");
+  for(const role of setupRoles.filter(x=>!["learner","director"].includes(x))){
+   record(role,"accept");record("director","assign",role);
+  }
+  assert.throws(()=>record("tutor","test/room/report"));
+  record("reviewer","match");
+  const director=()=>ledger.visit(c,staff.director);
+  e.inbox[0].mappingDecision=director().packet.mapping.decision;save(e);
+  await act("author","draft");
+  await act("reviewer","review",{rights:"R",accuracy:"A",assessment:"B",accessibility:"C",mapping:"D"});
+  const details={route:"private",consent:"Yes",eligibility:"Yes",supportReview:"Yes",tutorCheck:"Yes"};
+  await act("registrar","enrol",details,409);
+  assert.throws(()=>record("director","seal"));
+  assert.throws(()=>record("author","test/room/report"));
+  record("tutor","test/room/report","tutor","ROOM-1");
+  assert.throws(()=>record("director","test/room/confirm","director","ROOM-1"));
+  record("director","test/room/reject");
+  const finish=()=>{
+   for(const [key,owner] of tasks){
+    record(owner,"test/"+key+"/report");
+    assert.throws(()=>record(owner,"test/"+key+"/confirm"));
+    record("director","test/"+key+"/confirm");
+   }
+   assert.equal(record("director","seal").launch.sealed,true);
+  };
+  finish();
+  const gate=()=>releaseIssues(config,id,course);
+  assert.deepEqual(gate(),[]);
+  save({...e,inbox:[{...e.inbox[0],mappingDecision:randomUUID()}]});assert.ok(gate().length);
+  save(e);await act("registrar","enrol",details);
+  const access=async status=>assert.equal((await call("learner","/office")).status,status);
+  await access(200);
+  record("tutor","pause");await access(403);
+  assert.throws(()=>record("tutor","resume"));
+  assert.equal(record("director","resume").launch.passed,0);await access(403);
+  finish();f.restart();await access(200);
+  record("moderator","test/pwa/fail");await access(403);
+  record("moderator","test/pwa/report");record("director","test/pwa/confirm");
+  await access(403);record("director","seal");await access(200);
+  record("reviewer","withdraw");await access(403);
+  assert.equal((await call("reviewer","/office")).status,403);
+  assert.equal(director().launch.passed,0);
+  assert.throws(()=>delivery({...config,staffConfig:undefined}));
+ }finally{ledger.close()}
+});

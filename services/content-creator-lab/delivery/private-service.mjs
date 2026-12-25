@@ -1,3 +1,4 @@
+import {onRoster} from "./staff-link.mjs";
 import {refresh} from "./sync.mjs";
 import { releaseIssues } from "./release.mjs";
 import { runtime } from "./runtime.mjs";
@@ -66,7 +67,7 @@ async function authenticate(config, token, send) {
   };
 }
 export function delivery(config, send = fetch, readSource) {
-  if(config.sync)config={...config,requireRelease:true};
+  if(config.sync||config.staffConfig)config={...config,requireRelease:true};
   const { org, tenant, runs, path } = config;
   check(
     institutions.includes(org) &&
@@ -96,6 +97,8 @@ export function delivery(config, send = fetch, readSource) {
     else check(!db.prepare("select 1 from binding where slot='approval-sync'").get());
     if(config.sync?.mode==="views")bind("restricted-views",true);
     else check(!db.prepare("select 1 from binding where slot='restricted-views'").get());
+    if(config.staffConfig)bind("staff-ledger",config.staffConfig);
+    else check(!db.prepare("select 1 from binding where slot='staff-ledger'").get());
     const rosterRoles=new Map();
     for (const [key, { staff, plan, registration, market }] of Object.entries(
       runs,
@@ -172,13 +175,14 @@ export function delivery(config, send = fetch, readSource) {
         for(const k of keys){
           const entry=assigned.get(k);
           if(!entry || entry.staff[actor.role]!==actor.id)continue;
-          if(actor.role!=="learner" && !/\/(office|decisions|exchange)$/.test(url.pathname))continue;
+          if(actor.role!=="learner" && !/\/(office|decisions|exchange|series|scorm12|scorm2004)$/.test(url.pathname))continue;
           try{evidence.set(k,await refresh(config,k,db,readSource))}catch{}
         }
       }
       const mine = ([key,item]) => {
         if(!Object.hasOwn(item.staff,actor.role)||item.staff[actor.role]!==actor.id)return false;
-        if(actor.role!=="learner"||!config.requireRelease)return true;
+        if(actor.role!=="learner")return onRoster(config,key,actor.role);
+        if(!config.requireRelease)return true;
         const state=item.op.view(actor,key);
         return Boolean(state && !["draft","reviewed"].includes(state.phase) &&
           releaseIssues(scope,key,item.op.edition(actor,key,item.course)).length===0);
@@ -230,6 +234,7 @@ export function delivery(config, send = fetch, readSource) {
             view &&
             !["draft", "unstarted"].includes(view.phase),
         );
+        if(config.staffConfig)check(!releaseIssues(scope,id,course).length);
         const bytes =
           route === "series"
             ? await sequencePackage(course)
@@ -279,7 +284,9 @@ export function delivery(config, send = fetch, readSource) {
             })));
           }
           if(info.threads)info.slideCount=course.count;
-          info.classroom = resources(config, id, actor, view, accounts.access);
+          const held=config.staffConfig&&releaseIssues(scope,id,course).length;
+          info.classroom=held?[]:resources(config,id,actor,view,accounts.access);
+          if(held)delete info.poll;
           if(config.sync && actor.role==="reviewer")
             info.checks=releaseIssues(scope,id,course);
           if (actor.role === "director") {
@@ -296,6 +303,8 @@ export function delivery(config, send = fetch, readSource) {
         if (method === "POST")
           {
             const input=JSON.parse(body);
+            if(config.staffConfig&&["pollOpen","pollVote"].includes(input.action))
+              check(!releaseIssues(scope,id,course).length);
             if(["pollOpen","pollVote","pollClose"].includes(input.action))
               return reply(200,poll(id,actor,view,course,input));
             return reply(200, accounts.apply(id, actor, input, view && {...view,slideCount:course.count}));

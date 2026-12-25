@@ -12,7 +12,7 @@ export function sample(org){
   ...(role==="reviewer"?{qualification:"QUAL-23",independence:"COI-18"}:{})}));
  const author=people.find(x=>x.role==="author").id;
  const common={institution:org,revision:1,fingerprint:createHash("sha256").update(org).digest("hex")};
- return {org,tenant,studioTenant,author,people,expires:until,course,revision:1,registration:id(),run:id(),
+ return {build:"local-demo",org,tenant,studioTenant,author,people,expires:until,course,revision:1,registration:id(),run:id(),
   plan:pathwaysFor(org)[0].id,market:org==="unipathway"?"PK":org==="traindirekt"?"DE":"UK",
   mapping:{rights:"RIGHTS-7",central:[{...common,author,tenant_id:studioTenant,course,acknowledged:false,event_id:null}],
     inbox:[{...common,course:id(),event_id:id(),state:"pending_local_review"}]}};

@@ -4,7 +4,8 @@ const add=(parent,tag,text)=>{
 };
 const names={skillfinch:"SkillFinch",unipathway:"UniPathway",traindirekt:"TrainDirekt",aldermere:"Aldermere",stemcoach:"STEMCoach",aviation:"Aviation Academy",dispatchdeck:"DispatchDeck",quantminster:"Quantminster",ilmvero:"Ilmvero",lessonahead:"LessonAhead",appealReviewer:"Appeal reviewer",
  accept:"Accept nomination",decline:"Decline",assign:"Confirm assignment",remove:"Remove assignment",withdraw:"Withdraw",match:"Confirm exact match",return:"Return for correction"};
-const title=s=>names[s]??s[0].toUpperCase()+s.slice(1);
+Object.assign(names,{pause:"Pause teaching",resume:"Clear hold and retest",seal:"Confirm first lesson checks",report:"Submit evidence",fail:"Report failure",confirm:"Verify evidence",reject:"Return to staff"});
+const title=s=>names[s.split("/").at(-1)]??s[0].toUpperCase()+s.slice(1);
 const states={accept:"Accepted",decline:"Declined",assign:"Assigned",remove:"Removed",withdraw:"Withdrawn",match:"Matched locally",return:"Returned"};
 const settings=await (await fetch("/settings")).json();
 let client,factor,expiry;
@@ -77,8 +78,36 @@ function render(data){
   if(row.qualification)add(card,"p","Qualifications "+row.qualification+" · Independence "+row.independence);
   actions(card,row.role,row.choices);
  }
+ if(data.launch){
+  const a=data.launch;
+  const panel=add(desk,"section");panel.id="readiness";
+  const heading=add(panel,"div");heading.className="checksHead";
+  add(heading,"h2","First lesson checks");
+  add(heading,"b",a.passed+" / "+a.total+" verified");
+  const text=a.paused?"Teaching paused. A different authorised person must clear the hold. All checks must then be repeated.":
+   !a.build?"A build reference is required before testing.":
+   !a.eligible?"Confirm all staff and resolve the course identity before submitting checks.":
+   a.sealed?"Checks confirmed. Academic release and delivery permissions are still required.":
+   "Submit an evidence reference after each test. A director must verify it independently.";
+  const notice=add(panel,"p",text);notice.className=a.paused?"paused":"note";
+  add(panel,"small","Build "+(a.build||"pending")+" · "+(data.synthetic?"Rehearsal only":"Private record"));
+  const controls=add(panel,"div");controls.className="controls";
+  actions(controls,data.role,a.controls);
+  const labels={pending:"Not tested",report:"Awaiting verification",confirm:"Verified",fail:"Failed",reject:"Returned"};
+  const checks=add(panel,"div");checks.className="checks";
+  for(const item of a.rows){
+   const detail=add(checks,"details");detail.dataset.test=item.key;
+   const summary=add(detail,"summary");
+   add(summary,"span",item.label);
+   const badge=add(summary,"em",labels[item.state]);badge.className=item.state;
+   add(detail,"p",title(item.owner)+" · "+item.hint);
+   if(item.report)add(detail,"small","Submitted evidence · "+item.report);
+   if(item.verification)add(detail,"small","Verification · "+item.verification);
+   actions(detail,data.role,item.choices);
+  }
+ }
  if(data.packet){
-  const box=add(desk,"section");add(box,"h2","Ready for manual verification");
+  const box=add(desk,"section");add(box,"h2","Staff review record");
   add(box,"p","Recheck the latest decisions before using this private record. No permissions or approvals are issued by this download.");
   add(box,"button","Download review record").onclick=()=>safe(async()=>{
    const fresh=await request();
@@ -89,7 +118,7 @@ function render(data){
  }
  const history=add(add(desk,"section"),"details");add(history,"summary","Decision history ("+data.history.length+")");
  const list=add(history,"ol");
- for(const row of data.history.toReversed())add(list,"li",new Date(row.stamp).toLocaleString()+" · "+title(row.by)+" · "+title(row.action)+" · "+title(row.role)+" · "+row.reason);
+ for(const row of data.history.toReversed())add(list,"li",new Date(row.stamp).toLocaleString()+" · "+title(row.by)+" · "+(row.action.startsWith("test/")?row.action.split("/")[1]+" · ":"")+title(row.action)+" · "+title(row.role)+" · "+row.reason);
 }
 async function select(){
  clear();const entry=settings.platforms.find(x=>x.org===$("org").value);
