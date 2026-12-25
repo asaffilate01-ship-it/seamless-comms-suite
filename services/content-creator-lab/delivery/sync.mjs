@@ -61,6 +61,10 @@ export async function refresh(c,id,db,readSource=read){
  const start=Date.now(),r=c.runs[id],{org,tenant,studioTenant,origin,service,sync}=c;
  // The seven original receivers without a conflicting draft do not need a
  // schema change. Never infer absence from a failed query or missing privileges.
+ let reports;
+ if(sync.mode==="views")reports=await readViews(c,id,readSource);
+ else{
+ assert(sync.mode===undefined);
  let noQueue=false;
  if(!hasLegacyMapping(org)){
    const meta=await readSource(sync.receiver,`select json_build_object('absent',to_regclass('${inboxSchema(org)}.identity_review') is null)`);
@@ -68,7 +72,9 @@ export async function refresh(c,id,db,readSource=read){
    noQueue=meta.absent;
  }
  const [a,b]=queries(c,id,noQueue);
- const [{central},{inbox,grants}]=await Promise.all([readSource(sync.studio,a),readSource(sync.receiver,b)]);
+ reports=await Promise.all([readSource(sync.studio,a),readSource(sync.receiver,b)]);
+ }
+ const [{central},{inbox,grants}]=reports;
  assert(central?.length===1&&inbox?.length===1&&Array.isArray(grants));
  const {payloadText,...draft}=inbox[0];
  const local=db.prepare("select json_extract(state,'$.approval') approval from edu_run where org=? and tenant=? and run=?").get(org,tenant,id);
@@ -77,4 +83,38 @@ export async function refresh(c,id,db,readSource=read){
   reviewers:[{institution:org,tenant_id:studioTenant,subject:central[0].reviewer,mfa:true}],
   issued:new Date(start).toISOString(),expires:new Date(start+15000).toISOString(),revoked:false,
   local:JSON.parse(local?.approval??"null")};
+}
+
+// Restricted readers only see one pre-bound report, never the source tables.
+export function reader(org,id,side){
+ assert(institutions.includes(org)&&uuid(id)&&["studio","receiver"].includes(side));
+ const name="oq_"+org+"_"+side,view=name+".run_"+id.replaceAll("-","");
+ return {name,view,sql:`select evidence from ${view} where current_user='${name}' and current_setting('transaction_read_only')='on'`};
+}
+
+// Run separately under the appropriate database owner when commissioning.
+// No login credentials are generated. A role may own multiple run grants.
+export function viewDDL(c,id,side,noQueue=false){
+ const {name,view}=reader(c.org,id,side);
+ const sql=queries(c,id,noQueue)[side==="studio"?0:1];
+ return `create view ${view} (evidence) with (security_barrier=true) as ${sql};
+ revoke all on ${view} from public;
+ grant select on ${view} to ${name};`;
+}
+export function roleDDL(org,id,side){
+ const {name}=reader(org,id,side);
+ return `create role ${name} nologin nosuperuser nocreatedb nocreaterole noinherit nobypassrls;
+ create schema ${name};
+ revoke all on schema ${name} from public;
+ grant usage on schema ${name} to ${name};`;
+}
+export async function readViews(c,id,send=read){
+ const reports=await Promise.all(["studio","receiver"].map(async side=>{
+   const {name,sql}=reader(c.org,id,side);
+   assert(c.sync[side]===name);
+   return send(name,sql);
+ }));
+ const [{central},{inbox,grants}]=reports;
+ assert([central,inbox,grants].every(a=>a===null||Array.isArray(a)));
+ return reports;
 }
