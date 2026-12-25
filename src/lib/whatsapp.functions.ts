@@ -76,7 +76,8 @@ export const upsertChannel = createServerFn({ method: "POST" })
     if (problem) throw new Error(problem);
     if (!data.wabaId || data.inboundEnabled || data.outboundEnabled || data.aiEnabled || data.isPrimary)
       throw new Error("Save a paused number with a business account ID before activation");
-    const { error } = await db.from("whatsapp_channels").insert(
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await (supabaseAdmin as any).from("whatsapp_channels").insert(
       {
         tenant_id: data.tenantId,
         label: data.label,
@@ -292,7 +293,8 @@ export const inspectMetaChannel = createServerFn({ method: "POST" })
     const { data: member, error: denied } = await db.from("tenant_members").select("role")
       .eq("tenant_id", data.tenantId).eq("user_id", context.userId).maybeSingle();
     if (denied || !["owner", "admin"].includes(member?.role)) throw new Error("Workspace administrator required");
-    const { data: channel, error } = await db.from("whatsapp_channels")
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: channel, error } = await (supabaseAdmin as any).from("whatsapp_channels")
       .select("phone_number_id,waba_id,access_token").eq("tenant_id", data.tenantId).eq("id", data.channelId).maybeSingle();
     if (error || !channel?.access_token || !/^\d{3,30}$/.test(channel.waba_id) || !/^\d{3,30}$/.test(channel.phone_number_id))
       throw new Error("Check the business account, phone ID and credentials");
@@ -336,7 +338,9 @@ export const setChannelMode = createServerFn({ method: "POST" })
     const {data:member,error:denied} = await db.from("tenant_members").select("role")
       .eq("tenant_id",data.tenantId).eq("user_id",context.userId).maybeSingle();
     if (denied || !["owner","admin"].includes(member?.role)) throw new Error("Workspace administrator required");
-    const {data:row,error} = await db.from("whatsapp_channels")
+    const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
+    const channels = () => (supabaseAdmin as any).from("whatsapp_channels");
+    const {data:row,error} = await channels()
       .select("id,updated_at,phone_number_id,waba_id,access_token,product_key,external_tenant_id,scope_kind,scope_id,status")
       .eq("tenant_id",data.tenantId).eq("id",data.channelId).maybeSingle();
     if (error || !row) throw new Error("Number unavailable");
@@ -349,7 +353,6 @@ export const setChannelMode = createServerFn({ method: "POST" })
       if (row.status !== "configured" || !/^\d{3,30}$/.test(row.waba_id) || !/^\d{3,30}$/.test(row.phone_number_id) || !row.access_token)
         throw new Error("Check the channel configuration");
       if (row.product_key !== "omniqora") {
-        const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
         const permit=await (supabaseAdmin as any).rpc("connect_authorised",{
           p_tenant:data.tenantId,p_product:row.product_key,p_external:row.external_tenant_id,p_capability:"communication_event"
         });
@@ -357,7 +360,10 @@ export const setChannelMode = createServerFn({ method: "POST" })
       }
       if (!(await inspectProvider(row)).matched) throw new Error("Number ownership could not be verified");
     }
-    const {data:changed,error:failed}=await db.from("whatsapp_channels").update({
+    const {data:current,error:accessError}=await db.from("tenant_members").select("role")
+      .eq("tenant_id",data.tenantId).eq("user_id",context.userId).maybeSingle();
+    if (accessError || !["owner","admin"].includes(current?.role)) throw new Error("Workspace administrator required");
+    const {data:changed,error:failed}=await channels().update({
       inbound_enabled:data.mode !== "paused",outbound_enabled:data.mode === "reply",updated_at:new Date().toISOString()
     }).eq("tenant_id",data.tenantId).eq("id",row.id).eq("updated_at",row.updated_at).select("id").maybeSingle();
     if (failed || !changed) throw new Error("Could not confirm update. Refresh the number before retrying.");
