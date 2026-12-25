@@ -84,10 +84,10 @@ import { Route as AuthenticatedAppVerticalPackagesRouteImport } from './routes/_
 import { Route as AuthenticatedAppWhatsappRouteImport } from './routes/_authenticated/app.whatsapp'
 import { Route as AuthenticatedAppWorkflowsRouteImport } from './routes/_authenticated/app.workflows'
 import { Route as ApiControlPlaneTenantSnapshotRouteImport } from './routes/api.control-plane.tenant-snapshot'
+import { Route as ApiEducationV1RouteImport } from './routes/api.education.v1'
 import { Route as ApiFinanceCatalogueRouteImport } from './routes/api.finance.catalogue'
 import { Route as ApiHaccoraBridgeRouteImport } from './routes/api.haccora.bridge'
 import { Route as ApiIntegrationsEventsRouteImport } from './routes/api.integrations.events'
-import { Route as ApiEducationV1RouteImport } from './routes/api.education.v1'
 import { Route as ApiIntegrationsGatewayRouteImport } from './routes/api.integrations.gateway'
 import { Route as ApiPlatformAgentRouteImport } from './routes/api.platform.agent'
 import { Route as ApiPlatformBusinessIntelligenceRouteImport } from './routes/api.platform.business-intelligence'
@@ -544,6 +544,11 @@ const ApiControlPlaneTenantSnapshotRoute =
     path: '/api/control-plane/tenant-snapshot',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiEducationV1Route = ApiEducationV1RouteImport.update({
+  id: '/api/education/v1',
+  path: '/api/education/v1',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiFinanceCatalogueRoute = ApiFinanceCatalogueRouteImport.update({
   id: '/api/finance/catalogue',
   path: '/api/finance/catalogue',
@@ -557,11 +562,6 @@ const ApiHaccoraBridgeRoute = ApiHaccoraBridgeRouteImport.update({
 const ApiIntegrationsEventsRoute = ApiIntegrationsEventsRouteImport.update({
   id: '/api/integrations/events',
   path: '/api/integrations/events',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiEducationV1Route = ApiEducationV1RouteImport.update({
-  id: '/api/education/v1',
-  path: '/api/education/v1',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiIntegrationsGatewayRoute = ApiIntegrationsGatewayRouteImport.update({
@@ -825,10 +825,10 @@ export interface FileRoutesByFullPath {
   '/app/whatsapp': typeof AuthenticatedAppWhatsappRoute
   '/app/workflows': typeof AuthenticatedAppWorkflowsRoute
   '/api/control-plane/tenant-snapshot': typeof ApiControlPlaneTenantSnapshotRoute
+  '/api/education/v1': typeof ApiEducationV1Route
   '/api/finance/catalogue': typeof ApiFinanceCatalogueRoute
   '/api/haccora/bridge': typeof ApiHaccoraBridgeRoute
   '/api/integrations/events': typeof ApiIntegrationsEventsRoute
-  '/api/education/v1': typeof ApiEducationV1Route
   '/api/integrations/gateway': typeof ApiIntegrationsGatewayRoute
   '/api/platform/agent': typeof ApiPlatformAgentRoute
   '/api/platform/business-intelligence': typeof ApiPlatformBusinessIntelligenceRoute
@@ -936,10 +936,10 @@ export interface FileRoutesByTo {
   '/app/whatsapp': typeof AuthenticatedAppWhatsappRoute
   '/app/workflows': typeof AuthenticatedAppWorkflowsRoute
   '/api/control-plane/tenant-snapshot': typeof ApiControlPlaneTenantSnapshotRoute
+  '/api/education/v1': typeof ApiEducationV1Route
   '/api/finance/catalogue': typeof ApiFinanceCatalogueRoute
   '/api/haccora/bridge': typeof ApiHaccoraBridgeRoute
   '/api/integrations/events': typeof ApiIntegrationsEventsRoute
-  '/api/education/v1': typeof ApiEducationV1Route
   '/api/integrations/gateway': typeof ApiIntegrationsGatewayRoute
   '/api/platform/agent': typeof ApiPlatformAgentRoute
   '/api/platform/business-intelligence': typeof ApiPlatformBusinessIntelligenceRoute
@@ -1051,10 +1051,10 @@ export interface FileRoutesById {
   '/_authenticated/app/whatsapp': typeof AuthenticatedAppWhatsappRoute
   '/_authenticated/app/workflows': typeof AuthenticatedAppWorkflowsRoute
   '/api/control-plane/tenant-snapshot': typeof ApiControlPlaneTenantSnapshotRoute
+  '/api/education/v1': typeof ApiEducationV1Route
   '/api/finance/catalogue': typeof ApiFinanceCatalogueRoute
   '/api/haccora/bridge': typeof ApiHaccoraBridgeRoute
   '/api/integrations/events': typeof ApiIntegrationsEventsRoute
-  '/api/education/v1': typeof ApiEducationV1Route
   '/api/integrations/gateway': typeof ApiIntegrationsGatewayRoute
   '/api/platform/agent': typeof ApiPlatformAgentRoute
   '/api/platform/business-intelligence': typeof ApiPlatformBusinessIntelligenceRoute
@@ -1166,10 +1166,10 @@ export interface FileRouteTypes {
     | '/app/whatsapp'
     | '/app/workflows'
     | '/api/control-plane/tenant-snapshot'
+    | '/api/education/v1'
     | '/api/finance/catalogue'
     | '/api/haccora/bridge'
     | '/api/integrations/events'
-    | '/api/education/v1'
     | '/api/integrations/gateway'
     | '/api/platform/agent'
     | '/api/platform/business-intelligence'
@@ -1277,10 +1277,10 @@ export interface FileRouteTypes {
     | '/app/whatsapp'
     | '/app/workflows'
     | '/api/control-plane/tenant-snapshot'
+    | '/api/education/v1'
     | '/api/finance/catalogue'
     | '/api/haccora/bridge'
     | '/api/integrations/events'
-    | '/api/education/v1'
     | '/api/integrations/gateway'
     | '/api/platform/agent'
     | '/api/platform/business-intelligence'
@@ -1391,10 +1391,10 @@ export interface FileRouteTypes {
     | '/_authenticated/app/whatsapp'
     | '/_authenticated/app/workflows'
     | '/api/control-plane/tenant-snapshot'
+    | '/api/education/v1'
     | '/api/finance/catalogue'
     | '/api/haccora/bridge'
     | '/api/integrations/events'
-    | '/api/education/v1'
     | '/api/integrations/gateway'
     | '/api/platform/agent'
     | '/api/platform/business-intelligence'
@@ -1449,10 +1449,10 @@ export interface RootRouteChildren {
   WorkflowPacksRoute: typeof WorkflowPacksRoute
   TrackTokenRoute: typeof TrackTokenRoute
   ApiControlPlaneTenantSnapshotRoute: typeof ApiControlPlaneTenantSnapshotRoute
+  ApiEducationV1Route: typeof ApiEducationV1Route
   ApiFinanceCatalogueRoute: typeof ApiFinanceCatalogueRoute
   ApiHaccoraBridgeRoute: typeof ApiHaccoraBridgeRoute
   ApiIntegrationsEventsRoute: typeof ApiIntegrationsEventsRoute
-  ApiEducationV1Route: typeof ApiEducationV1Route
   ApiIntegrationsGatewayRoute: typeof ApiIntegrationsGatewayRoute
   ApiPlatformAgentRoute: typeof ApiPlatformAgentRoute
   ApiPlatformBusinessIntelligenceRoute: typeof ApiPlatformBusinessIntelligenceRoute
@@ -2012,6 +2012,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiControlPlaneTenantSnapshotRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/education/v1': {
+      id: '/api/education/v1'
+      path: '/api/education/v1'
+      fullPath: '/api/education/v1'
+      preLoaderRoute: typeof ApiEducationV1RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/finance/catalogue': {
       id: '/api/finance/catalogue'
       path: '/api/finance/catalogue'
@@ -2031,13 +2038,6 @@ declare module '@tanstack/react-router' {
       path: '/api/integrations/events'
       fullPath: '/api/integrations/events'
       preLoaderRoute: typeof ApiIntegrationsEventsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/education/v1': {
-      id: '/api/education/v1'
-      path: '/api/education/v1'
-      fullPath: '/api/education/v1'
-      preLoaderRoute: typeof ApiEducationV1RouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/integrations/gateway': {
@@ -2462,10 +2462,10 @@ const rootRouteChildren: RootRouteChildren = {
   WorkflowPacksRoute: WorkflowPacksRoute,
   TrackTokenRoute: TrackTokenRoute,
   ApiControlPlaneTenantSnapshotRoute: ApiControlPlaneTenantSnapshotRoute,
+  ApiEducationV1Route: ApiEducationV1Route,
   ApiFinanceCatalogueRoute: ApiFinanceCatalogueRoute,
   ApiHaccoraBridgeRoute: ApiHaccoraBridgeRoute,
   ApiIntegrationsEventsRoute: ApiIntegrationsEventsRoute,
-  ApiEducationV1Route: ApiEducationV1Route,
   ApiIntegrationsGatewayRoute: ApiIntegrationsGatewayRoute,
   ApiPlatformAgentRoute: ApiPlatformAgentRoute,
   ApiPlatformBusinessIntelligenceRoute: ApiPlatformBusinessIntelligenceRoute,
