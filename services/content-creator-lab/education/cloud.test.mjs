@@ -14,13 +14,17 @@ create table tenant_products(tenant_id uuid,product_key text,status text,primary
 `+file('001_course_studio.sql')+`
 create function public.omni_course_space_v1(p_institution text) returns uuid language sql security definer set search_path='' as $$
 select id from course_studio.spaces where institution=p_institution and enabled
-$$;`+file('002_delivery.sql')+file('003_lessonahead.sql'));
+$$;`+file('002_delivery.sql')+(process.env.STUDIO_BASELINE==='8'?'':file('003_lessonahead.sql'))+file('004_ilmvero.sql'));
+assert.equal((await db.query('select count(*)::int as n from course_studio.spaces')).rows[0].n,0);
 const rpc=async(name,args)=>{
  const values=Object.values(args);
  return (await db.query('select public.'+name+'('+values.map((_,i)=>'$'+(i+1)).join(',')+') as result',values.map(x=>typeof x==='object'?JSON.stringify(x):x))).rows[0].result;
 };
 const owner=uuid(),reviewer=uuid(),tenant=uuid();
 await db.exec(`insert into tenants values('${tenant}','itech-education','active');insert into tenant_products values('${tenant}','omniqora','active');`);
+await assert.rejects(db.query(
+ "insert into course_studio.spaces(tenant_id,institution,product_key) values($1,'unknown','omniqora')",
+ [tenant]), error => error.code==='23514' && error.constraint==='spaces_institution_check');
 let classes=0;
 for(const institution of institutions){
  const schema=institution==='aviation'?'oq_aviation_inbox':'oq_inbox';
@@ -73,4 +77,4 @@ for(const institution of institutions){
  await db.exec(`drop function public.${receiveName}(jsonb);drop schema ${schema} cascade;`);
 }
 await db.close();
-console.log('Passed nine isolated receiver cycles including lost ack and replay, classes:',classes);
+console.log('Passed',institutions.length,'isolated receiver cycles including lost ack and replay, classes:',classes);
