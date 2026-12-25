@@ -16,7 +16,7 @@ const requestSchema = z.object({
     "ai.status", "ai.policy.save", "ai.runs.start", "ai.runs.step", "ai.runs.get", "ai.runs.list", "ai.runs.cancel",
     "connectors.read", "connectors.ingest",
   ]),
-  data: z.record(z.unknown()).default({}),
+  data: z.record(z.string(), z.unknown()).default({}),
 });
 
 export type TransformationRequest = z.infer<typeof requestSchema>;

@@ -12,7 +12,7 @@ const message = z.discriminatedUnion("kind", [
     kind: z.literal("template"),
     templateName: z.string().min(1).max(512).regex(/^[a-z0-9_]+$/),
     language: z.string().min(2).max(20).default("en_GB"),
-    components: z.array(z.record(z.unknown())).max(10).default([]),
+    components: z.array(z.record(z.string(), z.unknown())).max(10).default([]),
     fallbackText: z.string().max(4096).optional(),
   }).strict(),
   z.object({
@@ -28,7 +28,7 @@ const eventSchema = z.object({
   eventType: id,
   recipient: z.object({ phone, name: z.string().max(120).optional() }).strict().optional(),
   message: message.optional(),
-  metadata: z.record(z.unknown()).default({}),
+  metadata: z.record(z.string(), z.unknown()).default({}),
 }).strict();
 
 function response(body: unknown, status = 200) {

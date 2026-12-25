@@ -67,7 +67,7 @@ export async function serveBridge(request:Request, operation:'gateway'|'events'|
     if(operation==='context') {
       if(b.product!=='lawquo'||!b.contracts.includes('lawquo_assessment'))throw new BridgeError(403,'Context delivery is not enabled');
       freshness(request);
-      const payload=z.object({scope:lawScope,context:z.record(z.unknown()),sources:z.array(z.record(z.unknown())).max(100)}).strict().parse(body);
+      const payload=z.object({scope:lawScope,context:z.record(z.string(), z.unknown()),sources:z.array(z.record(z.string(), z.unknown())).max(100)}).strict().parse(body);
       checkScope(b,payload.scope.firm_id,payload.scope.case_id);
       const receiptId=z.string().min(1).max(120).regex(/^[A-Za-z0-9_.:-]+$/).parse(id);
       const prior=await command(b,'bridges.get',{id:receiptId});

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { requiredPermission, type HostAccess, type Operation } from './contracts';
 
-const bindingsSchema = z.record(z.object({ tenant: z.string().uuid(), url: z.string().url(), token: z.string().min(32) }));
+const bindingsSchema = z.record(z.string(), z.object({ tenant: z.string().uuid(), url: z.string().url(), token: z.string().min(32) }));
 
 export async function callIntelligence(access: HostAccess, operation: Operation, payload: Record<string, unknown>): Promise<unknown> {
   if (!access.permissions.includes(requiredPermission[operation]) || access.entitlement_until <= Date.now() / 1000) {
