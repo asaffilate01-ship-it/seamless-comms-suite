@@ -22,6 +22,7 @@ import {
   sendMessage,
 } from "@/lib/whatsapp.functions";
 import { CONNECT_PRODUCT_MANIFESTS, connectManifest } from "@/modules/connect/product-manifests";
+import {lazy,Suspense} from "react";
 import { ServiceDesk } from "@/modules/connect/service/ServiceDesk";
 import { mappingProblem } from "@/modules/connect/channel-policy";
 import { toast } from "sonner";
@@ -60,7 +61,11 @@ type Message = {
   created_at: string;
 };
 
+const PilotHub=lazy(()=>import("@/modules/connect/service/hub/hub"))
 function WhatsAppPage() {
+  const [pilotProduct,setPilotProduct]=useState<string|null>(null)
+  useEffect(()=>{const id=new URLSearchParams(location.search).get('pilot'); if(id!==null)setPilotProduct(id)},[])
+
   const navigate = useNavigate();
   const [ready, setReady] = useState(false);
   const [tenantId, setTenantId] = useState<string | null>(null);
@@ -192,6 +197,7 @@ function WhatsAppPage() {
     );
   }
 
+  if(canManage&&tenantId&&pilotProduct!==null)return <Suspense fallback={<p role="status">Loading test workspace…</p>}><PilotHub key={tenantId} tenantId={tenantId} initial={pilotProduct}/></Suspense>
   return (
     <AppShell
       title="WhatsApp Connect"
@@ -207,6 +213,7 @@ function WhatsAppPage() {
         </div>
       }
     >
+      {canManage&&tenantId&&<div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4"><div><h2 className="font-semibold">WhatsApp hub · Test mode</h2><p className="text-sm text-muted-foreground">Five brands, setup tasks, templates and API rehearsals. Live activation stays locked.</p></div><Button onClick={()=>setPilotProduct("")}>Open test workspace</Button></div>}
       {canManage && tenantId && <ServiceDesk key={tenantId} tenantId={tenantId} />}
       {canManage && <ServiceSetup channels={channels} webhook={webhookUrl} />}
       {!canManage && <Card className="mb-4 p-5">Number setup requires workspace administrator access. <a className="underline" href="/app/inbox">Open team inbox</a></Card>}
