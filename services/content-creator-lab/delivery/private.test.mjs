@@ -782,3 +782,49 @@ for(const org of institutions)test(org+" first lesson handover, pause and indepe
   assert.throws(()=>delivery({...config,staffConfig:undefined}));
  }finally{ledger.close()}
 });
+
+import {randomBytes} from "node:crypto";
+test("SkillFinch timed moves and cancellation use fresh release evidence, dedicated scope and durable revision receipts",async t=>{
+ const {id,config,act,staff,registration,restart,current,call}=setup(t);
+ const org="skillfinch",tenant=config.tenant,run=config.runs[id],trainer=staff.tutor;
+ const session=randomUUID(),organisation=randomUUID(),course=randomUUID();
+ const now=Date.now(),expires=new Date(now+86400000).toISOString(),start=now+3600000;
+ const window={from:now,until:now+86400000,verified:true};
+ config.planning={rooms:[{...window,id:"one",capacity:15,modes:["classroom"]}],availability:{[trainer]:[window]}};
+ run.seats=10;
+ run.exchange={course,revision:1};
+ run.skillfinch=[{lesson:1,session,organisation,course,room:"one",mode:"classroom",active:true,expires}];
+ config.connection={key:randomBytes(32).toString("hex"),skillfinchKey:randomBytes(32).toString("hex"),enabled:true,expires};
+ restart();
+ await act("author","draft");
+ await act("reviewer","review",{rights:"R",accuracy:"A",assessment:"B",accessibility:"C",mapping:"D"});
+ await act("registrar","enrol",{route:"private",consent:"a",eligibility:"b",supportReview:"c",tutorCheck:"d"});
+ await act("finance","budget",{minor:100,currency:"GBP",authority:"reviewed"});
+ await act("tutor","session",{lesson:1,room:"one",mode:"classroom",start});
+ const send=async (payload,key=config.connection.skillfinchKey)=>current().handle({method:"POST",path:"/api/education/skillfinch-schedule",headers:{authorization:"Bearer "+key},body:JSON.stringify(payload)});
+ const read={tenant,run:id,registration,session,lesson:1,trainer,organisation,course,action:"read"};
+ assert.equal((await send(read)).status,403);
+ const {e,save}=evidence(t,{id,config,registration,staff});
+ save(e);restart();
+ assert.equal((await send(read,config.connection.key)).status,403);
+ for(const patch of [{tenant:randomUUID()},{session:randomUUID()},{trainer:randomUUID()},{lesson:2},{course:randomUUID()}])
+   assert.equal((await send({...read,...patch})).status,403);
+ const snapshot=await send(read);
+ assert.equal(snapshot.status,200);
+ const {revision}=await snapshot.json();
+ const move={...read,action:"move",previous:start,start:start+3*3600000,request:randomUUID(),revision};
+ assert.equal((await send({...move,start:now+90000000})).status,403);
+ assert.equal((await send(move)).status,200);
+ restart();
+ assert.equal((await (await send(move)).json()).revision,revision+1);
+ assert.equal((await send({...move,start:start+1000})).status,403);
+ assert.equal((await send({...move,request:randomUUID()})).status,403);
+ const cancel={action:"cancelSkillFinchClass",request:randomUUID(),revision:revision+1,payload:{lesson:1,previous:move.start,reason:"Classroom closed for repairs"}};
+ assert.notEqual((await call("tutor","/decisions","POST",cancel)).status,200);
+ assert.equal((await call("director","/decisions","POST",cancel)).status,200);
+ assert.equal((await (await send(read)).json()).cancelled,true);
+ const learner=(await (await call("learner")).json()).view;
+ assert.equal(learner.sessions.length,0);assert.equal(learner.cancelledLessons[0].lesson,1);
+ e.revoked=true;save(e);
+ assert.equal((await send(read)).status,403);
+});

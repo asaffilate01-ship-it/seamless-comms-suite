@@ -90,6 +90,7 @@ export function operations(db, staff, now = () => Date.now(), policy, seats) {
           "select lesson,mode,start,finish,room from edu_session where org=? and tenant=? and run=? order by lesson",
         )
         .all(...ids);
+    if(result.sessions && s.cancelledSlots)result.cancelledLessons=Object.values(s.cancelledSlots).map(({lesson,start})=>({lesson,start}));
     for (const slot of result.sessions??[]) {
       const last=s.moves?.findLast(m=>m.lesson===slot.lesson);
       if(last)slot.moveRevision=last.revision;
@@ -302,6 +303,7 @@ export function operations(db, staff, now = () => Date.now(), policy, seats) {
             p.lesson + dates.length - 1 <= s.lessons,
         );
         for (const [i, start] of dates.entries()) {
+          check(!s.cancelledSlots?.[p.lesson+i]);
           check(
             Number.isSafeInteger(start) &&
               start > 0 &&
