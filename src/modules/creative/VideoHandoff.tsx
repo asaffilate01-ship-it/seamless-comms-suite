@@ -1,3 +1,4 @@
+import {StudioLink} from "./StudioLink"
 import {useState} from "react"
 import {useServerFn} from "@tanstack/react-start"
 import {Button} from "@/components/ui/button"
@@ -29,7 +30,7 @@ export function VideoHandoff({tenantId,briefs}:{tenantId:string;briefs:BriefRow[
  const field="mt-1 block min-h-11 w-full rounded-md border bg-background p-2 text-foreground"
  return <section aria-label="Voxentri handoff" className="mt-6 min-w-0 space-y-4 rounded-xl border bg-card p-5">
  <h2 className="font-semibold">Prepare a Voxentri video</h2>
- <p className="text-sm text-muted-foreground">Download a private brief for New project in Voxentri. Check text for personal or client information. No generation or publication starts here.</p>
+ <p className="text-sm text-muted-foreground">Transfer a reviewed brief to New project in Voxentri. Check text for personal or client information. No generation or publication starts here.</p>
  {!ready.length?<p role="status">A ready creative brief is required.</p>:<>
  <fieldset disabled={busy} className="grid min-w-0 gap-4 text-sm md:grid-cols-2">
  <label className="min-w-0">Creative brief<select className={field} value={active?briefId:""} onChange={e=>{reset();setId(e.target.value)}}><option value="">Choose a ready brief</option>{ready.map(b=><option key={b.id} value={b.id}>{b.objective}</option>)}</select></label>
@@ -40,7 +41,8 @@ export function VideoHandoff({tenantId,briefs}:{tenantId:string;briefs:BriefRow[
  <p className="text-sm">{kind==="lesson"?"Offers and calls to action are omitted. Academic review remains required.":"Check brand claims, prices and usage permissions before release."}</p>
  <Button disabled={!active||busy} onClick={()=>check(false)}>{busy?"Checking…":"Review transfer"}</Button>
  {error&&<p role="alert">{error}</p>}
- {raw&&active&&<><pre dir="auto" className="max-h-60 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted p-3 text-xs">{raw}</pre><Button variant="outline" disabled={busy} onClick={()=>check(true)}>Download reviewed JSON</Button></>}
+ {raw&&active&&<><pre dir="auto" className="max-h-60 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted p-3 text-xs">{raw}</pre><Button variant="outline" disabled={busy} onClick={()=>check(true)}>Download reviewed JSON</Button>
+ <StudioLink key={raw} reviewed={raw} verify={async()=>JSON.stringify(await request({data:{tenantId,briefId,locale,second,kind}}),null,2)}/></>}
  </>}
  </section>
 }
