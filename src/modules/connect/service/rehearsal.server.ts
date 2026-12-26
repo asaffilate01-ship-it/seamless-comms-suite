@@ -10,7 +10,7 @@ const origins: Record<Product, string> = {
   epos: "https://cafe1stalbans.co.uk",
   unipathways: "https://unipathway.pk",
   motoresq: "https://motoresq.co.uk",
-  fastremit: "https://moneybridge.co.uk",
+  fastremit: "",
 };
 type Owner = ReturnType<typeof serviceOwner>;
 type Source = {
@@ -59,9 +59,7 @@ export async function rehearse(product: Product, source?: Source, audit?: (stage
     scope,
     phoneId,
     wabaId,
-    ...(product === "fastremit"
-      ? { eligibilityReviewed: true, supportOrigin: "https://moneybridge.co.uk" }
-      : {}),
+    ...(product === "fastremit" ? { eligibilityReviewed: true, supportOnly: true } : {}),
   };
   const env = {
     OQ_BRIDGE_TEST: credential,
@@ -294,8 +292,8 @@ export async function rehearsalResponse(req: Request) {
     req.headers.has("authorization") ||
     (origin &&
       origin !== url.origin &&
-      origin !== origins[p] &&
-      origin !== origins[p].replace("https://", "https://www."))
+      (p === "fastremit" ||
+        (origin !== origins[p] && origin !== origins[p].replace("https://", "https://www."))))
   )
     return new Response(null, { status: 404 });
   const headers = new Headers({

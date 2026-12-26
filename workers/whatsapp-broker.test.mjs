@@ -12,6 +12,8 @@ if (root)
   for (const product of products)
     test(product + " source worker to authenticated journal", async () => {
       const receipt = await processSource(root, product);
+      assert.throws(() => envelope({ ...receipt, stages: ["checkout"] }, pair.privateKey));
+      assert.throws(() => envelope({ ...receipt, run: "invalid" }, pair.privateKey));
       const transport = async (url, opts) => {
         assert.equal(url, endpoint);
         assert.equal(opts.redirect, "error");

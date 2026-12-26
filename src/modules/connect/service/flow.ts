@@ -60,7 +60,6 @@ export function decide(
   prev: Snapshot | undefined,
   e: Input["event"],
   now: number,
-  help = "",
 ): Decision {
   const stage = prev?.stage ?? "new";
   const next = (s: string, action = "none", text = ""): Decision => ({
@@ -75,7 +74,7 @@ export function decide(
     return next("staff", "staff");
   if (stage === "staff") throw Error("Staff owns this session");
   if (e.kind === "enquiry") {
-    const reply = advice(p, e.intent, help);
+    const reply = advice(p, e.intent);
     if (reply.action === "callback" && !["new", "enquiry", "callback"].includes(stage))
       return { state: prev!, ...reply };
     if (reply.action === "callback" || reply.action === "staff")

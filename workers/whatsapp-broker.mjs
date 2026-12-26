@@ -37,6 +37,18 @@ export function envelope(receipt, privateKey, operation = "record", at = Date.no
     !["record", "read"].includes(operation)
   )
     throw Error("Invalid test receipt");
+  const commercial = ["enquiry", "review", "confirmed", "checkout", "payment_verified", "stopped"];
+  const expected =
+    product === "fastremit"
+      ? ["enquiry", "stopped"]
+      : product === "unipathways"
+        ? ["enquiry", "review", "confirmed", "accepted", "stopped"]
+        : commercial;
+  if (
+    !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(run) ||
+    JSON.stringify(stages) !== JSON.stringify(expected)
+  )
+    throw Error("Invalid checkpoint");
   const body = JSON.stringify({
     version: 1,
     product,

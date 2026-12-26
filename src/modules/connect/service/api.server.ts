@@ -23,7 +23,9 @@ const routeSchema = z
     scope: z.string().min(1),
     phoneId: senderId,
     wabaId: senderId,
-    supportOrigin: z.enum(["https://moneybridge.co.uk", "https://fastremit.co.uk"]).optional(),
+    // Retain the legacy field for parsing only so a stale mapping cannot take down other brands.
+    supportOrigin: z.string().optional(),
+    supportOnly: z.literal(true).optional(),
     eligibilityReviewed: z.literal(true).optional(),
   })
   .strict();
@@ -85,7 +87,10 @@ function routeFor(
   );
   if (!r || b.allowedScopes.length !== 1 || b.contracts.length !== 1)
     throw new BridgeError(403, "Dedicated binding required");
-  if (r.product === "fastremit" && (!r.eligibilityReviewed || !r.supportOrigin))
+  if (
+    r.product === "fastremit" &&
+    (!r.eligibilityReviewed || !r.supportOnly || r.supportOrigin !== undefined)
+  )
     throw new BridgeError(403, "Support review pending");
   if (
     ["epos", "motoresq"].includes(r.product) &&
@@ -143,7 +148,7 @@ export async function handleService(
     if ((row?.revision ?? 0) !== revision) return reply({ error: "Reconcile session" }, 409);
     let decision;
     try {
-      decision = decide(s.product, row?.snapshot, event, Date.now(), route.supportOrigin);
+      decision = decide(s.product, row?.snapshot, event, Date.now());
     } catch {
       return reply({ error: "Review current state" }, 409);
     }

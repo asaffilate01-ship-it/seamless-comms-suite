@@ -111,7 +111,7 @@ export function predict(text: string): Intent {
   return scores[0].score - scores[1].score > 0.37 ? scores[0].label : "query";
 }
 
-export function advice(p: Product, i: Intent, help = "") {
+export function advice(p: Product, i: Intent) {
   const link = brands[p].url;
   if (i === "stop") return { action: "suppress", text: "" };
   if (i === "sensitive" || i === "staff")
@@ -122,9 +122,7 @@ export function advice(p: Product, i: Intent, help = "") {
   if (p === "fastremit")
     return {
       action: "support",
-      text:
-        "For private support open Help in MoneyBridge. Use the app or website for account activity. Never send codes, ID or bank details here." +
-        (help ? " " + help : ""),
+      text: "For private support open Help in MoneyBridge. Use the app or website for account activity. Never send codes, ID or bank details here.",
     };
   if (i === "callback")
     return {
