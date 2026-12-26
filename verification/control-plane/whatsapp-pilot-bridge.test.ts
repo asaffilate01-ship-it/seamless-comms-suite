@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { rehearsalResponse } from "../../src/modules/connect/service/rehearsal.server";
 import { update } from "../../src/modules/connect/service/hub/update";
-import { brands, empty } from "../../src/modules/connect/service/hub/whatsapp";
+import { brands, empty, expectedPhases } from "../../src/modules/connect/service/hub/whatsapp";
 const url = "https://omniqora.itechlounge.co.uk/api/integrations/connect/events?wa-test=";
 for (const b of brands) {
   test(b.name + " service simulation, CORS and redaction", async () => {
@@ -16,6 +16,7 @@ for (const b of brands) {
     assert.deepEqual(Object.keys(data).sort(), ["live", "mode", "phases", "product", "protocol"]);
     assert.equal(data.live, false);
     assert.equal(data.product, b.id);
+    assert.deepEqual(data.phases, expectedPhases(b.id));
     assert.equal(data.phases.at(-1), "opt-out");
     assert.equal(
       data.phases.includes("checkout-preview"),
@@ -37,9 +38,9 @@ for (const b of brands) {
   });
 }
 test("104 cases and no live capability, unrecognised values or viewer edits", () => {
-  const input = { action: "test", brand: "all", item: "all", value: "run" };
+  const input = { action: "test", brand: "all", item: "all", value: "run:11111" };
   const { state } = update(empty(), "owner", input);
-  assert.equal(Object.keys(state.results).length, 104);
+  assert.equal(Object.keys(state.results).filter((key) => !key.endsWith(".service")).length, 104);
   assert.equal(state.failures.length, 0);
   assert.throws(() => update(state, "viewer", input));
   for (const action of ["activate", "send", "charge", "book", "vault"]) {
@@ -86,4 +87,26 @@ test("shared storage migration preserves workspace boundaries and revision check
   } finally {
     await db.close();
   }
+});
+
+test("a failed API probe blocks QA even if all local policy tests passed", () => {
+  const qa = { action: "task", brand: "mealdeck", item: "qa", value: "Done" };
+  const probe = { action: "probe", brand: "mealdeck", item: "all", value: "run:0" };
+  const passed = update(empty(), "owner", {
+    action: "test",
+    brand: "all",
+    item: "all",
+    value: "run:11111",
+  }).state;
+  const first = update(passed, "owner", qa).state;
+  const next = update(first, "admin", probe).state;
+  assert.equal(next.values["mealdeck.task.qa"], "Blocked");
+  assert.equal(next.failures[0].brand, "mealdeck");
+  assert.equal(next.results["epos.service"].pass, true);
+  assert.throws(() => update(next, "owner", qa));
+  assert.throws(() => update(next, "owner", { ...probe, value: "run:11" }));
+  const restored = update(next, "admin", { ...probe, value: "run:1" }).state;
+  assert.equal(restored.values["mealdeck.task.qa"], "Blocked");
+  assert.equal(update(restored, "admin", qa).state.values["mealdeck.task.qa"], "Done");
+  assert.equal(restored.failures.length, 1);
 });

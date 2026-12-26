@@ -53,6 +53,7 @@ import {
   suite,
   taskStates,
   empty,
+  expectedPhases,
   type Brand,
   type State,
 } from "./whatsapp";
@@ -273,15 +274,17 @@ export default function Hub({ tenantId, initial }: { tenantId: string; initial: 
         out.live !== false ||
         out.product !== b.id ||
         out.protocol !== "service-v1" ||
-        out.phases.at(-1) !== "opt-out"
+        JSON.stringify(out.phases) !== JSON.stringify(expectedPhases(b.id))
       )
         throw Error();
       display((old) => ({ ...old, [b.id]: "Synthetic check passed · " + out.phases.join(" · ") }));
+      return "1";
     } catch {
       display((old) => ({
         ...old,
         [b.id]: "Connection test failed. Check the service deployment.",
       }));
+      return "0";
     }
   }
 
@@ -319,6 +322,10 @@ export default function Hub({ tenantId, initial }: { tenantId: string; initial: 
     error("");
     setBusy(true);
     try {
+      if ((action === "test" && item === "all") || action === "probe") {
+        const flags = await Promise.all((b ? [b] : brands).map(probe));
+        value = "run:" + flags.join("");
+      }
       const change = action ? { action, brand: b?.id || "all", item, value } : undefined;
       if (data?.temporary && change) {
         const changed = update(data.state, data.role, change);
@@ -378,9 +385,9 @@ export default function Hub({ tenantId, initial }: { tenantId: string; initial: 
     modal("Setup guide");
   }
   function test(b?: Brand, key = "all") {
-    if (key === "all") for (const x of b ? [b] : brands) void probe(x);
     return sync("test", b, key, "run");
   }
+  const apiReport = (b: Brand) => report[b.id] || s.results[b.id + ".service"]?.actual;
   const brandOptions = [all, ...brands.map((b) => b.name)];
   const brandSelect = (
     <Pick label="Filter by brand" items={brandOptions} value={brand} set={(x) => go(view, x)} />
@@ -953,12 +960,12 @@ export default function Hub({ tenantId, initial }: { tenantId: string; initial: 
                         <p>{b.boundary}</p>
                         <button
                           className="wa-btn secondary"
-                          disabled={report[b.id] === "Checking…"}
-                          onClick={() => probe(b)}
+                          disabled={!can}
+                          onClick={() => sync("probe", b, "all")}
                         >
                           Test service API
                         </button>
-                        <p role="status">{report[b.id]}</p>
+                        <p role="status">{apiReport(b)}</p>
                         <button className="wa-link" onClick={() => guideTo(b, 8)}>
                           Review connection
                         </button>
@@ -970,9 +977,9 @@ export default function Hub({ tenantId, initial }: { tenantId: string; initial: 
               {view === 6 && (
                 <>
                   {selected.map((b) =>
-                    report[b.id] ? (
+                    apiReport(b) ? (
                       <Notice key={b.id}>
-                        {b.name} · {report[b.id]}
+                        {b.name} · {apiReport(b)}
                       </Notice>
                     ) : null,
                   )}

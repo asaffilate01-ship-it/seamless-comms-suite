@@ -553,3 +553,19 @@ export function suite(b: Brand) {
   }
   return results;
 }
+
+export function expectedPhases(id: string) {
+  if (id === "fastremit") return ["support", "transfer-blocked", "opt-out"];
+  if (id === "unipathways")
+    return ["trial", "review", "duplicate-blocked", "trial-review", "opt-out"];
+  if (["mealdeck", "epos", "motoresq"].includes(id))
+    return [
+      id === "motoresq" ? "vehicle" : "menu",
+      "review",
+      "duplicate-blocked",
+      "checkout-preview",
+      "receipt-check",
+      "opt-out",
+    ];
+  throw Error("Unknown service");
+}
