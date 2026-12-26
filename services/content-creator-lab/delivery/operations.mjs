@@ -92,7 +92,8 @@ export function operations(db, staff, now = () => Date.now(), policy, seats) {
         .all(...ids);
     for (const slot of result.sessions??[]) {
       const last=s.moves?.findLast(m=>m.lesson===slot.lesson);
-      if(last)slot.moveRevision=last.revision;
+      const cancelled=s.tdDecisions?.findLast(d=>d.lesson===slot.lesson && d.action==="tdCancel");
+      if(last||cancelled)slot.moveRevision=Math.max(last?.revision??0,cancelled?.revision??0);
     }
     if (
       ["moderator", "appealReviewer", "assessor", "director"].includes(role)
@@ -153,6 +154,20 @@ export function operations(db, staff, now = () => Date.now(), policy, seats) {
       const gate = (r, ...phases) =>
         check(role === r && phases.includes(s?.phase));
       const at = new Date(now()).toISOString();
+      const delegated=["tdMove","tdCancel","tdDecline"].includes(action);
+      if(delegated){
+        gate("tutor","studying");
+        check(org==="traindirekt" && policy && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(request) &&
+          Number.isSafeInteger(p.lesson) && p.lesson>0 && Number.isSafeInteger(p.previous) &&
+          ref(p.previousRoom) && !s.attended.some(a=>a.lesson===p.lesson) && (s.tdDecisions?.length??0)<500);
+        const current=db.prepare("select * from edu_session where org=? and tenant=? and run=? and lesson=?").get(...ids,p.lesson);
+        check(current && current.teacher===actor.id && current.start===p.previous && current.room===p.previousRoom &&
+          current.start>now() && ["classroom","live"].includes(current.mode));
+        if(action==="tdMove")check(Number.isSafeInteger(p.finish) && p.finish===p.start+s.minutes*60000);
+        (s.tdDecisions??=[]).push({request,lesson:p.lesson,action,actor:actor.id,revision:rev+1,at,
+          previous:current.start,previousRoom:current.room,
+          ...(action==="tdMove"?{start:p.start,finish:p.finish,room:p.room}:{})});
+      }
       if (action === "draft") {
         check(!s && role === "author");
         const course = validate(p.course, true);
@@ -267,7 +282,11 @@ export function operations(db, staff, now = () => Date.now(), policy, seats) {
         check(s.net + amount >= 0 && Number.isSafeInteger(s.net + amount));
         s.net += amount;
         s.ledger.push({ amount, reference: p.reference });
-      } else if (action === "moveSession") {
+      } else if (action === "tdCancel" || action === "tdDecline") {
+        // Preserve all activity and the required lesson count. The lesson must be rescheduled before attendance.
+        if(action==="tdCancel")
+          check(db.prepare("delete from edu_session where org=? and tenant=? and run=? and lesson=?").run(...ids,p.lesson).changes===1);
+      } else if (action === "moveSession" || action === "tdMove") {
         gate("tutor", "studying");
         check(policy && Number.isSafeInteger(p.lesson) && p.lesson>0 &&
           Number.isSafeInteger(p.start) && Number.isSafeInteger(p.previous) &&
@@ -454,4 +473,3 @@ export function operations(db, staff, now = () => Date.now(), policy, seats) {
 export const rehearsalStaff = Object.fromEntries(
   roles.map((r) => [r, "synthetic-" + r]),
 );
-
