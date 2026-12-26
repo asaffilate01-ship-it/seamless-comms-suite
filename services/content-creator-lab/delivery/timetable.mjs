@@ -7,8 +7,21 @@ const uuid = (v) =>
   typeof v === "string" && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
 const week = 7 * 86400000;
 export function fits(available, base, choice) {
+  const operation = choice.operation ?? "move";
+  if (!["move", "create", "cancel"].includes(operation)) return false;
+  if (operation === "cancel")
+    return (
+      base.active === true &&
+      !base.draft &&
+      choice.room === base.room &&
+      choice.weekday === base.weekday &&
+      choice.start === base.start
+    );
+  if (operation === "create" ? !base.draft || base.active : !base.active || base.draft)
+    return false;
+  if (choice.from && !(choice.from >= base.from && choice.from <= base.until)) return false;
+  const begins = choice.from || base.from;
   if (
-    !base.active ||
     ![45, 90].includes(base.minutes) ||
     !Number.isInteger(choice.weekday) ||
     choice.weekday < 1 ||
@@ -16,11 +29,11 @@ export function fits(available, base, choice) {
     !/^([01]\d|2[0-3]):[0-5]\d$/.test(choice.start)
   )
     return false;
-  const from = Date.parse(base.from + "T" + choice.start + ":00+05:00");
+  const from = Date.parse(begins + "T" + choice.start + ":00+05:00");
   const until = Date.parse(base.until + "T23:59:59+05:00");
   if (!Number.isFinite(from) || !Number.isFinite(until) || until - from > 367 * 86400000)
     return false;
-  const day = new Date(base.from + "T00:00:00Z").getUTCDay() || 7;
+  const day = new Date(begins + "T00:00:00Z").getUTCDay() || 7;
   let start = from + ((choice.weekday - day + 7) % 7) * 86400000;
   if (start > until) return false;
   for (; start <= until; start += week) {
@@ -121,7 +134,9 @@ export async function timetable({ config, db, actor, id, authorization, send, co
           ? prior.proposed.id === choice && prior.version === version
           : version === snapshot.version && snapshot.choices.some((c) => c.id === choice)),
     );
-    decision = { action, id: request, choice, version };
+    const selected = prior?.proposed ?? snapshot.choices.find((c) => c.id === choice);
+    check(equal(command.expected, selected));
+    decision = { action, id: request, choice, version, expected: selected };
   } else {
     check(prior && typeof reason === "string" && reason.trim().length >= 5 && reason.length <= 300);
     check(

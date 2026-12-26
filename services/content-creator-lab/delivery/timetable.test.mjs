@@ -83,3 +83,49 @@ test("only scoped tutors and directors can reach the institutional RPC", async (
   await assert.rejects(timetable(request));
   assert.equal(calls, 1);
 });
+test("only new drafts can create, cancellation matches the saved class and mid-term checks skip past dates", () => {
+  const draft = { ...course, draft: true, active: false, minutes: 90 };
+  const create = { ...option, operation: "create" };
+  assert.equal(
+    fits(() => true, draft, create),
+    true,
+  );
+  assert.equal(
+    fits(() => true, course, create),
+    false,
+  );
+  assert.equal(
+    fits(() => true, draft, option),
+    false,
+  );
+  const cancel = { ...option, operation: "cancel" };
+  assert.equal(
+    fits(() => false, { ...course, ...option }, cancel),
+    true,
+  );
+  assert.equal(
+    fits(() => true, { ...course, ...option, room: "Other" }, cancel),
+    false,
+  );
+  assert.equal(
+    fits(() => true, { ...course, ...option, active: false }, cancel),
+    false,
+  );
+  const dates = [];
+  assert.equal(
+    fits(
+      (_room, _mode, start) => {
+        dates.push(new Date(start).getUTCDate());
+        return true;
+      },
+      course,
+      { ...option, from: "2030-01-06", operation: "move" },
+    ),
+    true,
+  );
+  assert.deepEqual(dates, [8, 15]);
+  assert.equal(
+    fits(() => true, course, { ...option, operation: "replace" }),
+    false,
+  );
+});
