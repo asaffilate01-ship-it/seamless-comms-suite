@@ -147,7 +147,7 @@ export function delivery(config, send = fetch, readSource) {
         course,
         registration,
         market,
-        op: operations(db, staff, Date.now, config.planning, runs[key].seats),
+        op: operations(db, staff, Date.now, config.planning, runs[key].seats, org==="skillfinch"?runs[key].skillfinch:undefined),
       });
     }
     db.exec("COMMIT");

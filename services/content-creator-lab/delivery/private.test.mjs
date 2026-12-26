@@ -825,6 +825,17 @@ test("SkillFinch timed moves and cancellation use fresh release evidence, dedica
  assert.equal((await (await send(read)).json()).cancelled,true);
  const learner=(await (await call("learner")).json()).view;
  assert.equal(learner.sessions.length,0);assert.equal(learner.cancelledLessons[0].lesson,1);
- e.revoked=true;save(e);
+ const replacement={action:"session",request:randomUUID(),revision:revision+2,payload:{lesson:1,room:"one",mode:"classroom",start:start+5*3600000,reason:"Approved replacement class"}};
+ assert.notEqual((await call("tutor","/decisions","POST",replacement)).status,200);
+ const next=randomUUID();
+ run.skillfinch=[{...run.skillfinch[0],session:next,replaces:session}];
+ restart();
  assert.equal((await send(read)).status,403);
+ assert.equal((await call("tutor","/decisions","POST",replacement)).status,200);
+ const replaced=(await (await call("learner")).json()).view;
+ assert.equal(replaced.sessions[0].moveRevision,revision+3);
+ assert.equal(replaced.cancelledLessons.length,0);
+ assert.equal((await send({...read,session:next})).status,200);
+ e.revoked=true;save(e);
+ assert.equal((await send({...read,session:next})).status,403);
 });

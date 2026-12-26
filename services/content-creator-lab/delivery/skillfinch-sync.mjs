@@ -96,6 +96,7 @@ export function exchangeSlot(
         .get(...ids, lesson);
     function read() {
       const slot = get() ?? s.cancelledSlots?.[lesson];
+      check(!slot?.cancelled || slot.session===session);
       check(
         slot &&
           slot.teacher === trainer &&
@@ -185,6 +186,7 @@ export function exchangeSlot(
         } else {
           (s.cancelledSlots ??= {})[lesson] = {
             ...slot,
+            session,
             cancelled: true,
             revision: revision + 1,
           };
