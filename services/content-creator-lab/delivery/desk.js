@@ -122,7 +122,7 @@ const rules = [
   ["director", "decision", "close", "Record board decision and close", "board"],
 ];
 const labels = {
-  minor: "Amount in minor units",
+  minor: "Amount",
   start: "Start in your local time",
   lesson: "Lesson number",
   marks: "Criterion marks, four integers from 0 to 2 separated by commas",
@@ -186,7 +186,7 @@ function formFor(role, view, market, base) {
       const l = add(
         form,
         "label",
-        labels[k] || k[0].toUpperCase() + k.slice(1) + " reference",
+        (action==="message" && k==="reason" ? "Private message" : labels[k]) || k[0].toUpperCase() + k.slice(1) + " reference",
       );
       const field = add(
         l,
@@ -203,7 +203,8 @@ function formFor(role, view, market, base) {
           add(field, "option", v);
       else if (k === "fullReview") field.type = "checkbox";
       else if (k === "start") field.type = "datetime-local";
-      else if (["lesson", "minor"].includes(k)) {
+      else if (k==="minor") { l.firstChild.textContent="Amount · "+currency; moneyField(field,currency,action==="budget"); }
+      else if (k==="lesson") {
         field.type = "number";
         field.min = k === "lesson" ? 1 : 0;
       } else if (k === "marks") field.pattern = "[0-2](, *[0-2]){3}";
@@ -215,7 +216,7 @@ function formFor(role, view, market, base) {
         field.title = "Letters, numbers, underscores and hyphens only";
       }
     }
-    add(form, "button", title);
+    let plannedDates;
     let key = crypto.randomUUID();
     if (action === "session") {
       const repeat = add(
@@ -232,7 +233,65 @@ function formFor(role, view, market, base) {
       repeat.max = view.lessons;
       repeat.value = 1;
       repeat.required = true;
+      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const choices = add(form, "div");
+      form.prepend(choices);
+      add(choices, "p", "Times in " + zone + ". Suggestions cover the first session only. All dates are checked on submission.");
+      const { start, room, mode, lesson } = form.elements;
+      const booked = new Set((view.sessions || []).map(slot => slot.lesson));
+      lesson.max = view.lessons;
+      for (const option of view.options || []) {
+        const date = new Date(option.start);
+        const local = new Date(option.start - date.getTimezoneOffset() * 60000).toISOString().slice(0,16);
+        // datetime-local cannot distinguish the second instance of a repeated hour.
+        if (new Date(local).getTime() !== option.start) continue;
+        const button = add(add(choices,"p"), "button", "Use " + date.toLocaleString() + " · " + option.room + " · " + option.mode);
+        button.type = "button";
+        button.onclick = () => {
+          start.value = local;
+          room.value = option.room;
+          mode.value = option.mode;
+          if (!lesson.value) {
+            for (let n=1; n<=view.lessons; n++) if (!booked.has(n)) { lesson.value=n; break; }
+          }
+          start.dispatchEvent(new Event("input", {bubbles:true}));
+          lesson.focus();
+        };
+      }
+      const preview = add(form, "output");
+      preview.setAttribute("aria-live","polite");
+      function schedule() {
+        const date = new Date(start.value);
+        const count = repeat.valueAsNumber;
+        const first = lesson.valueAsNumber;
+        repeat.setCustomValidity("");
+        preview.textContent = "";
+        if (!Number.isFinite(+date) || !Number.isInteger(first) || first<1 ||
+            !Number.isInteger(count) || count<1 || count>view.lessons) return [];
+        const dates = [];
+        for (let i=0; i<count; i++) {
+          const slot = new Date(date);
+          slot.setDate(date.getDate()+i*7);
+          const message = first+i>view.lessons ? "This series exceeds the course length."
+            : booked.has(first+i) ? "Lesson "+(first+i)+" is already scheduled."
+            : slot.getHours()!==date.getHours() || slot.getMinutes()!==date.getMinutes() ||
+              date.getHours()!==Number(start.value.slice(11,13)) || date.getMinutes()!==Number(start.value.slice(14,16))
+              ? "Choose a valid local time across the clock change." : "";
+          if (message) {
+            repeat.setCustomValidity(message);
+            preview.textContent = message;
+            return [];
+          }
+          dates.push(+slot);
+        }
+        preview.textContent = dates.map((ms,i)=> "Lesson "+(first+i)+" · "+new Date(ms).toLocaleString()).join(" / ");
+        return dates;
+      }
+      form.addEventListener("input",schedule);
+      form.addEventListener("change",schedule);
+      plannedDates = schedule;
     }
+    add(form, "button", title);
     form.oninput = () => {
       key = crypto.randomUUID();
     };
@@ -242,16 +301,9 @@ function formFor(role, view, market, base) {
       if (role === "finance" && action !== "message")
         payload.currency = currency;
       if (payload.start) {
-        const date = new Date(payload.start);
-        payload.start = date.getTime();
-        payload.dates = Array.from(
-          { length: Number(payload.repeat) },
-          (_, i) => {
-            const slot = new Date(date);
-            slot.setDate(date.getDate() + i * 7);
-            return slot.getTime();
-          },
-        );
+        payload.dates = plannedDates();
+        if (!payload.dates.length) { form.reportValidity(); return; }
+        payload.start = payload.dates[0];
         delete payload.repeat;
       }
       if (payload.marks) {
@@ -259,8 +311,8 @@ function formFor(role, view, market, base) {
         payload.fullReview = true;
       }
       for (const k of ["minor", "lesson"])
-        if (k in payload) payload[k] = Number(payload[k]);
-      if (!confirm(title + "? This decision will be recorded.")) return;
+        if (k in payload) payload[k] = k==="minor" ? minorUnits(payload[k]) : Number(payload[k]);
+      if (!confirm(title + (payload.minor!=null?" · "+currency+" "+(payload.minor/100).toFixed(2):"") + "? This decision will be recorded.")) return;
       perform(async () => {
         await request(base + "/decisions", {
           action,
@@ -470,8 +522,7 @@ async function refresh() {
           new Date(event.at).toLocaleString(),
       );
   }
-  for (const message of view.notifications || [])
-    add(panel, "p", message.from + " → " + message.to + " · " + message.text);
+
   if (view.work) add(panel, "p", view.work);
   if (view.rubric) add(panel, "p", view.rubric);
   if (view.marks)
@@ -537,4 +588,35 @@ async function load() {
 runs.onchange = () => perform(refresh);
 $("reload").onclick = () => perform(load);
 perform(load);
+
+
+
+// Keep money as decimal text until submission. Never round a floating-point input.
+function minorUnits(text) {
+  if (!/^[0-9]{1,8}([.,][0-9]{1,2})?$/.test(text)) throw Error("conflict");
+  const [whole, fraction = ""] = text.split(/[.,]/);
+  return Number(whole + fraction.padEnd(2, "0"));
+}
+function moneyField(input, currency, allowZero) {
+  input.type="text";
+  input.inputMode="decimal";
+  input.pattern="[0-9]{1,8}([.,][0-9]{1,2})?";
+  input.placeholder=currency==="EUR"?"120,00":"120.00";
+  const output=document.createElement("output");
+  output.setAttribute("aria-live","polite");
+  input.after(output);
+  input.addEventListener("input",()=>{
+    input.setCustomValidity("");
+    output.textContent="";
+    if(!input.value)return;
+    try{
+      const minor=minorUnits(input.value);
+      if((!allowZero && !minor)||minor>=1000000000)throw Error();
+      output.textContent=new Intl.NumberFormat(currency==="EUR"?"de-DE":"en-GB",{style:"currency",currency}).format(minor/100);
+    }catch{
+      output.textContent="Enter an amount below 10 million with up to two decimals. Omit thousands separators.";
+      input.setCustomValidity(output.textContent);
+    }
+  });
+}
 

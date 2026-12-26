@@ -1,7 +1,27 @@
 import { requireValue as check } from "../portability/records.mjs";
 // Teams record references to evidence held in their authorised system.
 // These roles may request and independently verify a task, respectively.
+// These checks record references, never specialist records or approval rights.
+export const specialist = {
+  apprenticeReview: ["Apprenticeship progress review","tutor","registrar","skillfinch"],
+  destinationReview: ["University pathway evidence","registrar","director","unipathway"],
+  fundingPlan: ["Förderung und Teilnahme prüfen","finance","director","traindirekt"],
+  simulatorDebrief: ["Simulator attempt and instructor debrief","tutor","assessor","dispatchdeck"],
+  practicalLog: ["Supervised aviation training log","assessor","moderator","aviation"],
+  paperPortfolio: ["Paper portfolio and risk reflection","tutor","assessor","quantminster"],
+  topicReview: ["Topic misconceptions and intervention","tutor","registrar","stemcoach"],
+  guardianLink: ["Guardian linkage evidence","registrar","director","ilmvero"],
+  creditTransfer: ["Credit transfer evidence","assessor","moderator","aldermere"],
+  coverReview: ["Substitute tutor handover","tutor","registrar","lessonahead"],
+};
+const allowed=(kind,org)=>!Object.hasOwn(specialist,kind)||specialist[kind][3]===org;
 const rules = {
+  ...specialist,
+  labAccess: ["Lab access and isolation rehearsal", "tutor", "director"],
+  recordingReview: ["Recording consent and captions", "tutor", "registrar"],
+  employerAgreement: ["Employer agreement and support plan", "registrar", "director"],
+  equipment: ["Touch display, audio and classroom check", "tutor", "registrar"],
+  teachingCover: ["Cover tutor and handover evidence", "registrar", "director"],
   coaching: ["Learning support", "tutor", "registrar"],
   placement: ["Placement supervision", "registrar", "director"],
   funding: ["Funding evidence", "finance", "director"],
@@ -23,12 +43,12 @@ const date = (x) =>
   Number.isFinite(Date.parse(x)) &&
   new Date(x).toISOString().slice(0, 10) === x;
 const active = (x) => !x.closed;
-export function desk(s, role, today) {
+export function desk(s, role, today, org) {
   const available = Object.entries(rules)
-    .filter(([, r]) => r[1] === role)
+    .filter(([kind, r]) => allowed(kind,org) && r[1] === role)
     .map(([kind, [title]]) => ({ kind, title }));
   const actions = (s.casework ?? [])
-    .filter((x) => role === "director" || rules[x.kind].slice(1).includes(role))
+    .filter((x) => allowed(x.kind,org) && (role === "director" || rules[x.kind].slice(1,3).includes(role)))
     .map((x) => ({
       ...x,
       title: rules[x.kind][0],
@@ -45,7 +65,7 @@ export function change(s, actor, action, p, today, view, request) {
   check(reference(p.evidence));
   if (action === "openAction") {
     check(
-      Object.hasOwn(rules, p.kind) &&
+      typeof p.kind === "string" && Object.hasOwn(rules, p.kind) && allowed(p.kind,actor.org) &&
         role === rules[p.kind][1] &&
         date(p.date) &&
         p.date >= today,
@@ -67,7 +87,7 @@ export function change(s, actor, action, p, today, view, request) {
     const x = s.casework?.find((item) => item.id === p.item);
     check(
       x &&
-        active(x) &&
+        active(x) && allowed(x.kind,actor.org) &&
         rules[x.kind][2] === role &&
         x.by !== actor.id &&
         x.evidence !== p.evidence,

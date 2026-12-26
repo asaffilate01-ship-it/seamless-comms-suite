@@ -20,11 +20,29 @@ export function resources(config, id, actor, view, access) {
       !scoped(entry, config, id) ||
       entry.registration !== r.registration ||
       entry.start !== slot.start ||
-      entry.lesson !== slot.lesson
+      entry.lesson !== slot.lesson ||
+      (entry.room !== undefined && entry.room !== slot.room) ||
+      (slot.moveRevision!==undefined && (entry.room!==slot.room || entry.moveRevision!==slot.moveRevision))
     )
       continue;
     if (actor.role === "learner" && !access(id, actor, slot.lesson - 1))
       continue;
+    // A lab gateway must authenticate the user again. Never issue cloud
+    // keys or signed links through the desk. Only an operator can bind a lab.
+    const lab=entry.labs?.[actor.role]??entry.lab;
+    if (lab && scoped(lab,config,id) && lab.registration===r.registration &&
+        lab.moveRevision===slot.moveRevision && lab.start===slot.start && lab.lesson===slot.lesson && lab.room===slot.room &&
+        lab.user===actor.id && lab.role===actor.role && lab.active===true &&
+        ["classroom","live"].includes(slot.mode) &&
+        Date.now()>=slot.start && Date.now()<slot.finish &&
+        Array.isArray(config.labOrigins) && ref(lab.workspace)) {
+      try {
+        const url=new URL(lab.origin);
+        if(url.protocol==="https:" && lab.origin===url.origin && !url.port &&
+          config.labOrigins.includes(url.origin))
+          links.push({lesson:slot.lesson,kind:"lab",url:url.origin+"/labs/"+lab.workspace});
+      } catch { /* An invalid lab does not hide valid classroom resources. */ }
+    }
     for (const kind of ["live", "recording"]) {
       try {
         const url = new URL(entry[kind]);

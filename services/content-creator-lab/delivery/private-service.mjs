@@ -38,6 +38,25 @@ const reply = (status, value) =>
       "Cache-Control": "no-store",
     },
   });
+// Compare the exact saved edition with this run's original library course.
+// Return only field names and positions, never field contents or staff identities.
+function lessonChanges(base, current) {
+  return current.classes.flatMap(({ids, focus, content}, index) => {
+    const initial = base.classes[index];
+    const fields = Object.keys(content).filter(key =>
+      key !== "slides" && content[key] !== initial.content[key]);
+    if ((focus ?? "") !== (initial.focus ?? "")) fields.push("focus");
+    if (JSON.stringify(ids) !== JSON.stringify(initial.ids)) fields.push("outcomes");
+    const slides = content.slides.flatMap((slide, i) => {
+      const original = initial.content.slides[i];
+      return ["title","body","support","notes","kind"].some(key =>
+        key === "kind" ? (slide.kind ?? "text") !== (original.kind ?? "text")
+                       : slide[key] !== original[key]) ? [i + 1] : [];
+    });
+    return fields.length || slides.length ? [{lesson:index+1, fields, slides}] : [];
+  });
+}
+
 async function authenticate(config, token, send) {
   check(/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(token) && token.length < 12288);
   const r = await send(config.auth + "/auth/v1/user", {
@@ -253,7 +272,7 @@ export function delivery(config, send = fetch, readSource) {
             view &&
             !["draft", "unstarted"].includes(view.phase),
         );
-        if(config.staffConfig)check(!releaseIssues(scope,id,course).length);
+        if(config.requireRelease)check(!releaseIssues(scope,id,course).length);
         const bytes =
           route === "series"
             ? await sequencePackage(course)
@@ -293,7 +312,7 @@ export function delivery(config, send = fetch, readSource) {
       if (route === "office") {
         if (method === "GET") {
           const info = recordSummary(db,config,id,actor,view,accounts.view(id,actor));
-          if(["learner","tutor"].includes(actor.role)&&view?.phase==="studying")info.poll=poll(id,actor,view,course);
+          
           if(["assessor","moderator","director"].includes(actor.role)&&view){
             info.competencies=course.classes.map(({ids},n)=>({lesson:n+1,objective:ids.map(k=>course.outcomes[k]).join(" · "),observed:info.actions.some(x=>x.kind==="competence"&&x.lesson===n+1&&x.closed),confirmed:!!info.modules?.some(x=>x.lesson===n+1&&x.confirmed)}));
           }
@@ -303,9 +322,11 @@ export function delivery(config, send = fetch, readSource) {
             })));
           }
           if(info.threads)info.slideCount=course.count;
-          const held=config.staffConfig&&releaseIssues(scope,id,course).length;
+          const held=config.requireRelease&&releaseIssues(scope,id,course).length;
           info.classroom=held?[]:resources(config,id,actor,view,accounts.access);
-          if(held)delete info.poll;
+          if(!held && ["learner","tutor"].includes(actor.role) && view?.phase==="studying")
+            info.poll=poll(id,actor,view,course);
+          if (actor.role==="tutor" && held) info.deliveryHeld=true;
           if(config.sync && actor.role==="reviewer")
             info.checks=releaseIssues(scope,id,course);
           if (actor.role === "director") {
@@ -322,7 +343,7 @@ export function delivery(config, send = fetch, readSource) {
         if (method === "POST")
           {
             const input=JSON.parse(body);
-            if(config.staffConfig&&["pollOpen","pollVote"].includes(input.action))
+            if(config.requireRelease&&["pollOpen","pollVote"].includes(input.action))
               check(!releaseIssues(scope,id,course).length);
             if(["pollOpen","pollVote","pollClose"].includes(input.action))
               return reply(200,poll(id,actor,view,course,input));
@@ -343,6 +364,8 @@ export function delivery(config, send = fetch, readSource) {
       if (route === "assessment" && method === "POST")
         return reply(200, exam(id, actor, view?.phase, JSON.parse(body)));
       if (method === "GET" && !route){
+        if (view?.editions?.length > 1 && ["author", "reviewer"].includes(actor.role))
+          view.lessonChanges = lessonChanges(run.course, course);
         if(view?.phase==="studying"&&actor.role==="tutor"){
           const topics=exam(id,actor,view.phase,{action:"preparation"});
           const missed=course.classes.flatMap(({ids,content},index)=>ids.some(n=>topics.includes(course.outcomes[n]))?[{index,content}]:[]);
@@ -382,9 +405,10 @@ export function delivery(config, send = fetch, readSource) {
           check(!Object.hasOwn(payload, "base"));
           payload.base = run.course;
         }
-        // Bound weekly classes must not also be booked through the legacy slot writer.
-        if(action==="session" && org==="unipathway" && config.runs[id].scheduleLecture)check(false);
-        if(action==="enrol" || action==="session")check(!releaseIssues(scope,id,course).length);
+        // A bound weekly class can only be booked or moved through the institutional review path.
+        const schedules = ["session","moveSession"].includes(action);
+        if(schedules && org==="unipathway" && config.runs[id].scheduleLecture)check(false);
+        if(action==="enrol" || schedules)check(!releaseIssues(scope,id,course).length);
         if (action === "enrol" && config.runs[id].requireAdmission === true)
           check(accounts.view(id, actor).admission === "accepted");
 

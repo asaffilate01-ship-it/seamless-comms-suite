@@ -1,3 +1,4 @@
+import {progressView,progress} from "./progression.mjs";
 import {desk,change} from "./casework.mjs";
 import { createHash } from "node:crypto";
 import { requireValue as check } from "../portability/records.mjs";
@@ -144,7 +145,7 @@ export function lifecycle(db, config, now = Date.now) {
   function view(id, actor) {
     const { s, rows, r, today } = context(id, actor),
       role = actor.role;
-    const out = { ...desk(s,role,today), revision: s.revision, currency: money[r.market] };
+    const out = { ...desk(s,role,today,actor.org), ...progressView(s, actor), revision: s.revision, currency: money[r.market] };
     if (["registrar", "director", "learner"].includes(role))
       out.admission = s.admission;
     if (["director", "moderator", "assessor"].includes(role))
@@ -248,7 +249,9 @@ export function lifecycle(db, config, now = Date.now) {
           id,
           p.lesson,
         );
-      if (["openAction","checkAction","commentSlide","replySlide","resolveSlide"].includes(action)){
+      if (["requestSupport","withdrawSupport","advanceSupport"].includes(action)) {
+        progress(s, actor, action, p, today, request);
+      } else if (["openAction","checkAction","commentSlide","replySlide","resolveSlide"].includes(action)){
         change(s,actor,action,p,today,academic,request);
       } else if (["enquiry", "apply", "offer", "accept", "decline"].includes(action)) {
         gate("registrar");

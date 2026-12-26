@@ -639,3 +639,192 @@ test("commissioning detects invalid exchange, stale review and incompatible term
   reg.externalReview.revision = 5;
   assert.equal(commissioning(config, view).issues.length, 3);
 });
+
+for(const org of institutions){
+ test(org+" support referrals, isolation, withdrawal and replay",t=>{
+  const {id,act,book,actor}=fixture(t,org);
+  const view=r=>book.view(id,actor(r));
+  for(const kind of ["visa","university","employment","placement","internship","workExperience"]){
+   const item=randomUUID(),p={kind,evidence:kind+"-consent"},rev=view("learner").revision;
+   assert.throws(()=>act("registrar","requestSupport",p));
+   act("learner","requestSupport",p,item,rev);
+   act("learner","requestSupport",p,item,rev);
+   assert.throws(()=>act("learner","requestSupport",{...p,evidence:kind+"again"}));
+   for(const r of ["tutor","assessor","moderator","finance","author","reviewer","appealReviewer"])
+    assert.equal(view(r).progression,undefined);
+   assert.equal(view("learner").progression.at(-1).log,undefined);
+   assert.throws(()=>book.view(id,{...actor("director"),tenant:randomUUID()}));
+   assert.throws(()=>book.view(id,{...actor("registrar"),mfa:false}));
+   let n=0;
+   while(view("registrar").progression.at(-1).next){
+    const step={item,evidence:kind+(++n),stage:view("registrar").progression.at(-1).next};
+    assert.throws(()=>act("tutor","advanceSupport",step));
+    assert.throws(()=>act("registrar","advanceSupport",{...step,stage:"Wrong"}));
+    act("registrar","advanceSupport",step);
+   }
+   assert.equal(view("learner").progression.at(-1).complete,true);
+   act("learner","withdrawSupport",{item,evidence:kind+"-stop"});
+   assert.equal(view("registrar").progression.at(-1).log,undefined);
+   assert.throws(()=>act("registrar","advanceSupport",{item,evidence:"another"}));
+  }
+ });
+}
+test("messages stay within a registration and only recipients acknowledge or reply",t=>{
+ const {actor,op,course,id}=fixture(t);
+ let rev=op.apply(actor("author"),id,"draft",0,"draft",{course,reason:"First draft"});
+ const send=(role,action,p,request=randomUUID())=>op.apply(actor(role),id,request,rev,action,{...p,reason:"Synthetic message"});
+ rev=send("tutor","message",{to:"learner"},"msg");
+ assert.deepEqual(op.view(actor("director"),id).notifications,[]);
+ assert.throws(()=>send("director","readMessage",{item:"msg"}));
+ assert.throws(()=>send("learner","message",{to:"finance",replyTo:"msg"}));
+ rev=send("learner","readMessage",{item:"msg"});
+ assert.ok(op.view(actor("tutor"),id).notifications[0].readAt);
+ assert.throws(()=>send("learner","readMessage",{item:"msg"}));
+ rev=send("learner","message",{to:"tutor",replyTo:"msg"});
+ assert.equal(op.view(actor("tutor"),id).notifications[1].replyTo,"msg");
+});
+import {educationTools} from "./education-mcp.mjs";
+test("read-only education tools use one institution and never return records or course answers",()=>{
+ for(const org of institutions){
+  const handle=educationTools(org,()=>({org:"other",staff:"secret"}));
+  const call=(method,params)=>handle({jsonrpc:"2.0",id:1,method,params});
+  assert.ok(call("tools/list").error);
+  call("initialize",{protocolVersion:"2025-06-18"});
+  handle({jsonrpc:"2.0",method:"notifications/initialized"});
+  assert.equal(call("tools/list").result.tools.length,5);
+  const tool=(name,args)=>call("tools/call",{name,arguments:args});
+  assert.ok(tool("plan_activity_review",{org:"other"}).error);
+  const review=tool("plan_activity_review",{}).result;
+  assert.deepEqual(JSON.parse(review.content[0].text),review.structuredContent);
+  const {queue,checked,institution,learnerRelease}=review.structuredContent;
+  assert.equal(institution,org);
+  assert.equal(learnerRelease,false);
+  assert.equal(checked,pathwaysFor(org).length);
+  for(const [i,row] of queue.entries()){
+    assert.ok(pathwaysFor(org).some(p=>p.id===row.programme));
+    assert.ok(!i || queue[i-1].repeats>=row.repeats);
+    assert.deepEqual(Object.keys(row).sort(),["groups","programme","repeats"]);
+    assert.ok(row.groups.every(g=>g.length>1 && g.every(Number.isSafeInteger)));
+  }
+  assert.ok(tool("publish",{}).error);
+  assert.ok(tool("list_programmes",{org:"other"}).error);
+  assert.ok(tool("check_curriculum",{programme:"other"}).error);
+  assert.ok(tool("review_readiness",{}).result.isError);
+  const data=JSON.parse(tool("check_curriculum",{programme:pathwaysFor(org)[0].id}).result.content[0].text);
+  assert.equal(data.institution,org);
+  assert.ok(data.lessons>0);
+  assert.equal(data.learnerRelease,false);
+  assert.equal(data.classes,undefined);
+ }
+});
+import {specialist} from "./casework.mjs";
+test("specialist evidence requires the right destination and a separate verifier",t=>{
+ assert.deepEqual(Object.values(specialist).map(x=>x[3]).sort(),[...institutions].sort());
+ for(const [kind,[,owner,reviewer,org]] of Object.entries(specialist)){
+  const {act,book,id,actor}=fixture(t,org);
+  const view=r=>book.view(id,actor(r));
+  const item=randomUUID(),p={kind,date:"2026-12-10",evidence:"local"};
+  assert.ok(view(owner).available.some(x=>x.kind===kind));
+  for(const other of Object.keys(specialist).filter(k=>k!==kind)){
+    assert.throws(()=>act(specialist[other][1],"openAction",{...p,kind:other}));
+  }
+  act(owner,"openAction",p,item);
+  assert.equal(view(reviewer).actions[0].owner,reviewer);
+  assert.equal(view("learner").actions.length,0);
+  assert.throws(()=>act(owner,"checkAction",{item,evidence:"checked"}));
+  act(reviewer,"checkAction",{item,evidence:"checked"});
+  assert.ok(view(owner).actions[0].closed);
+ }
+});
+for(const org of institutions)test(org+" complete private journey",t=>{
+ const {op,book,id,actor,course,reg}=fixture(t,org);
+ reg.market=org==="traindirekt"?"DE":org==="unipathway"?"PK":"UK";
+ const currency={UK:"GBP",DE:"EUR",PK:"PKR"}[reg.market];
+ const roleview=r=>op.view(actor(r),id);
+ const office=r=>book.view(id,actor(r));
+ const step=(r,a,p={})=>op.apply(actor(r),id,randomUUID(),roleview(r)?.revision||0,a,{...p,reason:"Private exercise"});
+ const task=(r,action,p={})=>book.apply(id,actor(r),{action,revision:office(r).revision,request:randomUUID(),payload:{reason:"Synthetic case",...p}},roleview(r));
+ for(const a of ["enquiry","apply","offer","accept"])task("registrar",a,{evidence:a});
+ assert.equal(office("registrar").admission,"accepted");
+ step("author","draft",{course});
+ step("reviewer","review",{rights:"R",accuracy:"A",assessment:"B",accessibility:"C",mapping:"D"});
+ step("registrar","enrol",{route:"private",consent:"yes",eligibility:"passed",supportReview:"reviewed",tutorCheck:"checked"});
+ task("learner","requestSupport",{kind:"visa",evidence:"request"});
+ const item=office("registrar").progression[0].id;
+ task("registrar","advanceSupport",{item,stage:"Checklist reviewed",evidence:"check"});
+ task("learner","withdrawSupport",{item,evidence:"withdraw"});
+ step("finance","budget",{minor:100000,currency,authority:"example"});
+ step("finance","payment",{minor:100000,currency,reference:"receipt"});
+ assert.equal(roleview("finance").difference,0);
+ for(let i=1;i<=course.classes.length;i++){
+ step("tutor","session",{lesson:i,start:1700000000000+i*86400000,room:"roomA",mode:i%2?"live":"classroom"});
+ step("tutor","attend",{lesson:i,evidence:"att"+i});
+ }
+ step("learner","submit",{work:"Private work",evidence:"work"});
+ step("assessor","mark",{marks:[1,2,2,1],fullReview:true});
+ step("moderator","confirm");
+ step("learner","appeal");
+ assert.throws(()=>step("director","close",{board:"test"}));
+ step("appealReviewer","reassess");
+ step("assessor","mark",{marks:[2,2,2,1],fullReview:true});
+ step("moderator","confirm");
+ for(let i=1;i<=course.classes.length;i++){
+ task("assessor","assess",{lesson:i,evidence:"test"+i,score:80});
+ task("moderator","verifyModule",{lesson:i,evidence:"review"+i,minutes:45});
+ }
+ assert.throws(()=>task("director","graduate",{evidence:"board"}));
+ step("learner","acknowledge");step("director","close",{board:"test"});
+ task("director","graduate",{evidence:"board"});
+ assert.equal(office("learner").graduation.minutes,course.classes.length*45);
+ task("learner","requestSupport",{kind:"employment",evidence:"optin"});
+ let i=0;
+ while(office("registrar").progression.at(-1).next){
+ const {id:item,next:stage}=office("registrar").progression.at(-1);
+ task("registrar","advanceSupport",{item,stage,evidence:"job"+i++});
+ }
+ assert.equal(office("learner").progression.at(-1).complete,true);
+});
+
+import {scheme} from "./editor.js";
+test("Term planning bounds, unique practice and private MCP output",()=>{
+  for(const org of institutions){
+    const programme=pathwaysFor(org)[0].id;
+    const c=pack(programme,org);
+    c.frequency=1;
+    c.classes[1].content.quiz="  "+c.classes[0].content.quiz.toUpperCase()+" ";
+    const rows=scheme(c,1,2);
+    assert.equal(rows[1].calendarWeek,4);
+    assert.equal(rows[1].duplicateQuestion,1);
+    assert.throws(()=>scheme(c,0));
+    assert.throws(()=>scheme(c,1,13));
+    const handle=educationTools(org);
+    const rpc=(method,params)=>handle({jsonrpc:"2.0",id:9,method,params});
+    rpc("initialize",{});
+    handle({jsonrpc:"2.0",method:"notifications/initialized"});
+    const plan=args=>rpc("tools/call",{name:"plan_teaching",arguments:args});
+    assert.ok(plan({programme,org:"other"}).error);
+    const data=plan({programme}).result.structuredContent;
+    assert.equal(data.rows.length,c.classes.length);
+    assert.equal(data.learnerRelease,false);
+    assert.doesNotMatch(JSON.stringify(data),/notes|answer|markScheme|workedExample/);
+  }
+});
+test("Lab handoff is time, role, roster and slot specific and expires on reschedule",t=>{
+ const {config,id,actor,reg}=fixture(t);
+ const now=Date.now(),learner=actor("learner");
+ const slot={start:now-500,finish:now+60000,lesson:1,room:"Lab",mode:"live"};
+ reg.registration=randomUUID();
+ const entry={...slot,org:config.org,tenant:config.tenant,run:id,registration:reg.registration,verified:true,evidence:"private",expires:"2099-01-01"};
+ const lab={...entry,role:"learner",user:learner.id,origin:"https://labs.invalid",workspace:"work1",active:true};
+ entry.lab=lab;reg.classroom={1:entry};config.labOrigins=[lab.origin];
+ const links=(who=learner,access=true)=>resources(config,id,who,{sessions:[slot]},()=>access);
+ assert.equal(links()[0].url,"https://labs.invalid/labs/work1");
+ assert.deepEqual(links(actor("tutor")),[]);
+ assert.deepEqual(links(learner,false),[]);
+ for(const patch of [{tenant:randomUUID()},{active:false},{registration:randomUUID()},{workspace:"../wrong"},{origin:"https://evil.invalid"},{expires:"2000-01-01"},{role:"tutor"},{user:randomUUID()}]){
+   entry.lab={...lab,...patch};assert.deepEqual(links(),[]);
+ }
+ entry.lab=lab;slot.moveRevision=5;assert.deepEqual(links(),[]);
+ entry.moveRevision=5;assert.deepEqual(links(),[]);lab.moveRevision=5;assert.equal(links().length,1);
+ slot.finish=now-100;assert.deepEqual(links(),[]);
+});
