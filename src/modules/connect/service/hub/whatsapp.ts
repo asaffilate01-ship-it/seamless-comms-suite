@@ -127,13 +127,13 @@ export const brands = [
     scope: "Communication only",
     sim: "Deferred",
     owner: "MoneyBridge support",
-    callback: "/api/provider-callback/whatsapp · origin pending",
+    callback: "/api/provider-callback/whatsapp · activation pending",
     event: "connection.check",
-    url: "",
+    url: "https://fastremit.co.uk",
     boundary:
       "Communication only. Start and complete transfers on the MoneyBridge website or app. Never accept payment instructions, identity documents, transfer requests or financial details in chat.",
     specific:
-      "Keep the sender on hold for eligibility and compliance review. Verify the official support domain independently.",
+      "Keep the sender on hold for eligibility and compliance review. Use fastremit.co.uk for the browser test only. Keep chat replies link-free.",
     flows: [
       [
         "Support",
