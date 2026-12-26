@@ -1,3 +1,4 @@
+import {timetable} from "./timetable.mjs";
 import {onRoster} from "./staff-link.mjs";
 import {refresh} from "./sync.mjs";
 import { releaseIssues } from "./release.mjs";
@@ -67,7 +68,7 @@ async function authenticate(config, token, send) {
   };
 }
 export function delivery(config, send = fetch, readSource) {
-  if(config.sync||config.staffConfig)config={...config,requireRelease:true};
+  if(config.sync||config.staffConfig||config.timetableKey)config={...config,requireRelease:true};
   const { org, tenant, runs, path } = config;
   check(
     institutions.includes(org) &&
@@ -100,6 +101,8 @@ export function delivery(config, send = fetch, readSource) {
     if(config.staffConfig)bind("staff-ledger",config.staffConfig);
     else check(!db.prepare("select 1 from binding where slot='staff-ledger'").get());
     const rosterRoles=new Map();
+    const mappedLectures=new Set();
+    if(config.timetableKey)check(org==="unipathway"&&/^[a-f0-9]{64}$/.test(config.timetableKey));
     for (const [key, { staff, plan, registration, market }] of Object.entries(
       runs,
     )) {
@@ -114,6 +117,13 @@ export function delivery(config, send = fetch, readSource) {
         check(!rosterRoles.has(subject)||rosterRoles.get(subject)===role);
         rosterRoles.set(subject,role);
       }
+      const lecture=runs[key].scheduleLecture;
+      if(lecture!==undefined){
+        check(org==="unipathway" && uuid(lecture) && !mappedLectures.has(lecture) && market==="PK");
+        mappedLectures.add(lecture);
+        bind("weekly/"+key,lecture);
+        bind("lecture/"+lecture,key);
+      }else check(!db.prepare("select 1 from binding where slot=?").get("weekly/"+key));
       const course = specialCourse(org,plan,config.faDraft) ?? pack(plan, org);
       bind("run/" + key, [
         Object.entries(staff).sort(),
@@ -175,7 +185,7 @@ export function delivery(config, send = fetch, readSource) {
         for(const k of keys){
           const entry=assigned.get(k);
           if(!entry || entry.staff[actor.role]!==actor.id)continue;
-          if(actor.role!=="learner" && !/\/(office|decisions|exchange|series|scorm12|scorm2004)$/.test(url.pathname))continue;
+          if(actor.role!=="learner" && !/\/(office|timetable|decisions|exchange|series|scorm12|scorm2004)$/.test(url.pathname))continue;
           try{evidence.set(k,await refresh(config,k,db,readSource))}catch{}
         }
       }
@@ -193,6 +203,8 @@ export function delivery(config, send = fetch, readSource) {
           runs: [...assigned].filter(mine).map(([id, r]) => ({
             id,
             market: r.market,
+            ...(org==="unipathway" && config.timetableKey && config.runs[id].scheduleLecture &&
+              ["director","tutor"].includes(actor.role) ? {scheduleLecture:config.runs[id].scheduleLecture}:{}),
             title: r.course.title,
             phase: r.op.view(actor, id)?.phase || "unstarted",
             ...(["director", "finance"].includes(actor.role)
@@ -225,6 +237,13 @@ export function delivery(config, send = fetch, readSource) {
         course = op.edition(actor, id, run.course),
         route = parts.join("/");
       const view = op.view(actor, id);
+      if(route==="timetable"){
+        check(method==="GET"||method==="POST");
+        const verify=()=>mine([id,run]) && ["planned","studying"].includes(op.view(actor,id)?.phase)
+          && releaseIssues(scope,id,op.edition(actor,id,run.course)).length===0;
+        return reply(200,await timetable({config,db,actor,id,authorization:headers.get("authorization"),
+          send,command:method==="POST"?JSON.parse(body):undefined,verify}));
+      }
       if (
         method === "GET" &&
         ["scorm2004", "scorm12", "series"].includes(route)
@@ -363,6 +382,8 @@ export function delivery(config, send = fetch, readSource) {
           check(!Object.hasOwn(payload, "base"));
           payload.base = run.course;
         }
+        // Bound weekly classes must not also be booked through the legacy slot writer.
+        if(action==="session" && org==="unipathway" && config.runs[id].scheduleLecture)check(false);
         if(action==="enrol" || action==="session")check(!releaseIssues(scope,id,course).length);
         if (action === "enrol" && config.runs[id].requireAdmission === true)
           check(accounts.view(id, actor).admission === "accepted");
