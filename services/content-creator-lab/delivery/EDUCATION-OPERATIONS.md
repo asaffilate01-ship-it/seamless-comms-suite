@@ -1,0 +1,34 @@
+# Private education operations
+
+Run from services/content-creator-lab with Node 24 and the locked dependencies. Each institution retains its own roster, data volume, course decisions and brand. The report is read-only. Browser clients cannot authorise a release.
+
+## Director review
+
+Use a private directory and a restrictive umask. The output contains private programme titles. Never place this report or its source on a public website.
+
+```sh
+umask 077
+node delivery/education-report.mjs --catalogue > private-catalogue.html
+node delivery/preflight.mjs --portfolio < snapshots.json
+node delivery/education-report.mjs < snapshots.json > private-review.html
+```
+
+The input is an array of authorised operator preflight snapshots, each carrying the existing fields for audit plus issued, expires and revoked. Use one per institution in each report. Use UTC ISO timestamps and an explicit boolean revoked. Missing inputs, duplicates, invalid scopes and expired or withdrawn snapshots are separated. The CLI exits 2 when checks remain and 1 on invalid top-level input. A report is a point-in-time view, never a grant. It is not a live revocation monitor. Re-run the single-institution checks on the exact registration and revision before a decision. No identity data goes into the generated HTML. Do not send raw snapshots to an AI service.
+
+## Author and reviewer
+
+Open Course materials, then Scheme of work and question bank. Adjust the proposed start week, term length and breaks. The JSON export includes every lesson even if the list is filtered. It omits marking keys and instructor notes and does not write scheduled dates. Check every repeated activity and review each flagged question. Local MCP plan_teaching uses bundled pilots and twelve-week terms. It has no access to the current editor draft. Optional device suggestions are drafts requiring review, including any translation. A downloaded plan is private.
+
+## Timetable and delivery
+
+Set verified room hours, capacities, tutor windows and seat counts using the existing EDU_PLANNING and run configuration. Tutors may move a future live or classroom session within verified availability. A move is one transaction and keeps the same tutor and delivery mode. Refresh the schedule before retrying a stale request. The service records move metadata and the reason in the decision log. A move does not change external provider bookings.
+
+Configure EDU_LAB_ORIGINS as a JSON array of exact HTTPS origins for authenticated lab gateways. It defaults to an empty list. A gateway is responsible for authorising the current user, lab entitlement, duration and provider costs. The link itself must confer no access. Never store credentials or signed URLs. No AWS resources are provisioned.
+
+For an existing verified classroom entry, use labs keyed by learner or tutor. Each binding requires org, tenant, run, registration, lesson, start in epoch milliseconds, room, user, role, verified and active set to true, an evidence reference, ISO expiry, origin and a workspace identifier. The path is /labs/ followed by the identifier. After rescheduling, issue fresh classroom and lab bindings with the matching room, start and moveRevision from the schedule. Superseded links are hidden. The gateway must also revoke old entitlements. A separate Teams or recording entry must meet its existing checks. Test withdrawal, expired evidence, a different registration and an unavailable approval source.
+
+The pad is transient. Export drawing and typed notes separately before refreshing, navigating or submitting an action. No notebook contents are synchronised.
+
+## Rollout and recovery
+
+Keep the previous service and matching static assets available. Back up SQLite using its supported online backup process with writers paused and validate a restore in isolation. Roll out the service before clients. Keep previous case types and newer progression paths readable during recovery. Older code cannot interpret all current case kinds or reschedule metadata. Do not downgrade it onto a populated volume. Reconcile new decisions, schedules, work evidence and student history before switching. Keep account setup, physical hardware acceptance, external payments, employer contact and learner publication separate from technical checks.

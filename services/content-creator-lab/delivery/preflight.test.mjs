@@ -63,3 +63,15 @@ test("Portfolio aggregates only redacted scoped evidence and never releases",()=
  assert.throws(()=>portfolio([{org:"unknown"}]));
  assert.doesNotMatch(JSON.stringify(issues),/[0-9a-f]{8}-|https:/);
 });
+
+import {educationReport} from "./education-report.mjs";
+test("The offline education report never embeds raw roster or approval snapshots",()=>{
+ const now=Date.now(),x=fixture("skillfinch");
+ const snapshot={...x,issued:new Date(now-1000).toISOString(),expires:new Date(now+10000).toISOString(),revoked:false,notes:"</script>SECRET"};
+ const html=educationReport([snapshot],now);
+ assert.match(html,/independent review/);
+ assert.match(html,/SkillFinch/);
+ assert.doesNotMatch(html,/SECRET|privateKey|markScheme|[a-f0-9]{8}-[a-f0-9]{4}-|campus\.invalid/);
+ assert.equal((html.match(/<script>/g)||[]).length,1);
+ assert.throws(()=>educationReport([{org:"unknown"}]));
+});
