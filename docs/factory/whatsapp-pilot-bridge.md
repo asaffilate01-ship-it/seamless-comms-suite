@@ -1,0 +1,9 @@
+# WhatsApp pilot · five applications
+
+Open /app/whatsapp in Omniqora as owner or administrator and choose Open test workspace. The app also accepts ?pilot=mealdeck, epos, unipathways, fastremit or motoresq to select a test brand. This parameter grants no rights. The existing connected inbox and sender controls are separate.
+
+The MealDeck operations inbox, Café 1 store settings, UniPathway admissions inbox, MoneyBridge platform page and MotoResQ connections card run a local product check followed by a credential-free GET on the Omniqora Connect events route with only the wa-test product key. No business payload can be supplied. A fixed vector runs in a fresh journal using the source SDK and service-v1 handler. There are no provider calls. A pass says nothing about live account ownership, order placement, delivery, settlements or dispatch. A failed check must not be retried as a POST.
+
+The owner-only Sites tracker is separate. It is linked for reference and never imported into customer tenants. The GitHub console defaults to temporary data. For shared storage after database review, install the additive whatsapp_pilot_state migration and configure OQ_WA_PILOT_STORAGE on the server. Only the literal true enables shared test storage. Require MFA, preserve prior records and disable that setting to revert to temporary mode. This setting never enables real operations.
+
+Use node --import tsx --test verification/control-plane/whatsapp-pilot-bridge.test.ts and bun run test:whatsapp-services. Run each site's tests/omniqora-whatsapp.test.mjs with Node 24. Check the real site origin and network policy separately after deployment. Keep service workers, provider callbacks, consent, approved senders and payment approvals under the existing release checklist in whatsapp-service-desk.md. No automatic switches from test mode.
