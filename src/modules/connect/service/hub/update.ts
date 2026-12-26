@@ -23,30 +23,60 @@ export function update(state: State, role: string, input: Change) {
   const b = brands.find((x) => x.id === brand);
   const at = new Date().toISOString();
   let detail = "";
-  if (action === "test") {
-    if ((!b && brand !== "all") || value !== "run") fail("Choose a test scope.");
-    const checks = (b ? [b] : brands).flatMap((x) =>
-      suite(x)
-        .filter((c) => item === "all" || c.key === item)
-        .map((c) => ({ ...c, brand: x.id })),
-    );
-    if (!checks.length) fail("Unknown test.");
-    for (const c of checks) {
-      s.results[c.key] = { at, pass: c.pass, actual: c.actual };
-      if (!c.pass)
-        s.failures.unshift({
-          at,
-          brand: c.brand,
-          title: c.title,
-          detail: c.actual + " • Expected " + c.expected,
-        });
+  if (action === "probe" || action === "test") {
+    if (!b && brand !== "all") fail("Choose a test scope.");
+    const targets = b ? [b] : brands;
+    const all = item === "all";
+    if (all) {
+      if (!/^run:[01]+$/.test(value) || value.length !== 4 + targets.length)
+        fail("Complete the connection checks first.");
+      for (const [index, x] of targets.entries()) {
+        const pass = value[4 + index] === "1";
+        const actual = pass
+          ? "Synthetic service check passed"
+          : "Connection test failed. Check the service deployment.";
+        s.results[x.id + ".service"] = { at, actual, pass };
+        if (!pass) {
+          s.values[x.id + ".task.qa"] = "Blocked";
+          s.failures.unshift({
+            at,
+            brand: x.id,
+            title: "Service connection failed",
+            detail: actual,
+          });
+        }
+      }
+    } else if (action === "probe" || value !== "run") fail("Choose a test scope.");
+    const unavailable = all && value.includes("0");
+    if (action === "probe") {
+      detail = unavailable
+        ? "Service check failed. Review the failure log."
+        : "Synthetic service check passed";
+    } else {
+      const checks = (b ? [b] : brands).flatMap((x) =>
+        suite(x)
+          .filter((c) => item === "all" || c.key === item)
+          .map((c) => ({ ...c, brand: x.id })),
+      );
+      if (!checks.length) fail("Unknown test.");
+      for (const c of checks) {
+        s.results[c.key] = { at, pass: c.pass, actual: c.actual };
+        if (!c.pass)
+          s.failures.unshift({
+            at,
+            brand: c.brand,
+            title: c.title,
+            detail: c.actual + " • Expected " + c.expected,
+          });
+      }
+      detail = unavailable
+        ? "Service check failed. Review the failure log."
+        : checks.filter((c) => c.pass).length +
+          " of " +
+          checks.length +
+          " synthetic checks passed" +
+          (checks.length === 1 ? " · " + checks[0].title : "");
     }
-    detail =
-      checks.filter((c) => c.pass).length +
-      " of " +
-      checks.length +
-      " synthetic checks passed" +
-      (checks.length === 1 ? " · " + checks[0].title : "");
   } else {
     if (!b) fail("Unknown brand.");
     const isAdmin = ["owner", "admin"].includes(role);
@@ -99,7 +129,7 @@ export function update(state: State, role: string, input: Change) {
         action === "task" &&
         item === "qa" &&
         value === "Done" &&
-        !suite(b).every((c) => s.results[c.key]?.pass)
+        (!s.results[b.id + ".service"]?.pass || !suite(b).every((c) => s.results[c.key]?.pass))
       )
         fail("Run all brand checks successfully first.");
       allowed = action === "role" ? roles : taskStates;

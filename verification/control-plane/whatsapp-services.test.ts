@@ -508,3 +508,248 @@ test("private handoffs cannot be pasted as reusable manual replies", () => {
   ])
     assert.equal(hasWrongServiceLink("see https://" + u, []), true);
 });
+
+// Optional integration matrix. Only import trusted local checkouts, never download source at runtime.
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+const sourceRoot = process.env.OQ_WHATSAPP_SOURCE_ROOT;
+const peers = {
+  mealdeck: "pixel-perfect-71",
+  epos: "cafe1-connect-dash",
+  unipathways: "ascent-education-cloud",
+  fastremit: "screen-shot-magic-526",
+  motoresq: "all-road-aid",
+};
+if (sourceRoot)
+  for (const key of Object.keys(peers) as Product[])
+    test("source to service journal " + key, async () => {
+      const load = (path: string) =>
+        import(pathToFileURL(resolve(sourceRoot, peers[key], path)).href);
+      const { api, cfg, ctx, snapshot, ref, state, requests } = await make(key);
+      let input:
+        | { kind: "text"; text: string }
+        | { kind: "location"; latitude: number; longitude: number } = {
+        kind: "text",
+        text: "view menu",
+      };
+      if (key === "mealdeck") {
+        const { createWhatsAppDraft, advanceWhatsAppConversation } = await load(
+          "src/lib/mealdeck-whatsapp-conversation.ts",
+        );
+        const { launchMenuBrands } = await load("src/lib/launch-menu-catalogue.ts");
+        const { launchMenuBasketDisplayPrice } = await load(
+          "src/lib/launch-menu-display-prices.ts",
+        );
+        const sku = "moktl-desserts-biscoff-milkcake";
+        const item = launchMenuBrands
+          .flatMap((brand: any) => brand.sections)
+          .flatMap((section: any) => section.items)
+          .find((i: any) => i.id === sku);
+        const menu = {
+          available: true,
+          checkedAt: new Date().toISOString(),
+          items: [
+            {
+              sku,
+              name: item.name,
+              description: null,
+              pricePence: item.pricePence,
+              options: {},
+              replacementPricePence: null,
+            },
+          ],
+        };
+        let draft = {
+          ...createWhatsAppDraft(),
+          stage: "menu",
+          customer: { name: "Test", phone: "+447700900000" },
+          orderUpdatesConsent: true,
+        };
+        const step = (value: object) =>
+          advanceWhatsAppConversation(draft, value, menu, {
+            available: true,
+            estimateMinutes: 25,
+            guestEligible: true,
+          });
+        draft = step({
+          text: "Biscoff milkcake",
+          proposal: {
+            intent: "add_item",
+            brandId: "moktl",
+            itemId: sku,
+            quantity: 2,
+            lineNumber: null,
+            selections: [],
+            crossSelections: [],
+          },
+        }).draft;
+        for (const verb of ["save_item", "review", "cutlery:no", "bags:1"])
+          draft = step({ text: "", actionId: "mdw:" + draft.revision + ":" + verb }).draft;
+        draft = step({ text: "none" }).draft;
+        assert.equal(step({ text: "I paid" }).requestCheckout, false);
+        const confirmed = step({ text: "", actionId: "mdw:" + draft.revision + ":confirm_review" });
+        assert.equal(confirmed.requestCheckout, true);
+        snapshot.mode = confirmed.draft.fulfilment === "curbside" ? "kerbside" : "pickup";
+        snapshot.totalPence = launchMenuBasketDisplayPrice(
+          confirmed.draft.picks,
+        ).itemsSubtotalPence;
+        snapshot.lines = confirmed.draft.picks.map((p: any) => ({
+          sku: p.itemId,
+          units: p.quantity,
+          options: [],
+        }));
+        snapshot.sourceRevision = String(confirmed.draft.revision);
+        assert.equal(snapshot.totalPence, 2 * item.pricePence);
+      }
+      if (key === "epos") {
+        const { nextOrderStep } = await load("src/lib/whatsapp-order.ts");
+        const basket = {
+          site: "cafe1",
+          audience: "public",
+          identityVerified: false,
+          mode: "pickup",
+          basketVersion: "1",
+          extrasReviewed: true,
+          amountDue: 920,
+          settled: false,
+        } as const;
+        assert.equal(nextOrderStep({ ...basket, audience: "juror" }), "secure-portal");
+        assert.equal(nextOrderStep(basket), "confirm-items-fees-and-total");
+        snapshot.totalPence = basket.amountDue;
+        snapshot.sourceRevision = basket.basketVersion;
+        assert.equal(
+          nextOrderStep({ ...basket, confirmedVersion: "1", orderId: ref }),
+          "create-hosted-checkout",
+        );
+      }
+      const change = {
+        field: "messages",
+        value: {
+          messaging_product: "whatsapp",
+          metadata: { phone_number_id: cfg.phoneId },
+          messages: [
+            {
+              type: "text",
+              id: "wamid.fixture",
+              timestamp: String(Math.floor(Date.now() / 1000)),
+              from: "447700900000",
+              text: { body: key === "fastremit" ? "transfer money" : "book a trial" },
+            },
+          ],
+        },
+      };
+      const entry = { id: cfg.wabaId, changes: [change] };
+      if (key === "unipathways") {
+        const { parseInboundEvents, verifyWebhookSignature } = await load(
+          "supabase/functions/_shared/unipathway-whatsapp-ingress.ts",
+        );
+        const msg = { object: "whatsapp_business_account", entry: [entry] };
+        const buf = Buffer.from(JSON.stringify(msg)),
+          secret = uuid(),
+          signature = "sha256=" + createHmac("sha256", secret).update(buf).digest("hex");
+        assert.equal(await verifyWebhookSignature(buf, signature, secret), true);
+        assert.equal(await verifyWebhookSignature(buf, signature, uuid()), false);
+        assert.equal(parseInboundEvents(msg, "1234567891", Date.now()).length, 0);
+        input.text = parseInboundEvents(msg, cfg.phoneId, Date.now())[0].body;
+      }
+      if (key === "fastremit") {
+        const { moneyBridgeDestination, moneyBridgeGuidance } = await load(
+          "src/lib/whatsapp-support.ts",
+        );
+        assert.ok(moneyBridgeDestination(entry, change, cfg.phoneId, cfg.wabaId));
+        assert.ok(!moneyBridgeDestination(entry, change, cfg.phoneId, "9999999"));
+        input.text = change.value.messages[0].text.body;
+        assert.match(moneyBridgeGuidance(input.text), /website or app/);
+      }
+      if (key === "motoresq") {
+        const { validateWhatsAppUrgentIntake } = await load(
+          "supabase/functions/_shared/whatsapp-intake.ts",
+        );
+        const intake = {
+          service_type: "tow",
+          region: "UK",
+          pickup_address: "Example Road",
+          pickup_lat: "51.12111",
+          pickup_lng: "-0.3",
+          vehicle_make: "Test",
+          vehicle_model: "Model",
+          description: "Synthetic vehicle issue",
+          vehicle_mobile: "false",
+          people_count: "1",
+          dropoff_address: "Example Garage",
+          dropoff_lat: "51.13333",
+          dropoff_lng: "-0.33",
+        };
+        assert.equal(validateWhatsAppUrgentIntake({ ...intake, pickup_lat: "91" }).ok, false);
+        const info = validateWhatsAppUrgentIntake(intake);
+        assert.ok(info.ok);
+        input = {
+          kind: "location",
+          latitude: +info.details.pickup_lat,
+          longitude: +info.details.pickup_lng,
+        };
+      }
+      const first = await api.enquire(ctx(), input);
+      assert.equal(
+        first.action,
+        {
+          mealdeck: "menu",
+          epos: "menu",
+          motoresq: "vehicle",
+          unipathways: "trial",
+          fastremit: "support",
+        }[key],
+      );
+      if (key === "fastremit") {
+        await assert.rejects(api.review(ctx(1)));
+        await assert.rejects(
+          api.receipt(ctx(1), { kind: "status", status: "checkout", reference: ref }),
+        );
+        assert.equal(state.reserved + state.trials + state.queued, 0);
+      } else {
+        const review = await api.review(ctx(1));
+        assert.equal(review.quote.totalPence, snapshot.totalPence);
+        const conf = {
+          customerConfirmed: true as const,
+          reviewedFingerprint: review.quote.fingerprint,
+        };
+        const ev = ctx(2);
+        const done = await api.confirm(ev, conf);
+        assert.equal((await api.confirm(ev, conf)).action, "duplicate");
+        if (key === "unipathways") {
+          assert.equal(done.stage, "accepted");
+          assert.equal(state.trials, 1);
+          assert.equal(state.queued, 0);
+        } else {
+          assert.equal(done.stage, "checkout");
+          assert.equal(state.queued, 1);
+          assert.equal(state.reserved, 1);
+          await assert.rejects(
+            api.receipt(ctx(4), { kind: "status", reference: uuid(), status: "payment_verified" }),
+          );
+          assert.equal(
+            (
+              await api.receipt(ctx(4), {
+                kind: "status",
+                reference: ref,
+                status: "payment_verified",
+              })
+            ).stage,
+            "payment_verified",
+          );
+        }
+      }
+      assert.equal(
+        (
+          await api.enquire(ctx(key === "fastremit" ? 1 : key === "unipathways" ? 4 : 5), {
+            kind: "text",
+            text: "STOP",
+          })
+        ).action,
+        "suppress",
+      );
+      assert.doesNotMatch(
+        requests.join(""),
+        /447700900000|51\.12111|Example Road|https:|token=|book a trial|transfer money|milkcake/,
+      );
+    });
