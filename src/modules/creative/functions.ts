@@ -72,3 +72,15 @@ export const reviewCreativeAsset=createServerFn({method:"POST"}).middleware([req
   status:data.decision,reviewed_by:context.userId,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()
  }).eq("tenant_id",data.tenantId).eq("id",data.assetId).select("*").single();if(error)throw new Error(error.message);return row;
 });
+
+import {makeVideoBrief,uses,languages} from "./voxentri"
+const handoff=scope.pick({tenantId:true}).extend({briefId:uuid,kind:z.enum(uses),locale:z.enum(languages),second:z.union([z.enum(languages),z.literal("")])}).strict()
+export const prepareVideoBrief=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
+.inputValidator((i:z.input<typeof handoff>)=>handoff.parse(i)).handler(async({context,data})=>{
+ const access=await requireService(context,data.tenantId,"omniqora.creative")
+ requireWriteRole(access.role)
+ const {data:row,error}=await (context.supabase as any).from("creative_briefs")
+ .select("id,tenant_id,status,objective,audience,message,offer,call_to_action").eq("tenant_id",data.tenantId).eq("id",data.briefId).eq("status","ready").maybeSingle()
+ if(error||!row)throw Error("This brief is unavailable. Refresh the workspace.")
+ return makeVideoBrief(row,data.tenantId,data.kind,data.locale,data.second)
+})
