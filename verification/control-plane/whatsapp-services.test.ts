@@ -86,9 +86,7 @@ async function make(product: Product = "mealdeck", limit = 100, food?: BasketPor
     scope,
     phoneId,
     wabaId,
-    ...(product === "fastremit"
-      ? { eligibilityReviewed: true, supportOrigin: "https://moneybridge.co.uk" }
-      : {}),
+    ...(product === "fastremit" ? { eligibilityReviewed: true, supportOnly: true } : {}),
   };
   const env = {
     OQ_BRIDGE_TEST: credential,
@@ -252,13 +250,18 @@ for (const product of ["mealdeck", "epos", "motoresq", "unipathways"] as const) 
     );
   });
 }
-test("MoneyBridge supports approved links only", async () => {
+test("MoneyBridge keeps guidance link-free pending domain verification", async () => {
   const { api, ctx, ref, env, route, state } = await make("fastremit");
   const r = await api.enquire(ctx(), { kind: "text", text: "send money" });
   assert.equal(r.action, "support");
-  assert.match(r.text!, /https:\/\/moneybridge.co.uk$/);
+  assert.doesNotMatch(r.text!, /https?:|www\./i);
+  assert.match(r.text!, /open Help/);
   await assert.rejects(api.review(ctx(1)));
   await assert.rejects(api.receipt(ctx(1), { kind: "status", status: "checkout", reference: ref }));
+  env.OQ_WA_SERVICES_JSON = JSON.stringify([
+    { ...route, supportOrigin: "https://moneybridge.co.uk" },
+  ]);
+  await assert.rejects(api.enquire(ctx(1), { kind: "text", text: "HELP" }));
   env.OQ_WA_SERVICES_JSON = JSON.stringify([{ ...route, eligibilityReviewed: undefined }]);
   await assert.rejects(api.enquire(ctx(1), { kind: "text", text: "HELP" }));
   assert.equal(state.reserved, 0);

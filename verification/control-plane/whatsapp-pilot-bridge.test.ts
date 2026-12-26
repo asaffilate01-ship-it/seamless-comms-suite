@@ -8,7 +8,7 @@ import { brands, empty, expectedPhases } from "../../src/modules/connect/service
 const url = "https://omniqora.itechlounge.co.uk/api/integrations/connect/events?wa-test=";
 for (const b of brands) {
   test(b.name + " service simulation, CORS and redaction", async () => {
-    const origin = b.url ? new URL(b.url).origin : "https://moneybridge.co.uk";
+    const origin = b.url ? new URL(b.url).origin : new URL(url).origin;
     const res = await rehearsalResponse(new Request(url + b.id, { headers: { origin } }));
     assert.equal(res.status, 200);
     assert.equal(res.headers.get("Access-Control-Allow-Origin"), origin);
@@ -109,4 +109,12 @@ test("a failed API probe blocks QA even if all local policy tests passed", () =>
   assert.equal(restored.values["mealdeck.task.qa"], "Blocked");
   assert.equal(update(restored, "admin", qa).state.values["mealdeck.task.qa"], "Done");
   assert.equal(restored.failures.length, 1);
+});
+
+test("unverified MoneyBridge origins have no browser bridge access", async () => {
+  for (const origin of ["https://moneybridge.co.uk", "https://www.moneybridge.co.uk"]) {
+    const res = await rehearsalResponse(new Request(url + "fastremit", { headers: { origin } }));
+    assert.equal(res.status, 404);
+    assert.equal(res.headers.get("Access-Control-Allow-Origin"), null);
+  }
 });

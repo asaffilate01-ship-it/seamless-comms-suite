@@ -10,9 +10,26 @@ const origins: Record<Product, string> = {
   epos: "https://cafe1stalbans.co.uk",
   unipathways: "https://unipathway.pk",
   motoresq: "https://motoresq.co.uk",
-  fastremit: "https://moneybridge.co.uk",
+  fastremit: "",
 };
-export async function rehearse(product: Product) {
+type Owner = ReturnType<typeof serviceOwner>;
+type Source = {
+  product: Product;
+  runWorker(port: {
+    product: Product;
+    live: false;
+    mode: "synthetic";
+    protocol: "service-v1";
+    enquire: (
+      input: Parameters<Owner["enquire"]>[1],
+      patch: Partial<Summary>,
+    ) => ReturnType<Owner["enquire"]>;
+  }): ReturnType<Owner["enquire"]>;
+  processClaim(port: unknown, eventId: string): ReturnType<Owner["enquire"]>;
+};
+export async function rehearse(product: Product, source?: Source, audit?: (stage: string) => void) {
+  if (source && source.product !== product) throw Error("Wrong product");
+
   let current: { revision: number; snapshot: Snapshot } | null = null;
   const events = new Map<string, { duplicate: number; digest: string }>();
   const journal: Journal = {
@@ -22,6 +39,7 @@ export async function rehearse(product: Product) {
     async append(_, revision, id, digest, kind, snapshot) {
       if (revision !== (current?.revision ?? 0) || events.has(id)) throw Error("Invalid sequence");
       current = { revision: revision + 1, snapshot };
+      audit?.(snapshot.stage);
       events.set(id, { duplicate: current.revision, digest });
       return current.revision;
     },
@@ -41,9 +59,7 @@ export async function rehearse(product: Product) {
     scope,
     phoneId,
     wabaId,
-    ...(product === "fastremit"
-      ? { eligibilityReviewed: true, supportOrigin: "https://moneybridge.co.uk" }
-      : {}),
+    ...(product === "fastremit" ? { eligibilityReviewed: true, supportOnly: true } : {}),
   };
   const env = {
     OQ_BRIDGE_TEST: credential,
@@ -165,7 +181,24 @@ export async function rehearse(product: Product) {
                 ? "transfer money"
                 : "view menu",
         };
-  const entry = await api.enquire(ctx(), input);
+  const entry = source
+    ? await source.runWorker({
+        product,
+        mode: "synthetic",
+        live: false,
+        protocol: "service-v1",
+        enquire: async (value, patch) => {
+          if (
+            Object.keys(patch).some(
+              (k) => !["mode", "totalPence", "lines", "sourceRevision"].includes(k),
+            )
+          )
+            throw Error("Unsafe source projection");
+          Object.assign(snapshot, patch);
+          return api.enquire(ctx(), value);
+        },
+      })
+    : await api.enquire(ctx(), input);
   const phases = [entry.action];
   const expected = {
     mealdeck: "menu",
@@ -209,10 +242,36 @@ export async function rehearse(product: Product) {
       phases.push("checkout-preview", "receipt-check");
     }
   }
-  const stopped = await api.enquire(
-    ctx(product === "fastremit" ? 1 : product === "unipathways" ? 4 : 5),
-    { kind: "text", text: "STOP" },
-  );
+  const stopContext = ctx(product === "fastremit" ? 1 : product === "unipathways" ? 4 : 5);
+  const testBinding = {
+    product,
+    scope,
+    phoneId,
+    wabaId,
+    tenant: external,
+    mode: "test",
+    live: false,
+    protocol: "service-v1",
+  };
+  const stopped = source
+    ? await source.processClaim(
+        {
+          binding: testBinding,
+          owner: { enquire: api.enquire, pause: api.pause },
+          claim: async (id: string) =>
+            id === stopContext.eventId
+              ? {
+                  ...stopContext,
+                  ...testBinding,
+                  sourceVerified: true,
+                  synthetic: true,
+                  stopped: true,
+                }
+              : null,
+        },
+        stopContext.eventId,
+      )
+    : await api.enquire(stopContext, { kind: "text", text: "STOP" });
   check(stopped.action === "suppress");
   return {
     product,
@@ -233,8 +292,8 @@ export async function rehearsalResponse(req: Request) {
     req.headers.has("authorization") ||
     (origin &&
       origin !== url.origin &&
-      origin !== origins[p] &&
-      origin !== origins[p].replace("https://", "https://www."))
+      (p === "fastremit" ||
+        (origin !== origins[p] && origin !== origins[p].replace("https://", "https://www."))))
   )
     return new Response(null, { status: 404 });
   const headers = new Headers({
