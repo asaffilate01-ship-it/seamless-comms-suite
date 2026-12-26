@@ -253,7 +253,7 @@ export function delivery(config, send = fetch, readSource) {
             view &&
             !["draft", "unstarted"].includes(view.phase),
         );
-        if(config.staffConfig)check(!releaseIssues(scope,id,course).length);
+        if(config.requireRelease)check(!releaseIssues(scope,id,course).length);
         const bytes =
           route === "series"
             ? await sequencePackage(course)
@@ -293,7 +293,7 @@ export function delivery(config, send = fetch, readSource) {
       if (route === "office") {
         if (method === "GET") {
           const info = recordSummary(db,config,id,actor,view,accounts.view(id,actor));
-          if(["learner","tutor"].includes(actor.role)&&view?.phase==="studying")info.poll=poll(id,actor,view,course);
+          
           if(["assessor","moderator","director"].includes(actor.role)&&view){
             info.competencies=course.classes.map(({ids},n)=>({lesson:n+1,objective:ids.map(k=>course.outcomes[k]).join(" · "),observed:info.actions.some(x=>x.kind==="competence"&&x.lesson===n+1&&x.closed),confirmed:!!info.modules?.some(x=>x.lesson===n+1&&x.confirmed)}));
           }
@@ -303,9 +303,11 @@ export function delivery(config, send = fetch, readSource) {
             })));
           }
           if(info.threads)info.slideCount=course.count;
-          const held=config.staffConfig&&releaseIssues(scope,id,course).length;
+          const held=config.requireRelease&&releaseIssues(scope,id,course).length;
           info.classroom=held?[]:resources(config,id,actor,view,accounts.access);
-          if(held)delete info.poll;
+          if(!held && ["learner","tutor"].includes(actor.role) && view?.phase==="studying")
+            info.poll=poll(id,actor,view,course);
+          if (actor.role==="tutor" && held) info.deliveryHeld=true;
           if(config.sync && actor.role==="reviewer")
             info.checks=releaseIssues(scope,id,course);
           if (actor.role === "director") {
@@ -322,7 +324,7 @@ export function delivery(config, send = fetch, readSource) {
         if (method === "POST")
           {
             const input=JSON.parse(body);
-            if(config.staffConfig&&["pollOpen","pollVote"].includes(input.action))
+            if(config.requireRelease&&["pollOpen","pollVote"].includes(input.action))
               check(!releaseIssues(scope,id,course).length);
             if(["pollOpen","pollVote","pollClose"].includes(input.action))
               return reply(200,poll(id,actor,view,course,input));
@@ -384,7 +386,7 @@ export function delivery(config, send = fetch, readSource) {
           check(!Object.hasOwn(payload, "base"));
           payload.base = run.course;
         }
-        if(action==="enrol" || action==="session")check(!releaseIssues(scope,id,course).length);
+        if(["enrol","session","moveSession"].includes(action))check(!releaseIssues(scope,id,course).length);
         if (action === "enrol" && config.runs[id].requireAdmission === true)
           check(accounts.view(id, actor).admission === "accepted");
 

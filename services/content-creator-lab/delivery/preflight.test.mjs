@@ -42,3 +42,24 @@ test("Draft links remain proposals and exclude stale, duplicate and released ide
  x.central.push({...r,revision:2,fingerprint:"b".repeat(64)});assert.equal(select().length,0);x.central.pop();
  r.event_id=uuid();assert.equal(select().length,0);
 });
+
+import {portfolio} from "./preflight.mjs";
+test("Portfolio aggregates only redacted scoped evidence and never releases",()=>{
+ const now=Date.now();
+ const rows=institutions.map(org=>({...fixture(org),issued:new Date(now-1000).toISOString(),expires:new Date(now+10000).toISOString(),revoked:false}));
+ const result=portfolio(rows,now);
+ assert.equal(result.length,10);
+ assert.ok(result.every(r=>r.state==="independent review" && !r.learnerRelease));
+ rows[0].grants[1].mfa=false;
+ rows[1].revoked=true;
+ rows[2].tenant="bad";
+ const issues=portfolio([...rows.slice(0,-1),rows[3]],now);
+ assert.equal(issues[0].tasks[0].owner,"registrar");
+ assert.equal(issues[1].state,"refresh");
+ assert.equal(issues[2].state,"invalid");
+ assert.equal(issues[3].state,"ambiguous");
+ assert.equal(issues.at(-1).state,"missing");
+ assert.equal(portfolio(rows,now+10000)[0].state,"refresh");
+ assert.throws(()=>portfolio([{org:"unknown"}]));
+ assert.doesNotMatch(JSON.stringify(issues),/[0-9a-f]{8}-|https:/);
+});

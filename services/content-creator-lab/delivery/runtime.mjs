@@ -32,6 +32,9 @@ export function runtime(e, mounts = () => readFileSync("/proc/self/mountinfo", "
     if (!lstatSync(path,{throwIfNoEntry:false}) && e.EDU_INITIALISE !== "true")
       throw Error("Database missing. Confirm first use before initialising.");
   }
+  const labOrigins=get("EDU_LAB_ORIGINS",[]);
+  if(!Array.isArray(labOrigins)||labOrigins.some(x=>typeof x!=="string"||!/^https:\/\/[a-z0-9.-]+$/.test(x)||new URL(x).origin!==x))
+    throw Error("Invalid lab origin");
   const planning = get("EDU_PLANNING", hosted ? {} : undefined);
   if (planning !== undefined && (!planning || Array.isArray(planning) || typeof planning !== "object"))
     throw Error("Invalid planning configuration");
@@ -48,7 +51,7 @@ export function runtime(e, mounts = () => readFileSync("/proc/self/mountinfo", "
     requireRelease: Boolean(e.EDU_STAFF_CONFIG)||Boolean(sync) || hosted || e.EDU_BIND_ALL==="true" || Boolean(e.EDU_RELEASE_DIR),
     releaseDir: hosted ? join(e.EDU_DATA_DIR,"releases") : e.EDU_RELEASE_DIR,
     studioTenant:e.EDU_STUDIO_TENANT, origin:e.EDU_PORTAL_ORIGIN, service:e.EDU_SERVICE_ORIGIN || (hosted ? e.RENDER_EXTERNAL_URL : undefined),
-    org:e.EDU_ORG, tenant:e.EDU_TENANT, auth:e.SUPABASE_URL, publicKey:key, path, runs, planning,
+    org:e.EDU_ORG, tenant:e.EDU_TENANT, auth:e.SUPABASE_URL, publicKey:key, path, runs, planning, labOrigins,
     faDraft:e.EDU_FA_FILE ? JSON.parse(readFileSync(e.EDU_FA_FILE,"utf8")) : undefined,
     ...Object.fromEntries(["contracts","receipts","staffTerms","assets","connection","mailIndex","recordingOrigins"]
       .map(k=>[k,get("EDU_"+k.toUpperCase(),null)])),

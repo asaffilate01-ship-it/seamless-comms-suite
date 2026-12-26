@@ -244,5 +244,22 @@ test("Verified timetable checks are scoped, private and atomic for weekly sessio
   room.verified=false;
   run("tutor","session",{...p,room:"B"});
   assert.ok(view("tutor").options.every(x=>x.start>=view("tutor").sessions[0].finish));
+  room.verified=true;
+  const move={lesson:1,room:"A",previous:start,start:start+3600000};
+  assert.throws(()=>run("registrar","moveSession",move));
+  for(const patch of [{room:"small"},{start},{previous:start-1},{start:start+week}])
+    assert.throws(()=>run("tutor","moveSession",{...move,...patch}));
+  assert.equal(view("learner").sessions[0].room,"B");
+  assert.deepEqual(view("director").moves,[]);
+  const before=rev;
+  run("tutor","moveSession",move);
+  assert.equal(op.apply(actor("tutor"),"one","op"+before,before,"moveSession",{reason:"synthetic review",...move}),rev);
+  assert.equal(view("director").moves.length,1);
+  assert.equal(view("learner").moves,undefined);
+  assert.equal(view("learner").sessions[0].moveRevision,rev);
+  assert.equal(view("learner").sessions[0].room,"A");
+  assert.throws(()=>run("tutor","moveSession",move));
+  run("tutor","moveSession",{...move,previous:move.start,room:"B"});
+  assert.equal(view("registrar").moves.length,2);
   db.close();
 });

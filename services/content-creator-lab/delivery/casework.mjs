@@ -17,6 +17,11 @@ export const specialist = {
 const allowed=(kind,org)=>!Object.hasOwn(specialist,kind)||specialist[kind][3]===org;
 const rules = {
   ...specialist,
+  labAccess: ["Lab access and isolation rehearsal", "tutor", "director"],
+  recordingReview: ["Recording consent and captions", "tutor", "registrar"],
+  employerAgreement: ["Employer agreement and support plan", "registrar", "director"],
+  equipment: ["Touch display, audio and classroom check", "tutor", "registrar"],
+  teachingCover: ["Cover tutor and handover evidence", "registrar", "director"],
   coaching: ["Learning support", "tutor", "registrar"],
   placement: ["Placement supervision", "registrar", "director"],
   funding: ["Funding evidence", "finance", "director"],

@@ -1,4 +1,4 @@
-import { repeatedActivities } from "./editor.js";
+import { scheme, repeatedActivities } from "./editor.js";
 // Local stdio only. Institution is fixed by the operator, never by a model.
 import {createInterface} from "node:readline";
 import {pathToFileURL} from "node:url";
@@ -18,6 +18,7 @@ export function educationTools(org, snapshot){
   tool("list_programmes","Private pilot programme codes for this institution. No approval implied.");
   tool("check_curriculum","Counts and coverage gaps in the bundled pilot edition. No answer keys or student data.",{programme:{type:"string",enum:catalogue.map(p=>p.id)}});
   tool("plan_activity_review","Rank bundled pilot programmes by repeated activities. Lesson numbers only. Intentional practice is possible. No draft changes.");
+  tool("plan_teaching","Draft teaching weeks and review priorities from one bundled course. No content, schedule writes or release authority.",{programme:{type:"string",enum:catalogue.map(p=>p.id)}});
   if(snapshot)tool("review_readiness","Summarise the operator's local evidence snapshot. No live access, personal records or grants.");
   let state=0;
   return function handle(msg){
@@ -52,6 +53,11 @@ export function educationTools(org, snapshot){
           return {programme:id,groups,repeats:groups.reduce((n,g)=>n+g.length-1,0)};
         }).filter(row=>row.repeats).sort((a,b)=>b.repeats-a.repeats);
         data={source:"bundled pilot",checked:catalogue.length,queue};
+      }
+      if(params.name==="plan_teaching"){
+        const rows=scheme(pack(args.programme,org));
+        data={programme:args.programme,source:"bundled pilot",assumedTermWeeks:12,rows,
+          review:rows.filter(r=>r.duplicateQuestion||r.repeatedActivity||!r.assessment).map(r=>r.lesson)};
       }
       if(params.name==="check_curriculum"){
         const course=pack(args.programme,org),rows=course.classes;

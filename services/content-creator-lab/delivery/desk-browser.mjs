@@ -101,12 +101,33 @@ try {
         user: { id: staff.author },
       },
     );
+    await page.addInitScript(()=>{
+      Object.defineProperty(window,"LanguageModel",{configurable:true,value:{
+        availability:async()=>"available",
+        create:async()=>({prompt:async text=>{
+          if (text.includes("InstructorOnlyFixture")) throw Error("Private notes");
+          return new Promise(resolve=>window.finishDraft=()=>resolve("Compare the two examples using the supplied lesson evidence."));
+        },destroy(){delete window.finishDraft}})
+      }});
+    });
     await page.goto(root);
     await page.getByText("Up to date").waitFor();
     await page.getByText("Activity review · 2 repeats").click();
     await page.getByRole("button",{name:"Edit lesson 1"}).press("Enter");
     assert.ok(await page.locator("[data-activity]").evaluate(e=>document.activeElement===e));
     await page.getByText("Review draft and prepare an activity").click();
+    const generate=page.getByText("Prepare on-device draft",{exact:true});
+    await generate.click();
+    await page.waitForFunction(()=>Boolean(window.finishDraft));
+    await page.getByLabel("Draft language").selectOption("Urdu");
+    await page.evaluate(()=>window.finishDraft());
+    await page.waitForFunction(()=>!window.finishDraft);
+    assert.equal(await page.getByText("Insert into unsaved activity").count(),0);
+    await page.getByLabel("On-device draft type").selectOption("narration");
+    await generate.click();
+    await page.waitForFunction(()=>Boolean(window.finishDraft));
+    await page.evaluate(()=>window.finishDraft());
+    await page.getByText("Insert into unsaved narration",{exact:true}).waitFor();
     await page.getByLabel("Practice task").selectOption({index:1});
     await page.getByText("Prepare activity",{exact:true}).click();
     page.once("dialog", d=>d.accept());
@@ -295,6 +316,13 @@ try {
       await schedule.getByRole("button",{name:/^Use /}).first().click();
       await schedule.locator("[name=lesson]").fill("1");
       assert.match(await schedule.locator("output").textContent(),/already scheduled/);
+      await page.getByText("Handwriting and notes",{exact:true}).click();
+      const pad=page.locator(".writingPad");
+      const before=await pad.evaluate(el=>el.toDataURL());
+      await pad.click({position:{x:20,y:20}});
+      assert.notEqual(await pad.evaluate(el=>el.toDataURL()),before);
+      await page.getByRole("button",{name:"Undo",exact:true}).click();
+      assert.equal(await pad.evaluate(el=>el.toDataURL()),before);
       await page.locator("summary").filter({hasText:"Confirm attendance"}).click();
       const form = page
         .locator("form")
