@@ -179,7 +179,7 @@ try {
         { exact: false },
       )
       .waitFor();
-    await page.getByText("Submit coursework").first().click();
+    await page.locator("summary").filter({hasText:"Submit coursework"}).click();
     assert.equal(await page.getByText("Record approved budget").count(), 0);
     for (const size of ["100%", "200%"]) {
       await page.evaluate(
@@ -250,9 +250,9 @@ try {
       (await page.locator("input[name=lesson]").count()) > 0,
       role === "tutor",
     );
-    assert.equal(await page.getByText(/Finance review ·/).count(),
+    assert.equal(await page.locator("summary").filter({hasText:/Finance review ·/}).count(),
       ["director", "finance"].includes(role) ? 1 : 0);
-    assert.equal(await page.getByText(/Practice activity · Submitted/).count(),
+    assert.equal(await page.locator("summary").filter({hasText:/Practice activity · Submitted/}).count(),
       ["director", "assessor", "moderator"].includes(role) ? 1 : 0);
     if (role === "reviewer") {
       const download = page.waitForEvent("download");
@@ -262,7 +262,7 @@ try {
     }
     if (role === "tutor") {
       page.on("dialog", (d) => d.accept());
-      await page.getByText("Confirm attendance").first().click();
+      await page.locator("summary").filter({hasText:"Confirm attendance"}).click();
       const form = page
         .locator("form")
         .filter({ has: page.locator("[name=evidence]") });
