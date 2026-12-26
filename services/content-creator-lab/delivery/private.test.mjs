@@ -782,3 +782,31 @@ for(const org of institutions)test(org+" first lesson handover, pause and indepe
   assert.throws(()=>delivery({...config,staffConfig:undefined}));
  }finally{ledger.close()}
 });
+
+for (const mapped of [true,false]) test(mapped
+  ? "a managed class cannot fall back to local scheduling during an outage"
+  : "a local booking cannot silently migrate into a weekly lecture", async t=>{
+  const f=setup(t,"unipathway"),{config,id,call,act}=f;
+  const {e,save}=evidence(t,f);
+  save(e);
+  if(mapped) config.runs[id].scheduleLecture=randomUUID();
+  f.restart();
+  await act("author","draft");
+  await act("reviewer","review",{rights:"R",accuracy:"A",assessment:"B",accessibility:"C",mapping:"D"});
+  await act("registrar","enrol",{route:"private",consent:"Yes",eligibility:"Yes",supportReview:"Yes",tutorCheck:"Yes"});
+  await act("finance","budget",{currency:"PKR",minor:100,authority:"test"});
+  const slot={lesson:1,mode:"live",room:"R",start:Date.now()+3600000};
+  if(mapped){
+    f.restart();
+    const {view}=await (await call("tutor")).json();
+    assert.equal(view.managedTimetable,true);
+    assert.equal(view.options,undefined);
+    assert.equal(view.canMove,undefined);
+    await act("tutor","session",slot,409);
+    await act("tutor","moveSession",slot,409);
+  } else await act("tutor","session",slot);
+  const changed={...config.runs[id],scheduleLecture:mapped?undefined:randomUUID()};
+  assert.throws(()=>delivery({...config,runs:{[id]:changed}}));
+  f.restart();
+  assert.equal((await call("tutor")).status,200);
+});

@@ -17,7 +17,7 @@
     "start:local-readers": "node delivery/local-readers.mjs",
     "start:staff": "node delivery/staff-server.mjs",
     "test:staff-browser": "node delivery/staff-browser.mjs",
-    "test": "node --test delivery/intake.test.mjs delivery/readers.test.mjs delivery/preflight.test.mjs delivery/engagement.test.mjs delivery/system.test.mjs delivery/private.test.mjs delivery/operations.test.mjs portability/portable.test.mjs curriculum/library.test.mjs hosted.test.js device.test.js education/gateway.test.mjs",
+    "test": "node --test delivery/timetable.test.mjs delivery/intake.test.mjs delivery/readers.test.mjs delivery/preflight.test.mjs delivery/engagement.test.mjs delivery/system.test.mjs delivery/private.test.mjs delivery/operations.test.mjs portability/portable.test.mjs curriculum/library.test.mjs hosted.test.js device.test.js education/gateway.test.mjs",
     "test:storage": "node education/storage.test.mjs && node education/cloud.test.mjs",
     "test:browser": "node devices.cjs && node portability/browser.mjs"
   },
