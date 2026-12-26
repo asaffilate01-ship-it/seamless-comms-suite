@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 
-function trustedStudio() {
+export function trustedStudio() {
   const origin = import.meta.env?.["VITE_VOXENTRI_ORIGIN"];
   try {
     return origin &&

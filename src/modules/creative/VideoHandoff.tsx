@@ -1,3 +1,4 @@
+import {MasterInbox} from "./MasterInbox"
 import {StudioLink} from "./StudioLink"
 import {useState} from "react"
 import {useServerFn} from "@tanstack/react-start"
@@ -42,7 +43,8 @@ export function VideoHandoff({tenantId,briefs}:{tenantId:string;briefs:BriefRow[
  <Button disabled={!active||busy} onClick={()=>check(false)}>{busy?"Checking…":"Review transfer"}</Button>
  {error&&<p role="alert">{error}</p>}
  {raw&&active&&<><pre dir="auto" className="max-h-60 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted p-3 text-xs">{raw}</pre><Button variant="outline" disabled={busy} onClick={()=>check(true)}>Download reviewed JSON</Button>
- <StudioLink key={raw} reviewed={raw} verify={async()=>JSON.stringify(await request({data:{tenantId,briefId,locale,second,kind}}),null,2)}/></>}
+ <StudioLink key={raw} reviewed={raw} verify={async()=>JSON.stringify(await request({data:{tenantId,briefId,locale,second,kind}}),null,2)}/>
+ <MasterInbox key={tenantId+":"+raw} reviewed={raw} verify={async()=>JSON.stringify(await request({data:{tenantId,briefId,locale,second,kind}}),null,2)}/></>}
  </>}
  </section>
 }
