@@ -47,8 +47,9 @@ export function runtime(e, mounts = () => readFileSync("/proc/self/mountinfo", "
     throw Error("Staff verification requires a private local configuration and a build reference");
   return {
     staffConfig:e.EDU_STAFF_CONFIG,staffBuild:e.EDU_STAFF_BUILD,
+    timetableKey:e.EDU_UNIPATHWAY_TIMETABLE_KEY,
     sync,
-    requireRelease: Boolean(e.EDU_STAFF_CONFIG)||Boolean(sync) || hosted || e.EDU_BIND_ALL==="true" || Boolean(e.EDU_RELEASE_DIR),
+    requireRelease: Boolean(e.EDU_UNIPATHWAY_TIMETABLE_KEY)||Boolean(e.EDU_STAFF_CONFIG)||Boolean(sync) || hosted || e.EDU_BIND_ALL==="true" || Boolean(e.EDU_RELEASE_DIR),
     releaseDir: hosted ? join(e.EDU_DATA_DIR,"releases") : e.EDU_RELEASE_DIR,
     studioTenant:e.EDU_STUDIO_TENANT, origin:e.EDU_PORTAL_ORIGIN, service:e.EDU_SERVICE_ORIGIN || (hosted ? e.RENDER_EXTERNAL_URL : undefined),
     org:e.EDU_ORG, tenant:e.EDU_TENANT, auth:e.SUPABASE_URL, publicKey:key, path, runs, planning, labOrigins,
