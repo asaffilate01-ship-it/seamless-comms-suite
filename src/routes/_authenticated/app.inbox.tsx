@@ -1,3 +1,4 @@
+import { advice, predict, type Product } from "@/modules/connect/service/policy";
 import { InboxAdmin } from "@/modules/connect/InboxAdmin";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -33,6 +34,7 @@ export const Route = createFileRoute("/_authenticated/app/inbox")({
 type Conversation = {
   assignee: string | null;
   sender: string | null;
+  serviceProduct?: Product | null;
   serviceReplies?: {label:string;text:string}[];
   reachable: boolean;
   id: string;
@@ -186,6 +188,10 @@ function WorkspaceInbox({ tenantId, role, userId, selector }: {
   const selected = conversations.find((c) => c.id === activeId) ?? null;
   const writable = canWrite(role) && selected?.reachable && selected.status === "open" &&
     (!selected.assignee || selected.assignee === userId);
+  const latest = messages.at(-1);
+  const suggestion = selected?.serviceProduct && latest?.direction === "inbound" && latest.body &&
+    latest.msg_type === "text" && Date.now() - Date.parse(latest.created_at) < 86400000
+    ? advice(selected.serviceProduct, predict(latest.body)) : null;
   async function changeOwner() {
     if (!selected) return;
     try {
@@ -360,6 +366,17 @@ function WorkspaceInbox({ tenantId, role, userId, selector }: {
             </div>
 
             <div className="border-t border-border p-3">
+              {writable && suggestion && (
+                <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+                  {suggestion.action === "suppress" ? "Opt-out detected. Do not reply." :
+                    suggestion.action === "staff" ? "Staff review required. Automation paused for this suggestion." :
+                    <Button type="button" variant="outline" size="sm" disabled={sending || !!draft.trim()}
+                      className="min-h-11 whitespace-normal"
+                      onClick={() => { attempt.current=null; setDraft(suggestion.text); }}>
+                      Review AI draft · {suggestion.action}
+                    </Button>}
+                </div>
+              )}
               {writable && !!selected?.serviceReplies?.length && (
                 <div className="mb-2 flex flex-wrap items-center gap-2">
                   <span className="text-xs text-muted-foreground">Draft a reply</span>

@@ -76,7 +76,7 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
           const { data: channel, error } = await connectDb
             .from("whatsapp_channels")
             .select(
-              "id, tenant_id, app_secret, product_key, external_tenant_id, scope_id, ai_enabled, inbound_enabled",
+              "id, tenant_id, waba_id, app_secret, product_key, external_tenant_id, scope_id, ai_enabled, inbound_enabled",
             )
             .eq("phone_number_id", phoneNumberId)
             .maybeSingle();
@@ -85,6 +85,10 @@ export const Route = createFileRoute("/api/public/whatsapp/webhook")({
           if (!(await verifyMetaWhatsAppSignature(raw, signatureHeader, channel.app_secret))) {
             return new Response("Invalid signature", { status: 401 });
           }
+          if (channel.waba_id && body.entry.some(entry =>
+            entry.changes.some(change => change.value.metadata?.phone_number_id === phoneNumberId) &&
+            entry.id !== channel.waba_id
+          )) return new Response("Account mismatch", { status: 403 });
           channelsByPhone.set(phoneNumberId, channel);
         }
 

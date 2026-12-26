@@ -140,12 +140,15 @@ export const listConversations = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: labels, error: lookup } = await (supabaseAdmin as any)
       .from("whatsapp_channels")
-      .select("id,label,display_phone,product_key,scope_id,scope_kind,external_tenant_id,outbound_enabled,status")
+      .select("id,label,display_phone,product_key,scope_id,scope_kind,external_tenant_id,outbound_enabled,status,ai_enabled")
       .eq("tenant_id", data.tenantId);
     if (lookup) throw new Error("Sender details unavailable");
     return rows.map((row: any) => {
       const ch = labels?.find((item: any) => item.id === row.channel_id);
       return { ...row, sender: ch ? [ch.label, ch.product_key, ch.scope_id, ch.display_phone].filter(Boolean).join(" · ") : null,
+        serviceProduct: process.env.OQ_WA_SERVICES_ENABLED === "true" && ch?.ai_enabled &&
+          serviceReplies(data.tenantId,ch,process.env.CAFE1_ST_ALBANS_WHATSAPP_BINDING).length &&
+          ["epos","motoresq","unipathways"].includes(ch.product_key) ? ch.product_key : null,
         serviceReplies: ch?.outbound_enabled && ch.status === "configured" ? serviceReplies(data.tenantId,ch,process.env.CAFE1_ST_ALBANS_WHATSAPP_BINDING) : [],
         reachable: !!ch?.outbound_enabled && ch.status === "configured" };
     });

@@ -36,6 +36,8 @@ export function serviceReplies(tenant: string, sender: Sender, cafeBinding?: str
 }
 
 export function hasWrongServiceLink(text: string, allowed: ServiceReply[]) {
+  // Private checkout capabilities must stay in the originating product outbox.
+  if (/https:\/\/(?:mealdeck\.co\.uk\/whatsapp\/checkout|cafe1stalbans\.co\.uk\/pay\/|motoresq\.co\.uk\/booking\/[^\s/]+\/quotes)/i.test(text)) return true;
   return ["https://cafe1stalbans.co.uk/menu","https://motoresq.co.uk/booking"].some(url =>
     text.includes(url) && !allowed.some(reply => reply.text.includes(url)));
 }
