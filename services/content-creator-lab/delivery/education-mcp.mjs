@@ -1,3 +1,4 @@
+import {progress} from "./review-jobs.mjs";
 import { scheme, repeatedActivities } from "./editor.js";
 // Local stdio only. Institution is fixed by the operator, never by a model.
 import {createInterface} from "node:readline";
@@ -8,7 +9,7 @@ import {pathwaysFor,pack} from "../curriculum/pilots.mjs";
 import {audit} from "./preflight.mjs";
 
 const version="2025-06-18";
-export function educationTools(org, snapshot){
+export function educationTools(org, snapshot, jobsFile){
   if(!institutions.includes(org))throw Error("Select one institution");
   const catalogue=pathwaysFor(org);
   const tools=[];
@@ -19,6 +20,7 @@ export function educationTools(org, snapshot){
   tool("check_curriculum","Counts and coverage gaps in the bundled pilot edition. No answer keys or student data.",{programme:{type:"string",enum:catalogue.map(p=>p.id)}});
   tool("plan_activity_review","Rank bundled pilot programmes by repeated activities. Lesson numbers only. Intentional practice is possible. No draft changes.");
   tool("plan_teaching","Draft teaching weeks and review priorities from one bundled course. No content, schedule writes or release authority.",{programme:{type:"string",enum:catalogue.map(p=>p.id)}});
+  if(jobsFile)tool("review_progress","Local draft checks, teaching minutes and proposed activity counts. Academic review remains pending.");
   if(snapshot)tool("review_readiness","Summarise the operator's local evidence snapshot. No live access, personal records or grants.");
   let state=0;
   return function handle(msg){
@@ -46,6 +48,7 @@ export function educationTools(org, snapshot){
       return err(-32602,"Unknown tool or invalid parameters");
     try{
       let data;
+      if(params.name==="review_progress")data={jobs:progress(jobsFile,org)};
       if(params.name==="list_programmes")data={catalogue};
       if(params.name==="plan_activity_review"){
         const queue=catalogue.map(({id})=>{
@@ -77,7 +80,7 @@ export function educationTools(org, snapshot){
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const file=process.env.EDU_REVIEW_SNAPSHOT;
-  const handle=educationTools(process.argv[2],file?()=>JSON.parse(readFileSync(file,"utf8")):undefined);
+  const handle=educationTools(process.argv[2],file?()=>JSON.parse(readFileSync(file,"utf8")):undefined,process.env.EDU_REVIEW_JOBS);
   for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity})){
     try{const r=handle(JSON.parse(line));if(r)console.log(JSON.stringify(r))}
     catch{console.log(JSON.stringify({jsonrpc:"2.0",id:null,error:{code:-32700,message:"Invalid JSON"}}))}

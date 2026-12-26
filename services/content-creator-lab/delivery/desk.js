@@ -160,6 +160,7 @@ function formFor(role, view, market, base) {
     ],
   ]) {
     if (
+      (action==="session" && view.managedTimetable) ||
       (action==="withdrawReview" && !view.releaseActive) ||
       role !== owner ||
       !phases

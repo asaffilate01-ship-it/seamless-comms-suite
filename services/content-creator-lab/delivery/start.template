@@ -1,0 +1,148 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Omniqora • Teaching library</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#162f44;background:#f3f6f8;font:16px/1.48 system-ui,sans-serif}button,select,input,textarea{font:inherit;min-width:0;max-width:100%;min-height:46px;color:inherit;border:1px solid #bdcdd4;background:white;border-radius:11px;padding:10px 14px}button{font-weight:600;cursor:pointer}button:hover{background:#e9f8f4;border-color:#117669}button:disabled{opacity:.55;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid #c76d14;outline-offset:3px}
+a{color:#085295}header,main{max-width:1270px;margin:auto;padding:20px 4%}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header strong{font-size:1.3rem;letter-spacing:-.06em}header strong:before{display:inline-block;content:"";height:14px;width:14px;border:6px solid #1f8f80;border-radius:9px 9px 2px 9px;vertical-align:-4px;margin-right:10px;transform:rotate(12deg)}header span{color:#5b6b78;font-weight:400;letter-spacing:0;font-size:.9rem;margin-left:12px}
+main{padding-top:0}h1,h2,h3,p{margin:0;overflow-wrap:anywhere}h1{font-size:clamp(2rem,4vw,3.7rem);line-height:1.09;letter-spacing:-.048em;margin:12px 0}h2{letter-spacing:-.03em;font-size:1.45rem}
+.hero{border-radius:22px;padding:clamp(22px,4vw,44px);color:white;background:radial-gradient(circle at 99% 130%,#387e80 0 10%,transparent 10.2% 16%,#235466 16.2% 22%,transparent 22.2%),linear-gradient(112deg,#102a43,#0f514e);margin-bottom:18px}
+.hero p{color:#d6efea;max-width:52ch}.cap{font-weight:700;text-transform:uppercase;font-size:.74rem;letter-spacing:.14em}.hero .cap{color:#91e7cf}
+.primary{background:#08665c;color:white;border-color:#08665c}.primary:hover{background:#044e49}
+.filters{display:grid;grid-template-columns:1fr 1.6fr auto;gap:12px;align-items:end;margin:24px 0}
+label{display:grid;min-width:0;gap:6px;font-weight:650;font-size:.87rem}input,select,textarea{font-weight:400;font-size:1rem}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(316px,100%),1fr));gap:14px;margin:14px 0}
+article,.paper,details{border:1px solid #d8e3e8;background:white;border-radius:17px;padding:20px;min-width:0}
+article{display:flex;flex-direction:column;gap:13px}article h3{font-size:1.17rem;line-height:1.3;letter-spacing:-.018em;min-height:2.6em}
+.brand{display:flex;align-items:center;gap:9px;font-size:.91rem;color:#3f5769;font-weight:600}
+.mark{width:36px;height:36px;display:grid;place-items:center;color:var(--accent);background:var(--tint);border-radius:11px;flex:none}
+svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+small,.sub,footer{color:#4b6272}article button{margin-top:auto;text-align:left;display:flex;align-items:center;justify-content:space-between;background:#eff6f7;border:0;color:#095d59}article button:after{content:"→";font-size:1.2em}
+#course{scroll-margin-top:10px}#course h1{font-size:clamp(1.65rem,3vw,2.4rem);margin:16px 0}
+#classroom{margin-top:18px;background:#102e42;padding:clamp(12px,2vw,24px);border-radius:20px;color:white}
+#classroom:fullscreen{border-radius:0;overflow:auto;display:flex;flex-direction:column;justify-content:safe center}
+#classroom .paper{color:#112c42;padding:clamp(20px,4vw,46px);min-height:310px;margin:16px 0;display:flex;flex-direction:column;justify-content:center;gap:1em}
+#classroom h2{font-size:clamp(1.5rem,3.3vw,3rem);line-height:1.1}#body{font-size:clamp(1.1rem,2.1vw,1.85rem);white-space:pre-wrap}#hint{color:#086659;border-top:1px solid #c6dedb;padding-top:14px}#classroom button{color:#132e41}#classroom .primary{background:#a4f1d9;color:#092f2b}
+#downloads{margin:14px 0;display:flex;flex-wrap:wrap;gap:10px}#downloads button{flex:1 1 200px}#files{padding:16px;background:white;border:1px solid #d3e0e4;border-radius:16px;margin:16px 0}
+details{margin:12px 0}summary{font-weight:700;cursor:pointer}details p,details label,textarea{margin:12px 0}textarea{width:100%;min-height:140px}
+footer{font-size:.9rem;border-top:1px solid #cfdee5;padding:18px 0;margin-top:20px}
+#msg:not(:empty){padding:10px 14px;background:#e3f6ee;border-radius:10px;color:#10483e;margin:10px 0}
+@media(max-width:650px){header span{display:none}.filters{grid-template-columns:1fr auto}.filters label:first-child{grid-column:1/-1}header{padding:14px 4%}header button{font-size:.83rem;padding:8px}.row{gap:9px}#classroom .paper{min-height:255px}#classroom button{font-size:.89rem;padding:8px 12px}.hero p{font-size:.94rem}.hero{background:#123749}.brand{font-size:.86rem}}
+[hidden]{display:none!important}
+</style></head>
+<body><header><strong>Omniqora<span>Teaching library</span></strong><button id="all" class="primary">Download all · ZIP</button></header>
+<main><noscript>Open this downloaded file in a browser with JavaScript enabled, or extract the ZIP and open Start.html.</noscript>
+<div id="msg" role="status"></div>
+<section id="library">
+<div class="hero"><div class="cap">Education &nbsp; / &nbsp; Private review</div><h1>Teaching library</h1>
+<p id="stats"></p><p>Open a course to present slides or download its materials. Everything is included in this file.</p></div>
+<div class="filters"><label>Institution<select id="org"><option value="">All institutions</option></select></label><label>Search courses and lessons<input id="find" type="search" placeholder="Try accounting, algebra or aviation"></label><button id="reset">Reset</button></div>
+<div class="row"><h2>Course editions</h2><span id="total" class="sub" aria-live="polite"></span></div><div id="cards"></div>
+</section>
+<section id="course" hidden><div class="row"><button id="back">← All courses</button><strong id="school"></strong></div>
+<h1 id="name" dir="auto"></h1><label>Choose a lesson<select id="lesson" dir="auto"></select></label>
+<div id="files"><h2>Teaching materials</h2><div id="downloads">
+<button id="ppt" class="primary">Lesson PowerPoint</button><button id="work">Course workbook</button><button id="practice">Practice paper</button><button id="bundle">Course ZIP</button></div>
+<small id="change"></small></div>
+<div id="classroom"><div class="row"><span id="position"></span><button id="full">Full screen</button></div>
+<div class="paper" aria-live="polite"><h2 id="title" dir="auto"></h2><p dir="auto" id="body"></p><p dir="auto" id="hint"></p></div>
+<div class="row"><button id="prev">← Previous</button><button id="listen">Listen</button><button id="next" class="primary">Next →</button></div>
+</div>
+<details id="exercise"><summary>Activity and practice question</summary><p id="task" dir="auto"></p><b>Practice question</b><p id="quiz" dir="auto"></p></details>
+<details><summary>Lesson notes</summary><p>Notes stay in this tab until you close or reload it. Save a copy to keep them.</p>
+<label>Personal notes<textarea dir="auto" id="notes" maxlength="18000"></textarea></label><button id="save">Save notes</button></details></section>
+<footer>Private pilot materials · Academic review pending. No learner records, grading or online services. Use the arrow keys to change slides. Narration requires a local voice for the lesson language.</footer>
+</main>
+<script>/*LIBRARY*/</script>
+<script>
+const courses=/*INDEX*/;
+const $=id=>document.getElementById(id);
+const org=$('org'),find=$('find'),cards=$('cards'),lesson=$('lesson'),notes=new Map();
+let selected,material,index=0,cache,archive,previous,request=0;
+function node(tag,parent,text,cls){const el=document.createElement(tag);el.textContent=text??"";if(cls)el.className=cls;parent.append(el);return el}
+function download(file,bytes,type){
+ const url=URL.createObjectURL(new Blob([bytes],{type})),a=document.createElement('a');
+ a.href=url;a.download=file;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ $('msg').textContent='Download requested · '+file;
+}
+function bytes(){if(!archive)archive=Uint8Array.from(atob($('data').textContent.trim()),s=>s.charCodeAt(0));return archive}
+function zip(){return cache??=JSZip.loadAsync(bytes())}
+$('all').onclick=()=>download("Omniqora-Teaching-Packs.zip",bytes(),"application/zip");
+const brands=[...new Set(courses.map(c=>c.name))];
+for(const name of brands)org.add(new Option(name,name));
+$('stats').textContent=brands.length+" institutions · "+courses.length+" editions · "+courses.reduce((n,c)=>n+c.lessons.length,0)+" lessons";
+function draw(){
+ cards.replaceChildren();
+ const filter=find.value.trim().toLowerCase();
+ for(const c of courses){
+  if(org.value&&org.value!==c.name)continue;
+  if(![c.name,c.title,c.id,...c.lessons].some(v=>v.toLowerCase().includes(filter)))continue;
+  const art=node('article',cards),brand=node('div',art,'','brand'),mark=node('span',brand,'','mark'),n=brands.indexOf(c.name);
+  const hue=[160,218,23,252,176,206,195,234,144,309][n%10];
+  mark.style.setProperty('--accent','hsl('+hue+' 68% 29%)');mark.style.setProperty('--tint','hsl('+hue+' 54% 94%)');
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS(svg.namespaceURI,'path');
+  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+  path.setAttribute('d',["M2 8L12 3L22 8L12 13ZM6 10V16Q12 21 18 16V10M22 8V16","M3 5Q9 4 12 7Q15 4 21 5V19Q15 18 12 21Q9 18 3 19ZM12 7V21","M3 19H21M5 15L10 10L14 13L20 6M15 6H20V11","M3 12L21 3L14 21L11 14ZM11 14L21 3"][["aviation","dispatchdeck"].includes(c.org)?3:c.org==="quantminster"?2:n%2]);
+  svg.append(path);mark.append(svg);node("span",brand,c.name);
+  node('h3',art,c.title).dir='auto';node("small",art,c.lessons.length+" lessons · "+c.slides+" slides · "+c.lang);
+  const b=node('button',art,"Open course");b.setAttribute('aria-label','Open '+c.title+' · '+c.name);
+  b.onclick=()=>openCourse(c,b);
+ }
+ $('total').textContent=cards.childElementCount+" results";
+ if(!cards.childElementCount)node("p",cards,"No matches. Try a shorter search or reset the filters.");
+}
+function render(){
+ window.speechSynthesis?.cancel();
+ const row=material[lesson.selectedIndex],slide=row.slides[index];
+ $('title').textContent=slide.title;$('body').textContent=slide.body;$('hint').textContent=slide.support;
+ $('position').textContent="Private draft · Slide "+(index+1)+" of "+row.slides.length;
+ $('prev').disabled=index===0;$('next').disabled=index===row.slides.length-1;
+ $('task').textContent=row.activity;$('quiz').textContent=row.quiz;
+ $('notes').value=notes.get(noteKey())||"";
+ $('ppt').textContent='Lesson '+(lesson.selectedIndex+1)+' · PowerPoint';
+ $('change').textContent=selected.changes.includes(lesson.selectedIndex+1)?"This lesson includes a proposed replacement activity. Check it against the original outcome.":"Review the lesson and usage rights before teaching.";
+ $('listen').textContent="Listen";
+}
+const noteKey=()=>selected.org+"-"+selected.id+"-"+(lesson.selectedIndex+1);
+async function openCourse(c,b){
+ const ticket=++request;
+ try{
+  const z=await zip(),html=await z.file(c.root+"Classroom.html").async("string");
+  if(ticket!==request)return;
+  material=JSON.parse(html.split("const data=")[1].split(",el=s=>")[0]);
+  selected=c;previous=b;index=0;lesson.replaceChildren();
+  material.forEach((l,i)=>lesson.add(new Option((i+1)+" · "+l.title,i)));
+  const q=find.value.trim().toLowerCase(),match=c.lessons.findIndex(v=>v.toLowerCase().includes(q));
+  lesson.selectedIndex=Math.max(0,match);
+  $('library').hidden=true;$('course').hidden=false;$('msg').textContent='';$('exercise').open=false;
+  render();window.scrollTo(0,0);$('back').focus({preventScroll:true});
+ }catch{$('msg').textContent='Could not open this lesson. Download the complete ZIP and open its Start.html file.'}
+}
+$('notes').oninput=()=>notes.set(noteKey(),$('notes').value);
+$('save').onclick=()=>download(noteKey()+".txt",$('notes').value,'text/plain;charset=utf-8');
+$('back').onclick=()=>{request++;window.speechSynthesis?.cancel();$('library').hidden=false;$('course').hidden=true;$('msg').textContent='';previous?.focus();previous?.scrollIntoView({block:'center'})};
+lesson.onchange=()=>{index=0;render()};
+$('prev').onclick=()=>{index--;render()};$('next').onclick=()=>{index++;render()};
+$('full').hidden=!document.fullscreenEnabled;
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('classroom').requestFullscreen();
+$('listen').onclick=()=>{
+ const engine=window.speechSynthesis,voice=engine?.getVoices().find(v=>v.localService&&v.lang.startsWith(({Deutsch:'de',Urdu:'ur'})[selected.lang]||'en'));
+ if(!voice){$('listen').textContent='Local voice unavailable';return}
+ engine.cancel();const u=new SpeechSynthesisUtterance($('body').textContent);u.voice=voice;engine.speak(u)
+};
+document.onkeydown=e=>{if($('course').hidden||['TEXTAREA','INPUT','SELECT'].includes(e.target.tagName))return;if(e.key==="ArrowLeft")$('prev').click();if(e.key==="ArrowRight")$('next').click()};
+for(const [id,name] of [['ppt',()=> 'Lesson-'+(lesson.selectedIndex+1)+'.pptx'],['work',()=> 'Workbook.docx'],['practice',()=> 'Practice.docx'],['bundle',()=> '']]){
+ $(id).onclick=async()=>{
+  const c=selected,file=name(),z=await zip(),prefix=c.org+"-"+c.id+"-";
+  try{
+    if(file){download(prefix+file,await z.file(c.root+file).async('uint8array'),'application/vnd.openxmlformats-officedocument.'+(id==='ppt'?'presentationml.presentation':'wordprocessingml.document'));return}
+    const scoped=new JSZip();
+    for(const p of Object.keys(z.files).filter(s=>s.startsWith(c.root)&&!z.files[s].dir))
+      scoped.file(p.slice(c.root.length),await z.files[p].async('uint8array'));
+    scoped.file("Review.json",JSON.stringify(c.review,null,2));
+    download(prefix+"Materials.zip",await scoped.generateAsync({type:"uint8array",compression:"DEFLATE"}),"application/zip")
+  }catch{$('msg').textContent="Download unavailable. Use the complete ZIP instead."}
+ }
+}
+org.onchange=find.oninput=draw;$('reset').onclick=()=>{org.value=find.value='';draw();find.focus()};draw();
+</script><script type="application/octet-stream" id="data">ARCHIVE_BYTES</script></body></html>
