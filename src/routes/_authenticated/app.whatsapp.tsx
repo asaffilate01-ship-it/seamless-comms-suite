@@ -22,6 +22,7 @@ import {
   sendMessage,
 } from "@/lib/whatsapp.functions";
 import { CONNECT_PRODUCT_MANIFESTS, connectManifest } from "@/modules/connect/product-manifests";
+import { ServiceDesk } from "@/modules/connect/service/ServiceDesk";
 import { mappingProblem } from "@/modules/connect/channel-policy";
 import { toast } from "sonner";
 import { Bot, CheckCircle2, Copy, MessageCircle, Plus, Send, ShieldCheck, Smartphone } from "lucide-react";
@@ -206,6 +207,7 @@ function WhatsAppPage() {
         </div>
       }
     >
+      {canManage && tenantId && <ServiceDesk key={tenantId} tenantId={tenantId} />}
       {canManage && <ServiceSetup channels={channels} webhook={webhookUrl} />}
       {!canManage && <Card className="mb-4 p-5">Number setup requires workspace administrator access. <a className="underline" href="/app/inbox">Open team inbox</a></Card>}
       {canManage && <section className="mb-5 space-y-3 rounded-xl border bg-card p-4">

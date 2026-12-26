@@ -52,7 +52,7 @@ type MetaValue = {
   statuses?: Array<{ id: string; status: string; timestamp: string }>;
 };
 export type MetaWhatsAppPayload = {
-  entry: Array<{ changes: Array<{ value: MetaValue; field?: string }> }>;
+  entry: Array<{ id?: string; changes: Array<{ value: MetaValue; field?: string }> }>;
 };
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
