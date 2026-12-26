@@ -1,0 +1,101 @@
+import { useState } from "react";
+import { checkExample, orderedProducts, planFor } from "./portfolio";
+export function PortfolioSetup({
+  channels,
+  webhook,
+}: {
+  webhook: string;
+  channels: ReadonlyArray<{ product_key: string }>;
+}) {
+  const [key, choose] = useState("motoresq");
+  const [signal, setSignal] = useState<Parameters<typeof checkExample>[2]>("normal");
+  const plan = planFor(key);
+  if (!plan) return null;
+  const receiver = plan.route ?? (plan.receiptOnly ? undefined : webhook);
+  const count = channels.filter((c) => c.product_key === key).length;
+  const sample = checkExample(key, plan.example, signal);
+  return (
+    <details className="mb-5 min-w-0 rounded-xl border bg-card p-4">
+      <summary className="cursor-pointer font-semibold">Business setup and checkout routes</summary>
+      <div className="mt-4 grid min-w-0 gap-5 text-sm md:grid-cols-2">
+        <div className="min-w-0 space-y-3">
+          <label className="block font-medium">
+            Business
+            <select
+              className="mt-1 block min-h-11 w-full min-w-0 rounded-md border bg-background px-2"
+              value={key}
+              onChange={(e) => {
+                choose(e.target.value);
+                setSignal("normal");
+              }}
+            >
+              {orderedProducts.map((m) => (
+                <option key={m.product} value={m.product}>
+                  {planFor(m.product)?.owner}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p>
+            {count} saved in this workspace.{" "}
+            {plan.receiptOnly
+              ? "Omniqora accepts event receipts only."
+              : "Confirm sender ownership and consent separately."}
+          </p>
+          {plan.preserve && (
+            <p className="rounded-lg border p-3 font-medium">
+              Keep the existing WhatsApp Business app and chats. Check coexistence eligibility
+              before connecting this number.
+            </p>
+          )}
+          <p>{plan.next}</p>
+          <p className="text-xs text-muted-foreground">
+            Check the portfolio, app, WhatsApp Business Account ID, Phone Number ID and approved
+            display name in Meta. Keep credentials in the server secret store.
+          </p>
+          <p className="break-words text-muted-foreground">
+            Registered events · {plan.events.join(", ")}
+          </p>
+          <p className="font-medium">
+            {plan.route
+              ? "Product callback to verify"
+              : receiver
+                ? "Omniqora callback candidate"
+                : "Receiver pending review"}
+          </p>
+          {receiver && <code className="block break-all text-xs">{receiver}</code>}
+          <p className="text-xs text-muted-foreground">
+            Use one inbound receiver per sender. This view cannot verify deployment or change
+            routing.
+          </p>
+        </div>
+        <div className="min-w-0 space-y-3 self-start rounded-lg bg-muted/50 p-4">
+          <strong>Local example · No delivery</strong>
+          <p className="break-words">
+            {plan.owner} · {plan.example}
+          </p>
+          <label className="block font-medium">
+            Scenario
+            <select
+              className="mt-1 block min-h-11 w-full min-w-0 rounded-md border bg-background px-2"
+              value={signal}
+              onChange={(e) => setSignal(e.target.value as typeof signal)}
+            >
+              <option value="normal">Expected event</option>
+              <option value="duplicate">Duplicate</option>
+              <option value="stop">Opt-out</option>
+              <option value="mismatch">Wrong sender</option>
+            </select>
+          </label>
+          <p role="status" aria-live="polite">
+            {sample.decision}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            This example uses the event catalogue. No customer messages, bookings or payments are
+            created.
+          </p>
+        </div>
+      </div>
+    </details>
+  );
+}

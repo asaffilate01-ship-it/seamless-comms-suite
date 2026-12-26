@@ -23,6 +23,7 @@ import {
 } from "@/lib/whatsapp.functions";
 import { CONNECT_PRODUCT_MANIFESTS, connectManifest } from "@/modules/connect/product-manifests";
 import {lazy,Suspense} from "react";
+import { PortfolioSetup } from "@/modules/connect/service/PortfolioSetup";
 import { ServiceDesk } from "@/modules/connect/service/ServiceDesk";
 import { mappingProblem } from "@/modules/connect/channel-policy";
 import { toast } from "sonner";
@@ -215,7 +216,7 @@ function WhatsAppPage() {
     >
       {canManage&&tenantId&&<div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4"><div><h2 className="font-semibold">WhatsApp hub · Test mode</h2><p className="text-sm text-muted-foreground">Five brands, setup tasks, templates and API rehearsals. Live activation stays locked.</p></div><Button onClick={()=>setPilotProduct("")}>Open test workspace</Button></div>}
       {canManage && tenantId && <ServiceDesk key={tenantId} tenantId={tenantId} />}
-      {canManage && <ServiceSetup channels={channels} webhook={webhookUrl} />}
+      {canManage && <PortfolioSetup channels={channels} webhook={webhookUrl} />}
       {!canManage && <Card className="mb-4 p-5">Number setup requires workspace administrator access. <a className="underline" href="/app/inbox">Open team inbox</a></Card>}
       {canManage && <section className="mb-5 space-y-3 rounded-xl border bg-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -437,21 +438,21 @@ function ChannelSetup({
         <div>
           <h3 className="text-sm font-semibold">1. Meta webhook</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            Subscribe the WhatsApp <em>messages</em> webhook using these values.
+            Use this URL only when Omniqora is the approved receiver. For a direct product callback, use the product’s own setup. Never subscribe both receivers for one number.
           </p>
           <div className="mt-4 space-y-3">
             <div>
               <Label className="text-xs">Callback URL</Label>
               <div className="mt-1 flex gap-2">
                 <Input readOnly value={webhookUrl} className="font-mono text-xs" />
-                <Button size="icon" variant="outline" onClick={() => copy(webhookUrl)} type="button"><Copy className="h-4 w-4" /></Button>
+                <Button size="icon" variant="outline" aria-label="Copy webhook URL" onClick={() => copy(webhookUrl)} type="button"><Copy className="h-4 w-4" /></Button>
               </div>
             </div>
             <div>
               <Label className="text-xs">Verify token</Label>
               <div className="mt-1 flex gap-2">
-                <Input value={verifyToken} onChange={(e) => setVerifyToken(e.target.value)} className="font-mono text-xs" />
-                <Button size="icon" variant="outline" onClick={() => copy(verifyToken)} type="button"><Copy className="h-4 w-4" /></Button>
+                <Input type="password" autoComplete="off" aria-label="Verify token" value={verifyToken} onChange={(e) => setVerifyToken(e.target.value)} className="font-mono text-xs" />
+                <Button size="icon" variant="outline" aria-label="Copy verification token" onClick={() => copy(verifyToken)} type="button"><Copy className="h-4 w-4" /></Button>
               </div>
             </div>
           </div>
@@ -585,44 +586,4 @@ function MappingCheck({problem,data}) {
         </>)}
     </div>
   </section>;
-}
-
-function ServiceSetup({channels,webhook}:{channels:Channel[];webhook:string}) {
-  const [key,choose]=useState("motoresq");
-  const contract=connectManifest(key);
-  const senders=channels.filter(c=>c.product_key===key);
-  const direct:Record<string,[string,string]>={
-    motoresq:["https://dcrdsarvdlqfcicgwymq.supabase.co/functions/v1/whatsapp-webhook","Check coverage, customer sign-in and quote approval before secure payment. A chat does not dispatch a driver."],
-    mealdeck:["https://mealdeck.co.uk/api/whatsapp/webhook","Luton collection and kerbside ordering use MealDeck’s own worker. Check the menu, approval switches, expiring checkout link and verified payment receipt."],
-    fastremit:["/api/provider-callback/whatsapp","Use the verified MoneyBridge production origin with this path. Check sender isolation, opt-out and support. Keep identity and payment details in the authenticated app."]
-  };
-  const route=Object.hasOwn(direct,key)?direct[key]:undefined;
-  const priority=["motoresq","epos","mealdeck","fastremit","dishbee","dishbee-plus","skillfinch","unipathways"];
-  const rank=(k:string)=>priority.includes(k)?priority.indexOf(k):priority.length;
-  const advice=key==="epos"?"Require the St Albans location binding for its menu. Confirm kitchen acceptance and payment independently. Exclude court details.":
-    ["dishbee","dishbee-plus"].includes(key)?"Confirm the venue and marketplace owner. Recheck inventory and payment before kitchen handoff.":
-    ["skillfinch","unipathways","traindirekt","quantminster","stemcoach","lessonahead","ilmvero"].includes(key)?"Match course identity, authorised school, approved revision and learner consent. Keep documents and fees in the portal.":
-    ["gabley","premisora","immoviq","domureva","gabley-retrofit"].includes(key)?"Verify branch and property access before enabling viewing or maintenance updates. Keep keys, codes and documents private.":
-    "Check the assigned business, consent and an authorised human handover.";
-  return <details className="mb-5 min-w-0 rounded-xl border bg-card p-4">
-    <summary className="cursor-pointer font-semibold">Business setup and checkout routes</summary>
-    <div className="mt-4 grid min-w-0 gap-4 text-sm md:grid-cols-2">
-      <div className="min-w-0">
-        <label className="font-medium">Product
-          <select className="mt-1 min-h-11 w-full min-w-0 rounded-md border bg-background px-2" value={key} onChange={e=>choose(e.target.value)}>
-            {[...CONNECT_PRODUCT_MANIFESTS].sort((a,b)=>rank(a.product)-rank(b.product)||a.name.localeCompare(b.name)).map(m=>
-              <option key={m.product} value={m.product}>{m.name}</option>)}
-          </select>
-        </label>
-        <p className="my-2">{contract?.receiptOnly?"Omniqora accepts receipts only.":"Omniqora channel setup supported."} {senders.length} saved in this workspace.</p>
-        <p className="break-words text-muted-foreground">Registered events · {contract?.events.join(", ")}</p>
-      </div>
-      <div aria-live="polite" className="min-w-0 space-y-2 rounded-lg bg-muted/50 p-3">
-        <strong>{route?"Direct product callback":contract?.receiptOnly?"Messaging pending":"Omniqora callback on this site"}</strong>
-        {(route||!contract?.receiptOnly)&&<code className="block break-all text-xs">{route?.[0]??webhook}</code>}
-        <p>{route?.[1]??advice}</p>
-        <p className="text-xs text-muted-foreground">Confirm production ownership and the app subscription before changes. Use one receiving route per number. This view does not verify deployment or change settings.</p>
-      </div>
-    </div>
-  </details>;
 }

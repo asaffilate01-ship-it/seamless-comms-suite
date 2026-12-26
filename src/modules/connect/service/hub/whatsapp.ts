@@ -87,7 +87,7 @@ export const brands = [
     scope: "Education & admissions",
     sim: "Existing SIM",
     owner: "Omniqora · Admissions",
-    callback: "Omniqora WhatsApp webhook · institution binding",
+    callback: "Select the private admissions webhook or one institution receiver",
     event: "admission.received",
     url: "https://unipathway.pk/study-with-us",
     boundary:
@@ -157,7 +157,7 @@ export const brands = [
     id: "motoresq",
     name: "MotoResQ",
     scope: "Vehicle recovery",
-    sim: "Number needed",
+    sim: "Virtual number",
     owner: "MotoResQ recovery service",
     callback: "MotoResQ · /functions/v1/whatsapp-webhook",
     event: "recovery.accepted",
@@ -165,7 +165,7 @@ export const brands = [
     boundary:
       "MotoResQ owns coverage, quotes and bookings. A location, call request or payment alone never dispatches a driver.",
     specific:
-      "Verify a dedicated number, service coverage, callback permissions, quote acceptance and recovery provider handoff.",
+      "Check the dedicated recovery webhook, coverage, quote approval and staff handoff before enabling delivery.",
     flows: [
       [
         "Service query",
@@ -264,9 +264,11 @@ export function tasks(b: Brand) {
     [
       "sim",
       "Identify the sender number",
-      "Check SIM access, existing WhatsApp registration and chat retention before any migration. Record the number in the authorised asset register only.",
+      b.sim === "Virtual number"
+        ? "Verify the registered Cloud API number in Meta. Keep Twilio for number rental and SMS verification. Do not add a second WhatsApp sender."
+        : "Check SIM access, existing WhatsApp registration and chat retention before any migration. Record the number in the authorised asset register only.",
       0,
-      b.sim === "Existing SIM",
+      b.sim === "Existing SIM" || b.sim === "Virtual number",
     ],
     [
       "portfolio",
@@ -350,7 +352,7 @@ export function status(b: Brand, s: State) {
       done("phone") && done("sim")
         ? "Checked"
         : done("sim")
-          ? "SIM identified"
+          ? b.sim === "Virtual number" ? "Virtual number identified" : "SIM identified"
           : b.sim === "Existing SIM"
             ? "Review SIM"
             : b.sim,
