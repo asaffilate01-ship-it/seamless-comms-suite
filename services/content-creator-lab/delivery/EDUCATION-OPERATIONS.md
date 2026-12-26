@@ -32,3 +32,9 @@ The pad is transient. Export drawing and typed notes separately before refreshin
 ## Rollout and recovery
 
 Keep the previous service and matching static assets available. Back up SQLite using its supported online backup process with writers paused and validate a restore in isolation. Roll out the service before clients. Keep previous case types and newer progression paths readable during recovery. Older code cannot interpret all current case kinds or reschedule metadata. Do not downgrade it onto a populated volume. Reconcile new decisions, schedules, work evidence and student history before switching. Keep account setup, physical hardware acceptance, external payments, employer contact and learner publication separate from technical checks.
+
+## Prepare teaching copies
+
+Run `node delivery/review-pack.mjs skillfinch private-review.zip` for one destination. Replace the institution identifier with `--portfolio` only for a portfolio operator who can review all ten. The command creates a new file and refuses to overwrite an existing one. Extract the archive and open Start.html locally. Keep downloads private.
+
+The source is the bundled pilot library. The generator keeps the first occurrence of each repeated activity, then proposes a distinct task linked to the title and first mapped objective. It preserves the source record, question, assessment materials and other lesson fields. Review.json identifies every proposed lesson change. Only classroom projections are exported. No marking keys, instructor notes or provider credentials are included. Lesson text, translations, accessibility, exam coverage and rights require human review. Device narration requires a matching local voice. This command cannot write a course revision, mark evidence or release learning.
