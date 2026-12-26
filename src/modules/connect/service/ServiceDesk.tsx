@@ -140,7 +140,7 @@ export function ServicePanel({
           </ol>
           <a
             href="/app/inbox"
-            className="inline-flex min-h-11 items-center font-medium text-primary underline"
+            className="inline-flex min-h-11 items-center font-medium text-foreground underline"
           >
             Open team inbox
           </a>
