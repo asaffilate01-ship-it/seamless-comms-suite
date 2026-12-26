@@ -1,4 +1,5 @@
 import {timetable} from "./timetable.mjs";
+import {authenticateWorker,exchangeSlot} from "./skillfinch-sync.mjs";
 import {onRoster} from "./staff-link.mjs";
 import {refresh} from "./sync.mjs";
 import { releaseIssues } from "./release.mjs";
@@ -156,7 +157,7 @@ export function delivery(config, send = fetch, readSource) {
         course,
         registration,
         market,
-        op: operations(db, staff, Date.now, config.planning, runs[key].seats),
+        op: operations(db, staff, Date.now, config.planning, runs[key].seats, org==="skillfinch"?runs[key].skillfinch:undefined),
       });
     }
     db.exec("COMMIT");
@@ -187,6 +188,19 @@ export function delivery(config, send = fetch, readSource) {
         Buffer.byteLength(body) <= 512000
       )
         return connect.transport(headers, body,config.requireRelease?pendingAllowed:undefined);
+      if(method==="POST" && path==="/api/education/skillfinch-schedule"){
+        authenticateWorker(config,headers.get("authorization"));
+        check(Buffer.byteLength(body)<=4096);
+        const input=JSON.parse(body),key=input.run,item=assigned.get(key);
+        check(item&&onRoster(config,key,"tutor")&&onRoster(config,key,"director"));
+        const evidence=new Map();
+        if(config.sync)evidence.set(key,await refresh(config,key,db,readSource));
+        const saved=db.prepare("select body from edu_editions where org=? and tenant=? and run=? order by revision desc limit 1").get(org,tenant,key);
+        const course=saved?JSON.parse(saved.body):item.course;
+        check(!releaseIssues({...config,evidence},key,course).length);
+        authenticateWorker(config,headers.get("authorization"));
+        return reply(200,exchangeSlot(db,config,input));
+      }
       actor = await authenticate(config, headers.get("authorization"), send);
     } catch {
       return reply(403, { error: "Access denied" });
@@ -364,6 +378,10 @@ export function delivery(config, send = fetch, readSource) {
       if (route === "assessment" && method === "POST")
         return reply(200, exam(id, actor, view?.phase, JSON.parse(body)));
       if (method === "GET" && !route){
+        if(org==="skillfinch"&&view&&["learner","director","registrar","tutor"].includes(actor.role)){
+          if(actor.role==="director"&&config.requireRelease&&view.phase==="studying")
+            view.cancellable=(runs[id].skillfinch??[]).filter(x=>x.active&&Date.parse(x.expires)>Date.now()).map(x=>x.lesson);
+        }
         if (view?.editions?.length > 1 && ["author", "reviewer"].includes(actor.role))
           view.lessonChanges = lessonChanges(run.course, course);
         if(view?.phase==="studying"&&actor.role==="tutor"){
@@ -390,6 +408,17 @@ export function delivery(config, send = fetch, readSource) {
             !Array.isArray(payload) &&
             !Object.hasOwn(payload, "course"),
         );
+        if(action==="cancelSkillFinchClass"){
+          check(org==="skillfinch" && actor.role==="director" && config.requireRelease &&
+            !releaseIssues(scope,id,course).length && typeof payload.reason==="string" &&
+            payload.reason.trim().length>=10 && payload.reason.length<=300);
+          const r=runs[id],m=r.skillfinch?.find(x=>x.lesson===payload.lesson);
+          check(m);
+          const result=exchangeSlot(db,config,{run:id,tenant,registration:r.registration,trainer:r.staff.tutor,
+            course:m.course,organisation:m.organisation,session:m.session,lesson:m.lesson,action:"cancel",
+            previous:payload.previous,request,revision,reason:payload.reason.trim()},actor.id);
+          return reply(200,{applied:result.revision,view:op.view(actor,id)});
+        }
         if (action === "close" && view?.phase !== "closed") {
           check(reviewed(config, id, view));
           check(

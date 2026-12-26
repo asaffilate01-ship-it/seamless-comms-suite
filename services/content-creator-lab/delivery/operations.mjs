@@ -23,7 +23,7 @@ const note = (v) =>
 const money = (v) => Number.isSafeInteger(v) && v >= 0 && v < 1000000000;
 const hash = (v) =>
   createHash("sha256").update(JSON.stringify(v)).digest("hex");
-export function operations(db, staff, now = () => Date.now(), policy, seats) {
+export function operations(db, staff, now = () => Date.now(), policy, seats, classroom = []) {
   check(
     roles.every((r) => ref(staff[r])) &&
       new Set(roles.map((r) => staff[r])).size === roles.length,
@@ -90,6 +90,7 @@ export function operations(db, staff, now = () => Date.now(), policy, seats) {
           "select lesson,mode,start,finish,room from edu_session where org=? and tenant=? and run=? order by lesson",
         )
         .all(...ids);
+    if(result.sessions && s.cancelledSlots)result.cancelledLessons=Object.values(s.cancelledSlots).map(({lesson,start})=>({lesson,start}));
     for (const slot of result.sessions??[]) {
       const last=s.moves?.findLast(m=>m.lesson===slot.lesson);
       if(last)slot.moveRevision=last.revision;
@@ -302,6 +303,20 @@ export function operations(db, staff, now = () => Date.now(), policy, seats) {
             p.lesson + dates.length - 1 <= s.lessons,
         );
         for (const [i, start] of dates.entries()) {
+          const lesson=p.lesson+i, prior=s.cancelledSlots?.[lesson];
+          if(prior){
+            const matches=classroom.filter(m=>m.lesson===lesson);
+            const m=matches[0];
+            check(org==="skillfinch" && policy && matches.length===1 && m.active===true &&
+              Date.parse(m.expires)>now() && m.replaces===prior.session && m.session!==prior.session &&
+              typeof m.session==="string" && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(m.session) &&
+              !s.previousSlots?.some(x=>x.session===m.session) &&
+              p.mode===m.mode && p.room===m.room && ["classroom","live"].includes(p.mode) &&
+              start>now() && (s.moves?.length??0)<500);
+            (s.previousSlots??=[]).push(prior);
+            (s.moves??=[]).push({lesson,from:prior.start,to:start,oldRoom:prior.room,room:p.room,at,revision:rev+1});
+            delete s.cancelledSlots[lesson];
+          }
           check(
             Number.isSafeInteger(start) &&
               start > 0 &&
