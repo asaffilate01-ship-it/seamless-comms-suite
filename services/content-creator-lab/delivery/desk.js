@@ -216,7 +216,7 @@ function formFor(role, view, market, base) {
         field.title = "Letters, numbers, underscores and hyphens only";
       }
     }
-    add(form, "button", title);
+    let plannedDates;
     let key = crypto.randomUUID();
     if (action === "session") {
       const repeat = add(
@@ -233,7 +233,65 @@ function formFor(role, view, market, base) {
       repeat.max = view.lessons;
       repeat.value = 1;
       repeat.required = true;
+      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const choices = add(form, "div");
+      form.prepend(choices);
+      add(choices, "p", "Times in " + zone + ". Suggestions cover the first session only. All dates are checked on submission.");
+      const { start, room, mode, lesson } = form.elements;
+      const booked = new Set((view.sessions || []).map(slot => slot.lesson));
+      lesson.max = view.lessons;
+      for (const option of view.options || []) {
+        const date = new Date(option.start);
+        const local = new Date(option.start - date.getTimezoneOffset() * 60000).toISOString().slice(0,16);
+        // datetime-local cannot distinguish the second instance of a repeated hour.
+        if (new Date(local).getTime() !== option.start) continue;
+        const button = add(add(choices,"p"), "button", "Use " + date.toLocaleString() + " · " + option.room + " · " + option.mode);
+        button.type = "button";
+        button.onclick = () => {
+          start.value = local;
+          room.value = option.room;
+          mode.value = option.mode;
+          if (!lesson.value) {
+            for (let n=1; n<=view.lessons; n++) if (!booked.has(n)) { lesson.value=n; break; }
+          }
+          start.dispatchEvent(new Event("input", {bubbles:true}));
+          lesson.focus();
+        };
+      }
+      const preview = add(form, "output");
+      preview.setAttribute("aria-live","polite");
+      function schedule() {
+        const date = new Date(start.value);
+        const count = repeat.valueAsNumber;
+        const first = lesson.valueAsNumber;
+        repeat.setCustomValidity("");
+        preview.textContent = "";
+        if (!Number.isFinite(+date) || !Number.isInteger(first) || first<1 ||
+            !Number.isInteger(count) || count<1 || count>view.lessons) return [];
+        const dates = [];
+        for (let i=0; i<count; i++) {
+          const slot = new Date(date);
+          slot.setDate(date.getDate()+i*7);
+          const message = first+i>view.lessons ? "This series exceeds the course length."
+            : booked.has(first+i) ? "Lesson "+(first+i)+" is already scheduled."
+            : slot.getHours()!==date.getHours() || slot.getMinutes()!==date.getMinutes() ||
+              date.getHours()!==Number(start.value.slice(11,13)) || date.getMinutes()!==Number(start.value.slice(14,16))
+              ? "Choose a valid local time across the clock change." : "";
+          if (message) {
+            repeat.setCustomValidity(message);
+            preview.textContent = message;
+            return [];
+          }
+          dates.push(+slot);
+        }
+        preview.textContent = dates.map((ms,i)=> "Lesson "+(first+i)+" · "+new Date(ms).toLocaleString()).join(" / ");
+        return dates;
+      }
+      form.addEventListener("input",schedule);
+      form.addEventListener("change",schedule);
+      plannedDates = schedule;
     }
+    add(form, "button", title);
     form.oninput = () => {
       key = crypto.randomUUID();
     };
@@ -243,16 +301,9 @@ function formFor(role, view, market, base) {
       if (role === "finance" && action !== "message")
         payload.currency = currency;
       if (payload.start) {
-        const date = new Date(payload.start);
-        payload.start = date.getTime();
-        payload.dates = Array.from(
-          { length: Number(payload.repeat) },
-          (_, i) => {
-            const slot = new Date(date);
-            slot.setDate(date.getDate() + i * 7);
-            return slot.getTime();
-          },
-        );
+        payload.dates = plannedDates();
+        if (!payload.dates.length) { form.reportValidity(); return; }
+        payload.start = payload.dates[0];
         delete payload.repeat;
       }
       if (payload.marks) {

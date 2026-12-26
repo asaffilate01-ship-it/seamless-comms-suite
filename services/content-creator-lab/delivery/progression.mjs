@@ -2,6 +2,8 @@
 import { requireValue as check } from "../portability/records.mjs";
 
 const paths = {
+  internship: ["Internship requested","Employer eligibility checked","Supervisor and support checked","Agreement recorded","Midpoint review recorded","Final evidence recorded"],
+  workExperience: ["Work experience requested","Host checked","Risk and support review recorded","Learning goals agreed","Attendance evidenced","Feedback recorded"],
   visa: ["Support requested", "Checklist reviewed", "Adviser referral recorded", "Follow-up closed"],
   university: ["Progression requested", "Options reviewed", "Application recorded", "Outcome recorded"],
   employment: ["Careers support requested", "Profile reviewed", "Application recorded", "Interview recorded", "Outcome recorded"],

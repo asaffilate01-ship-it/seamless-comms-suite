@@ -644,7 +644,7 @@ for(const org of institutions){
  test(org+" support referrals, isolation, withdrawal and replay",t=>{
   const {id,act,book,actor}=fixture(t,org);
   const view=r=>book.view(id,actor(r));
-  for(const kind of ["visa","university","employment","placement"]){
+  for(const kind of ["visa","university","employment","placement","internship","workExperience"]){
    const item=randomUUID(),p={kind,evidence:kind+"-consent"},rev=view("learner").revision;
    assert.throws(()=>act("registrar","requestSupport",p));
    act("learner","requestSupport",p,item,rev);
@@ -691,8 +691,21 @@ test("read-only education tools use one institution and never return records or 
   assert.ok(call("tools/list").error);
   call("initialize",{protocolVersion:"2025-06-18"});
   handle({jsonrpc:"2.0",method:"notifications/initialized"});
-  assert.equal(call("tools/list").result.tools.length,3);
+  assert.equal(call("tools/list").result.tools.length,5);
   const tool=(name,args)=>call("tools/call",{name,arguments:args});
+  assert.ok(tool("plan_activity_review",{org:"other"}).error);
+  const review=tool("plan_activity_review",{}).result;
+  assert.deepEqual(JSON.parse(review.content[0].text),review.structuredContent);
+  const {queue,checked,institution,learnerRelease}=review.structuredContent;
+  assert.equal(institution,org);
+  assert.equal(learnerRelease,false);
+  assert.equal(checked,pathwaysFor(org).length);
+  for(const [i,row] of queue.entries()){
+    assert.ok(pathwaysFor(org).some(p=>p.id===row.programme));
+    assert.ok(!i || queue[i-1].repeats>=row.repeats);
+    assert.deepEqual(Object.keys(row).sort(),["groups","programme","repeats"]);
+    assert.ok(row.groups.every(g=>g.length>1 && g.every(Number.isSafeInteger)));
+  }
   assert.ok(tool("publish",{}).error);
   assert.ok(tool("list_programmes",{org:"other"}).error);
   assert.ok(tool("check_curriculum",{programme:"other"}).error);
@@ -770,4 +783,48 @@ for(const org of institutions)test(org+" complete private journey",t=>{
  task("registrar","advanceSupport",{item,stage,evidence:"job"+i++});
  }
  assert.equal(office("learner").progression.at(-1).complete,true);
+});
+
+import {scheme} from "./editor.js";
+test("Term planning bounds, unique practice and private MCP output",()=>{
+  for(const org of institutions){
+    const programme=pathwaysFor(org)[0].id;
+    const c=pack(programme,org);
+    c.frequency=1;
+    c.classes[1].content.quiz="  "+c.classes[0].content.quiz.toUpperCase()+" ";
+    const rows=scheme(c,1,2);
+    assert.equal(rows[1].calendarWeek,4);
+    assert.equal(rows[1].duplicateQuestion,1);
+    assert.throws(()=>scheme(c,0));
+    assert.throws(()=>scheme(c,1,13));
+    const handle=educationTools(org);
+    const rpc=(method,params)=>handle({jsonrpc:"2.0",id:9,method,params});
+    rpc("initialize",{});
+    handle({jsonrpc:"2.0",method:"notifications/initialized"});
+    const plan=args=>rpc("tools/call",{name:"plan_teaching",arguments:args});
+    assert.ok(plan({programme,org:"other"}).error);
+    const data=plan({programme}).result.structuredContent;
+    assert.equal(data.rows.length,c.classes.length);
+    assert.equal(data.learnerRelease,false);
+    assert.doesNotMatch(JSON.stringify(data),/notes|answer|markScheme|workedExample/);
+  }
+});
+test("Lab handoff is time, role, roster and slot specific and expires on reschedule",t=>{
+ const {config,id,actor,reg}=fixture(t);
+ const now=Date.now(),learner=actor("learner");
+ const slot={start:now-500,finish:now+60000,lesson:1,room:"Lab",mode:"live"};
+ reg.registration=randomUUID();
+ const entry={...slot,org:config.org,tenant:config.tenant,run:id,registration:reg.registration,verified:true,evidence:"private",expires:"2099-01-01"};
+ const lab={...entry,role:"learner",user:learner.id,origin:"https://labs.invalid",workspace:"work1",active:true};
+ entry.lab=lab;reg.classroom={1:entry};config.labOrigins=[lab.origin];
+ const links=(who=learner,access=true)=>resources(config,id,who,{sessions:[slot]},()=>access);
+ assert.equal(links()[0].url,"https://labs.invalid/labs/work1");
+ assert.deepEqual(links(actor("tutor")),[]);
+ assert.deepEqual(links(learner,false),[]);
+ for(const patch of [{tenant:randomUUID()},{active:false},{registration:randomUUID()},{workspace:"../wrong"},{origin:"https://evil.invalid"},{expires:"2000-01-01"},{role:"tutor"},{user:randomUUID()}]){
+   entry.lab={...lab,...patch};assert.deepEqual(links(),[]);
+ }
+ entry.lab=lab;slot.moveRevision=5;assert.deepEqual(links(),[]);
+ entry.moveRevision=5;assert.deepEqual(links(),[]);lab.moveRevision=5;assert.equal(links().length,1);
+ slot.finish=now-100;assert.deepEqual(links(),[]);
 });

@@ -12,6 +12,7 @@ const path = mkdtempSync(tmpdir() + "/desk-"),
 const staff = Object.fromEntries(
   Object.keys(rehearsalStaff).map((role) => [role, randomUUID()]),
 );
+const availability = {verified:true, from:Date.now()-60000, until:Date.now()+86400000};
 const svc = delivery(
   {
     org: "skillfinch",
@@ -19,9 +20,13 @@ const svc = delivery(
     auth: "https://test.invalid",
     publicKey: "sb_publishable_synthetic",
     path: path + "/db",
+    planning:{
+      availability:{[staff.tutor]:[availability]},
+      rooms:[{...availability,id:"one",capacity:10,modes:["live"]}]
+    },
     runs: {
       [id]: {
-        plan: "uknumbers",
+        seats: 8, plan: "uknumbers",
         market: "UK",
         staff,
         registration: randomUUID(),
@@ -96,9 +101,41 @@ try {
         user: { id: staff.author },
       },
     );
+    await page.addInitScript(()=>{
+      Object.defineProperty(window,"LanguageModel",{configurable:true,value:{
+        availability:async()=>"available",
+        create:async()=>({prompt:async text=>{
+          if (text.includes("InstructorOnlyFixture")) throw Error("Private notes");
+          return new Promise(resolve=>window.finishDraft=()=>resolve("Compare the two examples using the supplied lesson evidence."));
+        },destroy(){delete window.finishDraft}})
+      }});
+    });
     await page.goto(root);
     await page.getByText("Up to date").waitFor();
-    await page.getByText("Edit lesson and teaching materials").click();
+    await page.getByText("Activity review · 2 repeats").click();
+    await page.getByRole("button",{name:"Edit lesson 1"}).press("Enter");
+    assert.ok(await page.locator("[data-activity]").evaluate(e=>document.activeElement===e));
+    await page.getByText("Review draft and prepare an activity").click();
+    const generate=page.getByText("Prepare on-device draft",{exact:true});
+    await generate.click();
+    await page.waitForFunction(()=>Boolean(window.finishDraft));
+    await page.getByLabel("Draft language").selectOption("Urdu");
+    await page.evaluate(()=>window.finishDraft());
+    await page.waitForFunction(()=>!window.finishDraft);
+    assert.equal(await page.getByText("Insert into unsaved activity").count(),0);
+    await page.getByLabel("On-device draft type").selectOption("narration");
+    await generate.click();
+    await page.waitForFunction(()=>Boolean(window.finishDraft));
+    await page.evaluate(()=>window.finishDraft());
+    await page.getByText("Insert into unsaved narration",{exact:true}).waitFor();
+    await page.getByLabel("Practice task").selectOption({index:1});
+    await page.getByText("Prepare activity",{exact:true}).click();
+    page.once("dialog", d=>d.accept());
+    await page.getByText("Insert into unsaved activity").click();
+    assert.match(await page.locator("[data-activity]").inputValue(),/deliberate mistake/);
+    page.once("dialog", d=>d.dismiss());
+    await page.getByRole("button",{name:"Edit lesson 2"}).click();
+    assert.equal(await page.getByLabel("Choose lesson").inputValue(),"0");
     await page
       .getByLabel("Title", { exact: true })
       .first()
@@ -110,6 +147,9 @@ try {
       .filter({ visible: true })
       .first()
       .waitFor();
+    await page.getByText("Activity review · 1 repeat",{exact:true}).waitFor();
+    await page.getByText("Changed lessons · 1").click();
+    await page.getByText("title · activity",{exact:true}).waitFor();
     revision++;
     await page.close();
     console.log("Mobile author revision passed");
@@ -137,7 +177,7 @@ try {
     lesson: 1,
     start: 1700000000000,
     room: "one",
-    mode: "live",
+    mode: "recorded",
   });
   for (const width of [360, 390, 768, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: 850 } });
@@ -216,7 +256,7 @@ try {
   }
   for (const role of Object.keys(staff)) {
     const page = await browser.newPage({
-      viewport: { width: 390, height: 840 },
+      viewport: { width: 390, height: 840 }, timezoneId:"Europe/London",
     });
     page.setDefaultTimeout(10000);
     await page.route("**/*", (r) =>
@@ -262,6 +302,27 @@ try {
     }
     if (role === "tutor") {
       page.on("dialog", (d) => d.accept());
+      await page.getByText("Schedule lesson",{exact:true}).filter({visible:true}).first().click();
+      const schedule=page.locator("form").filter({has:page.locator("[name=repeat]")});
+      await schedule.getByRole("button",{name:/^Use /}).first().click();
+      assert.equal(await schedule.locator("[name=lesson]").inputValue(),"2");
+      assert.equal(await schedule.locator("[name=room]").inputValue(),"one");
+      await schedule.locator("[name=repeat]").fill("3");
+      assert.match(await schedule.locator("output").textContent(),/exceeds/);
+      await schedule.locator("[name=repeat]").fill("2");
+      assert.match(await schedule.locator("output").textContent(),/Lesson 3/);
+      await schedule.locator("[name=start]").fill("2027-03-21T01:30");
+      assert.match(await schedule.locator("output").textContent(),/clock change/);
+      await schedule.getByRole("button",{name:/^Use /}).first().click();
+      await schedule.locator("[name=lesson]").fill("1");
+      assert.match(await schedule.locator("output").textContent(),/already scheduled/);
+      await page.getByText("Handwriting and notes",{exact:true}).click();
+      const pad=page.locator(".writingPad");
+      const before=await pad.evaluate(el=>el.toDataURL());
+      await pad.click({position:{x:20,y:20}});
+      assert.notEqual(await pad.evaluate(el=>el.toDataURL()),before);
+      await page.getByRole("button",{name:"Undo",exact:true}).click();
+      assert.equal(await pad.evaluate(el=>el.toDataURL()),before);
       await page.locator("summary").filter({hasText:"Confirm attendance"}).click();
       const form = page
         .locator("form")

@@ -70,6 +70,10 @@ export function operations(db, staff, now = () => Date.now(), policy, seats) {
         ).join(" / ")
         : "No verified slot in the next seven days. Check tutor availability, capacity and room hours.";
     }
+    if (["tutor","registrar","director"].includes(role)) {
+      result.moves=s.moves??[];
+      result.canMove=role==="tutor" && policy!==undefined && s.phase==="studying";
+    }
     if (["registrar", "finance", "director"].includes(role))
       Object.assign(result, {
         route: s.route,
@@ -86,6 +90,10 @@ export function operations(db, staff, now = () => Date.now(), policy, seats) {
           "select lesson,mode,start,finish,room from edu_session where org=? and tenant=? and run=? order by lesson",
         )
         .all(...ids);
+    for (const slot of result.sessions??[]) {
+      const last=s.moves?.findLast(m=>m.lesson===slot.lesson);
+      if(last)slot.moveRevision=last.revision;
+    }
     if (
       ["moderator", "appealReviewer", "assessor", "director"].includes(role)
     ) {
@@ -183,7 +191,8 @@ export function operations(db, staff, now = () => Date.now(), policy, seats) {
           check(
             Number.isInteger(p.index) && p.index >= 0 && p.index < s.lessons,
           );
-          next.classes[p.index] = { ids: p.ids, content: p.content };
+          check(Array.isArray(p.ids) && new Set(p.ids).size === p.ids.length);
+          next.classes[p.index] = { ...previous.classes[p.index], ids: p.ids, content: p.content };
         }
         next.version = base.version + "-r" + (s.revision + 1);
         const clean = validate(next, true);
@@ -258,6 +267,22 @@ export function operations(db, staff, now = () => Date.now(), policy, seats) {
         check(s.net + amount >= 0 && Number.isSafeInteger(s.net + amount));
         s.net += amount;
         s.ledger.push({ amount, reference: p.reference });
+      } else if (action === "moveSession") {
+        gate("tutor", "studying");
+        check(policy && Number.isSafeInteger(p.lesson) && p.lesson>0 &&
+          Number.isSafeInteger(p.start) && Number.isSafeInteger(p.previous) &&
+          ref(p.room) && !s.attended.some(a=>a.lesson===p.lesson));
+        const slot=db.prepare("select teacher,room,start,mode from edu_session where org=? and tenant=? and run=? and lesson=?").get(...ids,p.lesson);
+        const time=now(), end=p.start+s.minutes*60000;
+        check(slot && slot.teacher===actor.id && slot.start===p.previous && slot.start>time &&
+          p.start>time && ["live","classroom"].includes(slot.mode) &&
+          (p.room!==slot.room || p.start!==slot.start) && (s.moves?.length??0)<500);
+        // Remove inside the existing write transaction so a room-only change
+        // does not conflict with itself. Any failed check restores the old slot.
+        db.prepare("delete from edu_session where org=? and tenant=? and run=? and lesson=?").run(...ids,p.lesson);
+        check(planner(db,ids,actor.id,policy,seats,time).available(p.room,slot.mode,p.start,end));
+        db.prepare("insert into edu_session values(?,?,?,?,?,?,?,?,?)").run(...ids,p.lesson,actor.id,p.room,p.start,end,slot.mode);
+        (s.moves??=[]).push({lesson:p.lesson,from:slot.start,to:p.start,oldRoom:slot.room,room:p.room,at,revision:rev+1});
       } else if (action === "session") {
         gate("tutor", "planned", "studying");
         check(

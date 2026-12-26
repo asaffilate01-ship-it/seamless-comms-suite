@@ -161,7 +161,7 @@ export async function workspace({
       const link = add(
         add(p, "p"),
         "a",
-        (item.kind === "live" ? "Join Teams session" : "Open recording") +
+        (item.kind === "live" ? "Join Teams session" : item.kind==="lab"?"Open supervised lab":"Open recording") +
           " · Lesson " +
           item.lesson +
           " ↗",
@@ -948,11 +948,13 @@ function launchpad({add,body,view,role,info,action,base,request,perform,refresh}
     add(a,"strong",date(slot.start)+" · "+slot.mode);
     add(a,"p",[slot.lesson&&t("Lesson ","Lektion ")+slot.lesson,slot.room,slot.finish&&date(slot.finish)].filter(Boolean).join(" · "));
   }
+  timetableTools({add,calendar,view,info,role,date,t,request,base,refresh,perform});
+  if (["learner","tutor"].includes(role) && view.phase==="studying" && !info.deliveryHeld) writingPad(add,root,t);
   let support;
   if(info.progression){
     support=box(t("Progression and support","Beratung und Übergang"));
     add(support,"p","Record references only. Keep personal documents with the authorised adviser. No external disclosure, visa decision or job offer is made.");
-    if(role==="learner")for(const kind of info.routes)action(support,"requestSupport","Request "+kind+" support","evidence",{kind});
+    if(role==="learner")for(const kind of info.routes)action(support,"requestSupport","Request "+(kind==="workExperience"?"work experience":kind)+" support","evidence",{kind});
     for(const r of info.progression){
       add(support,"h3",r.kind+" · "+r.status);
       add(support,"small",r.updated);
@@ -1010,4 +1012,118 @@ function launchpad({add,body,view,role,info,action,base,request,perform,refresh}
     svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");path.setAttribute("d",icons[i]);svg.append(path);b.prepend(svg);
     if(i===4)b.onclick=()=>{jump(target);target.querySelector("input").focus({preventScroll:true})};
   });
+}
+
+function timetableTools({add,calendar,view,info,role,date,t,request,base,refresh,perform}) {
+  const log=view.moves||[];
+  if(log.length){
+    const history=add(calendar,"details");
+    add(history,"summary",t("Schedule changes","Terminänderungen")+" · "+log.length);
+    for(const m of [...log].reverse())add(history,"p","#"+m.lesson+" · "+date(m.from)+" "+m.oldRoom+" → "+date(m.to)+" "+m.room+" · "+t("Revision ","Version ")+m.revision);
+  }
+  if(info.deliveryHeld)add(calendar,"p",t("Teaching access is on hold. Ask the programme director to review the evidence.","Unterricht gesperrt. Bitte Nachweise prüfen lassen."));
+  if(role!=="tutor"||!view.canMove||info.deliveryHeld)return;
+  const upcoming=view.sessions.filter(s=>s.start>Date.now()&&["classroom","live"].includes(s.mode));
+  if(!upcoming.length)return;
+  const board=add(calendar,"details");
+  add(board,"summary",t("Reschedule a lesson","Termin verschieben"));
+  add(board,"p",t("Select a lesson and a slot, or drag a lesson onto an option. Confirm before saving. Check meeting and lab access again after a change.","Lektion und Termin wählen. Änderungen bestätigen und Zugänge erneut prüfen."));
+  const choices=add(board,"div");choices.className="lessonTiles";
+  const options=add(board,"div");options.className="lessonTiles";
+  const form=add(board,"form");
+  const field=(label,type)=>{
+    const x=add(add(form,"label",label),"input");x.type=type;x.required=true;return x;
+  };
+  const when=field(t("New start","Neuer Beginn")+" · "+Intl.DateTimeFormat().resolvedOptions().timeZone,"datetime-local");
+  const room=field(t("New room","Neuer Raum"),"text");room.maxLength=80;room.pattern="[A-Za-z0-9_\\-]{1,80}";
+  const reason=field(t("Reason for change","Änderungsgrund"),"text");reason.minLength=4;reason.maxLength=1200;
+  const preview=add(form,"output");preview.setAttribute("aria-live","polite");
+  const submit=add(form,"button",t("Confirm schedule change","Änderung bestätigen"));
+  const local=ms=>new Date(ms-new Date(ms).getTimezoneOffset()*60000).toISOString().slice(0,16);
+  let current, key, drag;
+  function update(){
+    key=crypto.randomUUID();
+    const start=new Date(when.value).getTime();
+    const valid=Number.isSafeInteger(start)&&start>Date.now()&&local(start)===when.value &&
+      (room.value!==current.room||start!==current.start);
+    submit.disabled=!valid;
+    preview.textContent=valid?"#"+current.lesson+" · "+date(current.start)+" → "+date(start)+" · "+room.value:
+      t("Choose a different future time or room.","Andere Zeit oder Raum wählen.");
+  }
+  form.oninput=update;
+  function select(slot,option){
+    current=slot;
+    for(const button of choices.children)button.setAttribute("aria-pressed",String(button.dataset.lesson===String(slot.lesson)));
+    when.value=local((option||slot).start);room.value=(option||slot).room;
+    options.replaceChildren();
+    for(const candidate of (view.options||[]).filter(x=>x.mode===slot.mode)){
+      if(new Date(local(candidate.start)).getTime()!==candidate.start)continue;
+      const b=add(options,"button",date(candidate.start)+" · "+candidate.room);
+      b.type="button";b.onclick=()=>{select(slot,candidate);reason.focus()};
+      b.ondragover=e=>{if(drag?.mode===candidate.mode)e.preventDefault()};
+      b.ondrop=e=>{e.preventDefault();if(drag?.mode===candidate.mode){select(drag,candidate);reason.focus()}};
+    }
+    update();
+  }
+  for(const slot of upcoming){
+    const b=add(choices,"button","#"+slot.lesson+" · "+slot.mode+" · "+slot.room);
+    b.type="button";b.dataset.lesson=slot.lesson;b.onclick=()=>select(slot);b.draggable=true;
+    b.ondragstart=e=>{drag=slot;e.dataTransfer.setData("text/plain",String(slot.lesson));select(slot)};
+    b.ondragend=()=>drag=null;
+  }
+  select(upcoming[0]);
+  form.onsubmit=e=>{
+    e.preventDefault();
+    if(submit.disabled||!confirm(preview.textContent+"?"))return;
+    const payload={lesson:current.lesson,previous:current.start,start:new Date(when.value).getTime(),room:room.value,reason:reason.value};
+    perform(async()=>{
+      await request(base+"/decisions",{action:"moveSession",request:key,revision:view.revision,payload});
+      await refresh();
+    });
+  };
+}
+
+function writingPad(add,box,t){
+  const p=add(box,"details");add(p,"summary",t("Handwriting and notes","Handschrift und Notizen"));
+  add(p,"p",t("Session only. Export before leaving or refreshing. Keep personal details out.","Nur für diese Sitzung. Vor dem Verlassen exportieren. Keine persönlichen Daten eingeben."));
+  const canvas=add(p,"canvas");canvas.width=1200;canvas.height=640;canvas.className="writingPad";
+  canvas.setAttribute("aria-label",t("Write with pen, touch or mouse","Mit Stift, Finger oder Maus schreiben"));
+  const ctx=canvas.getContext("2d");
+  if(!ctx)return;
+  const controls=add(p,"div");controls.className="lessonTiles";
+  const strokes=[];let line=null,active=null,ink="#103e61";
+  function segment(a,b,color){
+    ctx.strokeStyle=color;ctx.lineWidth=b.width;ctx.lineCap="round";ctx.beginPath();
+    ctx.moveTo(a.x,a.y);ctx.lineTo(b.x+.01,b.y);ctx.stroke();
+  }
+  function draw(){
+    ctx.fillStyle="white";ctx.fillRect(0,0,1200,640);
+    for(const s of strokes)s.points.forEach((pt,i)=>segment(s.points[i-1]||pt,pt,s.ink));
+  }
+  function append(e){
+    if(!line||e.pointerId!==active)return;
+    const r=canvas.getBoundingClientRect();
+    const pt={x:(e.clientX-r.left)*1200/r.width,y:(e.clientY-r.top)*640/r.height,
+      width:e.pointerType==="pen"?2+8*e.pressure:5};
+    segment(line.points.at(-1)||pt,pt,line.ink);line.points.push(pt);
+  }
+  canvas.onpointerdown=e=>{
+    if(line||e.button!==0)return;
+    canvas.setPointerCapture(e.pointerId);active=e.pointerId;
+    line={ink,points:[]};strokes.push(line);append(e);
+  };
+  canvas.onpointermove=e=>{if(active===e.pointerId)for(const pt of e.getCoalescedEvents?.()?.length?e.getCoalescedEvents():[e])append(pt)};
+  canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{if(active===e.pointerId){line=null;active=null}};
+  const btn=(label,fn)=>{const b=add(controls,"button",label);b.type="button";b.onclick=fn;return b};
+  btn(t("Blue pen","Blau"),()=>ink="#103e61");
+  btn(t("Red pen","Rot"),()=>ink="#ae303d");
+  btn(t("Undo","Rückgängig"),()=>{if(!line){strokes.pop();draw()}});
+  const text=add(add(p,"label",t("Typed notes","Notizen")),"textarea");text.maxLength=12000;
+  function download(href,file){const a=document.createElement("a");a.download=file;a.href=href;a.click()}
+  btn(t("Save drawing","Bild speichern"),()=>download(canvas.toDataURL(),"lesson.png"));
+  btn(t("Save text","Text speichern"),()=>{
+    const url=URL.createObjectURL(new Blob([text.value],{type:"text/plain"}));download(url,"lesson.txt");setTimeout(()=>URL.revokeObjectURL(url),30000);
+  });
+  btn(t("Clear notes","Löschen"),()=>{if(!line&&confirm(t("Clear drawing and text?","Alles löschen?"))){strokes.length=0;text.value="";draw()}});
+  draw();
 }

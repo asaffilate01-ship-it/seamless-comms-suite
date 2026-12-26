@@ -66,11 +66,35 @@ export function audit({org,tenant,runs,grants,bindings,origin,service,studioTena
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
  try{
   const input=JSON.parse(readFileSync(0,"utf8"));
-  if(process.argv[2]==="--mapping-review"){
+  if(process.argv[2]==="--portfolio"){
+   const rows=portfolio(input);
+   console.log(JSON.stringify(rows,null,2));
+   if(rows.some(row=>row.state!=="independent review"))process.exitCode=2;
+  }else if(process.argv[2]==="--mapping-review"){
    const {central,inbox,studioTenant,org}=input;
    console.log(JSON.stringify(candidates(central,inbox,studioTenant,org)));
   }else{
    const r=audit(input);console.log(JSON.stringify(r,null,2));if(r.issues.length)process.exitCode=2;
   }
  }catch{console.error("Invalid private snapshot. Check input fields and institutional scope.");process.exitCode=1}
+}
+// Only aggregate evidence leaves the institution. The report is advisory.
+export function portfolio(snapshots,now=Date.now()){
+  if(!Array.isArray(snapshots)||snapshots.some(s=>!institutions.includes(s?.org)))throw Error("Unknown institution");
+  return institutions.map(org=>{
+    const candidates=snapshots.filter(s=>s.org===org);
+    const summary={institution:org,learnerRelease:false};
+    if(candidates.length!==1)return {...summary,state:candidates.length?"ambiguous":"missing"};
+    try{
+      const s=candidates[0];
+      const issued=Date.parse(s.issued),expires=Date.parse(s.expires);
+      if(!(issued<=now && now<expires) || s.revoked!==false)return {...summary,state:"refresh"};
+      const {issues,registrations,pendingMappings}=audit(s,now);
+      const tasks=issues.map(issue=>({
+        owner:/MFA|assignment|roster|roles|registration/i.test(issue)?"registrar":
+              /reviewer|revision/i.test(issue)?"reviewer":"director",issue
+      }));
+      return {...summary,state:tasks.length||pendingMappings?"blocked":"independent review",registrations,pendingMappings,tasks};
+    }catch{return {...summary,state:"invalid"}}
+  });
 }

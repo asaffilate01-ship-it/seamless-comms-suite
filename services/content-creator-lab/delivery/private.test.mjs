@@ -429,13 +429,20 @@ test("lesson editing, restoration, review freeze, protected exports and atomic t
   };
   await act("learner", "editLesson", patch, 409);
   await act("author", "editLesson", { ...patch, ids: [] }, 409);
+  await act("author", "editLesson", { ...patch, ids: [...patch.ids,patch.ids[0]] }, 409);
   await act("author", "editLesson", patch);
   restart();
   assert.equal(
     (await curriculum()).classes[0].content.title,
     patch.content.title,
   );
+  const changes = async role => (await (await call(role)).json()).view.lessonChanges;
+  for (const role of ["author","reviewer"]) {
+    assert.deepEqual(await changes(role), [{lesson:1,fields:["title"],slides:lesson.content.slides.map((_,i)=>i+1)}]);
+  }
+  for (const role of ["learner","director","tutor"]) assert.equal(await changes(role),undefined);
   await act("author", "restoreEdition", { source: 0 });
+  assert.deepEqual(await changes("reviewer"),[]);
   assert.equal(
     (await curriculum()).classes[0].content.title,
     lesson.content.title,
@@ -555,6 +562,9 @@ test("Hosted startup requires a dedicated mount, explicit initialisation and saf
   assert.throws(()=>runtime(e,mount),/missing/);
   e.EDU_INITIALISE="true";
   assert.deepEqual(runtime(e,mount).planning,{});
+  assert.deepEqual(runtime(e,mount).labOrigins,[]);
+  assert.throws(()=>runtime({...e,EDU_LAB_ORIGINS:'["http://bad.invalid"]'},mount));
+  assert.deepEqual(runtime({...e,EDU_LAB_ORIGINS:'["https://labs.invalid"]'},mount).labOrigins,["https://labs.invalid"]);
   assert.throws(()=>runtime({...e,SUPABASE_PUBLISHABLE_KEY:"sb_secret_test"},mount));
   assert.throws(()=>runtime({...e,EDU_DB:dir+"/../desk.db"},mount));
   assert.throws(()=>runtime({...e,EDU_RUNS:"broken"},mount),/Invalid JSON/);
@@ -681,7 +691,14 @@ for(const org of institutions)test(org+" synchronises approval, outage, replay a
     headers:{authorization:"Bearer "+config.connection.key},
     body:JSON.stringify({org,tenant:config.tenant,action:"pending"})});
   assert.equal((await pending()).status,200);
-  await learner(200);offline=true;await learner(403);offline=false;await learner(200);
+  await learner(200);offline=true;await learner(403);
+  const held=await (await call("tutor","/office")).json();
+  assert.equal(held.deliveryHeld,true);
+  assert.deepEqual(held.classroom,[]);
+  assert.equal(held.poll,undefined);
+  assert.equal((await call("author","/series")).status,409);
+  offline=false;await learner(200);
+  assert.equal((await (await call("tutor","/office")).json()).deliveryHeld,undefined);
   e.grants.find(x=>x.user_id===staff.tutor).mfa=false;await learner(403);
   e.grants.find(x=>x.user_id===staff.tutor).mfa=true;
   const old=e.central[0].event_id;
