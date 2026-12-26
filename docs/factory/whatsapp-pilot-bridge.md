@@ -15,3 +15,11 @@ With trusted local checkouts and their dependencies installed, put pixel-perfect
 The source tests join MealDeck’s basket confirmation, Café 1’s public order policy, UniPathway’s signed admissions parser, MoneyBridge’s support-only rules and MotoResQ’s intake guard to the service handler and disposable PostgreSQL journal. Test doubles hold the order, trial, message and payment operations. No callback ownership changes.
 
 The console records failed connection checks separately from the 104 local policy cases. A failed probe blocks the QA task. Rerun the brand suite and review the result before explicitly completing QA. The server replays positive connection results when shared storage is enabled. Test results never grant live authority.
+
+## Lovable Cloud
+
+Omniqora uses the tracked Drizzle migration 0035_whatsapp_rehearsal_storage after 0034_motoresq_workspace. It combines the service journal and pilot state schemas in one transaction. The separate dated Supabase migrations are for the standalone replay path only. Never install both paths on one database. Reconcile any pre-existing objects before proceeding. No product database changes are required for this test workspace.
+
+Check the project, recent recovery point, Drizzle history, connect_authorised signature and tenant ownership first. Apply through the managed migration runner. Confirm both tables are empty with row security, no client grants, no service deletion grants and a service-only append function. Check signed MFA owner and administrator access, refusal of a viewer, a different tenant and a stale revision, then read back a synthetic change from a second session. Shared writes require OQ_WA_PILOT_STORAGE=true on the server. To pause storage, unset it and retain the tables. Keep all live delivery flags off throughout. This migration creates no sender, token, connection, membership or provider permission.
+
+MoneyBridge uses the exact https://fastremit.co.uk browser origin for its fixed test vector. The previous domain, www aliases, financial actions, credentialed requests and external chat links remain excluded. A demo page is not evidence of a staff login.

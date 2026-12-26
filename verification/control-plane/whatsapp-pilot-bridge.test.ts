@@ -112,9 +112,80 @@ test("a failed API probe blocks QA even if all local policy tests passed", () =>
 });
 
 test("unverified MoneyBridge origins have no browser bridge access", async () => {
-  for (const origin of ["https://moneybridge.co.uk", "https://www.moneybridge.co.uk"]) {
+  for (const origin of [
+    "https://moneybridge.co.uk",
+    "https://www.moneybridge.co.uk",
+    "https://www.fastremit.co.uk",
+    "https://fastremit.co.uk.invalid",
+    "http://fastremit.co.uk",
+    "https://fastremit.co.uk:8443",
+  ]) {
     const res = await rehearsalResponse(new Request(url + "fastremit", { headers: { origin } }));
     assert.equal(res.status, 404);
     assert.equal(res.headers.get("Access-Control-Allow-Origin"), null);
+  }
+});
+
+test("FastRemit is confined to the support probe", async () => {
+  const origin = "https://fastremit.co.uk";
+  assert.equal(brands.find((b) => b.id === "fastremit")?.url, origin);
+  for (const id of ["mealdeck", "epos", "motoresq", "unipathways", "fastremit"]) {
+    const headers: Record<string, string> =
+      id === "fastremit" ? { origin, authorization: "Bearer fixture" } : { origin };
+    const res = await rehearsalResponse(new Request(url + id, { headers }));
+    assert.equal(res.status, 404);
+    assert.equal(res.headers.get("Access-Control-Allow-Origin"), null);
+  }
+});
+
+test("tracked Lovable migration checks prerequisites and denies client access", async () => {
+  const db = new PGlite();
+  try {
+    const sql = await readFile("drizzle/migrations/0035_whatsapp_rehearsal_storage.sql", "utf8");
+    const run = () =>
+      db.transaction(async (tx) => {
+        for (const statement of sql.split("--> statement-breakpoint")) await tx.exec(statement);
+      });
+    await db.exec(
+      "create role anon;create role authenticated;create role service_role;create table tenants(id uuid primary key);alter default privileges in schema public grant all on tables to service_role,anon,authenticated;",
+    );
+    await assert.rejects(run(), /Missing Connect authority/);
+    await db.exec(
+      "create function public.connect_authorised(uuid,text,text,text) returns boolean language sql as 'select false';",
+    );
+    await run();
+    await assert.rejects(run(), /Existing WhatsApp storage/);
+    for (const role of ["anon", "authenticated", "service_role"]) {
+      for (const table of ["connect_service_journal", "whatsapp_pilot_state"]) {
+        const access = await db.query(
+          "select relrowsecurity as rls,has_table_privilege($1,oid,'select') as readable,has_table_privilege($1,oid,'insert') as writable,has_table_privilege($1,oid,'update') as editable,has_table_privilege($1,oid,'delete') as removable,has_function_privilege($1,'public.connect_service_append'::regproc::oid,'execute') as append from pg_class where oid=$2::regclass",
+          [role, table],
+        );
+        const service = role === "service_role",
+          pilot = service && table === "whatsapp_pilot_state";
+        assert.deepEqual(access.rows, [
+          {
+            rls: true,
+            readable: service,
+            writable: pilot,
+            editable: pilot,
+            removable: false,
+            append: service,
+          },
+        ]);
+      }
+    }
+    await assert.rejects(
+      db.exec(
+        "select public.connect_service_append(gen_random_uuid(),'fastremit','test','test','test',repeat('a',64),gen_random_uuid(),0,gen_random_uuid(),repeat('b',64),'enquiry','{\"stage\":\"support\"}',10)",
+      ),
+      /Service denied/,
+    );
+    assert.equal(
+      (await db.query("select count(*)::int as n from public.connect_service_journal")).rows[0].n,
+      0,
+    );
+  } finally {
+    await db.close();
   }
 });
