@@ -691,8 +691,21 @@ test("read-only education tools use one institution and never return records or 
   assert.ok(call("tools/list").error);
   call("initialize",{protocolVersion:"2025-06-18"});
   handle({jsonrpc:"2.0",method:"notifications/initialized"});
-  assert.equal(call("tools/list").result.tools.length,3);
+  assert.equal(call("tools/list").result.tools.length,4);
   const tool=(name,args)=>call("tools/call",{name,arguments:args});
+  assert.ok(tool("plan_activity_review",{org:"other"}).error);
+  const review=tool("plan_activity_review",{}).result;
+  assert.deepEqual(JSON.parse(review.content[0].text),review.structuredContent);
+  const {queue,checked,institution,learnerRelease}=review.structuredContent;
+  assert.equal(institution,org);
+  assert.equal(learnerRelease,false);
+  assert.equal(checked,pathwaysFor(org).length);
+  for(const [i,row] of queue.entries()){
+    assert.ok(pathwaysFor(org).some(p=>p.id===row.programme));
+    assert.ok(!i || queue[i-1].repeats>=row.repeats);
+    assert.deepEqual(Object.keys(row).sort(),["groups","programme","repeats"]);
+    assert.ok(row.groups.every(g=>g.length>1 && g.every(Number.isSafeInteger)));
+  }
   assert.ok(tool("publish",{}).error);
   assert.ok(tool("list_programmes",{org:"other"}).error);
   assert.ok(tool("check_curriculum",{programme:"other"}).error);

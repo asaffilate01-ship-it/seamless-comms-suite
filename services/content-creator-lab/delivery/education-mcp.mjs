@@ -1,3 +1,4 @@
+import { repeatedActivities } from "./editor.js";
 // Local stdio only. Institution is fixed by the operator, never by a model.
 import {createInterface} from "node:readline";
 import {pathToFileURL} from "node:url";
@@ -16,6 +17,7 @@ export function educationTools(org, snapshot){
   }
   tool("list_programmes","Private pilot programme codes for this institution. No approval implied.");
   tool("check_curriculum","Counts and coverage gaps in the bundled pilot edition. No answer keys or student data.",{programme:{type:"string",enum:catalogue.map(p=>p.id)}});
+  tool("plan_activity_review","Rank bundled pilot programmes by repeated activities. Lesson numbers only. Intentional practice is possible. No draft changes.");
   if(snapshot)tool("review_readiness","Summarise the operator's local evidence snapshot. No live access, personal records or grants.");
   let state=0;
   return function handle(msg){
@@ -44,9 +46,16 @@ export function educationTools(org, snapshot){
     try{
       let data;
       if(params.name==="list_programmes")data={catalogue};
+      if(params.name==="plan_activity_review"){
+        const queue=catalogue.map(({id})=>{
+          const groups=repeatedActivities(pack(id,org));
+          return {programme:id,groups,repeats:groups.reduce((n,g)=>n+g.length-1,0)};
+        }).filter(row=>row.repeats).sort((a,b)=>b.repeats-a.repeats);
+        data={source:"bundled pilot",checked:catalogue.length,queue};
+      }
       if(params.name==="check_curriculum"){
         const course=pack(args.programme,org),rows=course.classes;
-        data={programme:args.programme,lessons:rows.length,slides:rows.reduce((n,l)=>n+l.content.slides.length,0),
+        data={repeatedActivities:repeatedActivities(course),programme:args.programme,lessons:rows.length,slides:rows.reduce((n,l)=>n+l.content.slides.length,0),
           outcomes:course.outcomes.length,unmapped:course.outcomes.flatMap((_,i)=>rows.some(l=>l.ids.includes(i))?[]:[i+1]),
           missingAssessment:rows.flatMap((l,i)=>l.content.quiz&&l.content.rubric&&l.content.markScheme?[]:[i+1])};
       }
@@ -55,7 +64,8 @@ export function educationTools(org, snapshot){
         const {issues,pendingMappings}=audit(input);
         data={source:"local snapshot",issues,pendingMappings};
       }
-      return result({content:[{type:"text",text:JSON.stringify({institution:org,learnerRelease:false,...data})}]});
+      const structuredContent={institution:org,learnerRelease:false,...data};
+      return result({structuredContent,content:[{type:"text",text:JSON.stringify(structuredContent)}]});
     }catch{return result({isError:true,content:[{type:"text",text:"No verified result. Check the local inputs."}]})}
   };
 }

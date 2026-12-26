@@ -429,13 +429,20 @@ test("lesson editing, restoration, review freeze, protected exports and atomic t
   };
   await act("learner", "editLesson", patch, 409);
   await act("author", "editLesson", { ...patch, ids: [] }, 409);
+  await act("author", "editLesson", { ...patch, ids: [...patch.ids,patch.ids[0]] }, 409);
   await act("author", "editLesson", patch);
   restart();
   assert.equal(
     (await curriculum()).classes[0].content.title,
     patch.content.title,
   );
+  const changes = async role => (await (await call(role)).json()).view.lessonChanges;
+  for (const role of ["author","reviewer"]) {
+    assert.deepEqual(await changes(role), [{lesson:1,fields:["title"],slides:lesson.content.slides.map((_,i)=>i+1)}]);
+  }
+  for (const role of ["learner","director","tutor"]) assert.equal(await changes(role),undefined);
   await act("author", "restoreEdition", { source: 0 });
+  assert.deepEqual(await changes("reviewer"),[]);
   assert.equal(
     (await curriculum()).classes[0].content.title,
     lesson.content.title,

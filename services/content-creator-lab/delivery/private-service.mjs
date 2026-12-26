@@ -37,6 +37,25 @@ const reply = (status, value) =>
       "Cache-Control": "no-store",
     },
   });
+// Compare the exact saved edition with this run's original library course.
+// Return only field names and positions, never field contents or staff identities.
+function lessonChanges(base, current) {
+  return current.classes.flatMap(({ids, focus, content}, index) => {
+    const initial = base.classes[index];
+    const fields = Object.keys(content).filter(key =>
+      key !== "slides" && content[key] !== initial.content[key]);
+    if ((focus ?? "") !== (initial.focus ?? "")) fields.push("focus");
+    if (JSON.stringify(ids) !== JSON.stringify(initial.ids)) fields.push("outcomes");
+    const slides = content.slides.flatMap((slide, i) => {
+      const original = initial.content.slides[i];
+      return ["title","body","support","notes","kind"].some(key =>
+        key === "kind" ? (slide.kind ?? "text") !== (original.kind ?? "text")
+                       : slide[key] !== original[key]) ? [i + 1] : [];
+    });
+    return fields.length || slides.length ? [{lesson:index+1, fields, slides}] : [];
+  });
+}
+
 async function authenticate(config, token, send) {
   check(/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(token) && token.length < 12288);
   const r = await send(config.auth + "/auth/v1/user", {
@@ -324,6 +343,8 @@ export function delivery(config, send = fetch, readSource) {
       if (route === "assessment" && method === "POST")
         return reply(200, exam(id, actor, view?.phase, JSON.parse(body)));
       if (method === "GET" && !route){
+        if (view?.editions?.length > 1 && ["author", "reviewer"].includes(actor.role))
+          view.lessonChanges = lessonChanges(run.course, course);
         if(view?.phase==="studying"&&actor.role==="tutor"){
           const topics=exam(id,actor,view.phase,{action:"preparation"});
           const missed=course.classes.flatMap(({ids,content},index)=>ids.some(n=>topics.includes(course.outcomes[n]))?[{index,content}]:[]);

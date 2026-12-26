@@ -183,7 +183,8 @@ export function operations(db, staff, now = () => Date.now(), policy, seats) {
           check(
             Number.isInteger(p.index) && p.index >= 0 && p.index < s.lessons,
           );
-          next.classes[p.index] = { ids: p.ids, content: p.content };
+          check(Array.isArray(p.ids) && new Set(p.ids).size === p.ids.length);
+          next.classes[p.index] = { ...previous.classes[p.index], ids: p.ids, content: p.content };
         }
         next.version = base.version + "-r" + (s.revision + 1);
         const clean = validate(next, true);
