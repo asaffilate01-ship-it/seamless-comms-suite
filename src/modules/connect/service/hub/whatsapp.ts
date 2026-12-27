@@ -127,13 +127,13 @@ export const brands = [
     scope: "Communication only",
     sim: "Deferred",
     owner: "MoneyBridge support",
-    callback: "/api/provider-callback/whatsapp · origin pending",
+    callback: "/api/provider-callback/whatsapp · activation pending",
     event: "connection.check",
-    url: "",
+    url: "https://fastremit.co.uk",
     boundary:
       "Communication only. Start and complete transfers on the MoneyBridge website or app. Never accept payment instructions, identity documents, transfer requests or financial details in chat.",
     specific:
-      "Keep the sender on hold for eligibility and compliance review. Verify the official support domain independently.",
+      "Keep the sender on hold for eligibility and compliance review. Use fastremit.co.uk for the browser test only. Keep chat replies link-free.",
     flows: [
       [
         "Support",
@@ -211,6 +211,10 @@ export const brands = [
   },
 ];
 export type Brand = (typeof brands)[number];
+// The FastRemit URL is a browser test origin, never a customer destination.
+export function publicDestination(b: Brand) {
+  return b.id === "fastremit" ? undefined : b.url;
+}
 export const roles = [
   "Administrator",
   "Integration lead",
@@ -245,6 +249,7 @@ export const approvals = [
   "Dispatch",
 ];
 export function tasks(b: Brand) {
+  const destination = publicDestination(b);
   return [
     ["scope", "Document the channel scope", b.boundary, 2, true],
     [
@@ -256,17 +261,19 @@ export function tasks(b: Brand) {
     ],
     [
       "link",
-      "Identify the public destination",
-      b.url || "Confirm the official support destination with compliance.",
+      destination ? "Identify the public destination" : "Review link-free support",
+      destination ?? "Keep replies link-free. The browser test does not approve a public link.",
       2,
-      !!b.url,
+      !!destination,
     ],
     [
       "sim",
       "Identify the sender number",
       b.sim === "Virtual number"
         ? "Verify the registered Cloud API number in Meta. Keep Twilio for number rental and SMS verification. Do not add a second WhatsApp sender."
-        : "Check SIM access, existing WhatsApp registration and chat retention before any migration. Record the number in the authorised asset register only.",
+        : b.sim === "Existing SIM"
+          ? "Keep the existing WhatsApp Business account and chats. Review coexistence with the owner before connecting. Do not re-register the number."
+          : "Keep the sender deferred pending eligibility and compliance review.",
       0,
       b.sim === "Existing SIM" || b.sim === "Virtual number",
     ],
@@ -352,7 +359,9 @@ export function status(b: Brand, s: State) {
       done("phone") && done("sim")
         ? "Checked"
         : done("sim")
-          ? b.sim === "Virtual number" ? "Virtual number identified" : "SIM identified"
+          ? b.sim === "Virtual number"
+            ? "Virtual number identified"
+            : "SIM identified"
           : b.sim === "Existing SIM"
             ? "Review SIM"
             : b.sim,
@@ -437,7 +446,8 @@ export function route(b: Brand, e: Event, seen: Set<string>) {
       ? "Private checkout preview"
       : "Block action";
   if (e.intent === "Call request") return "Queue for support";
-  return b.url ? "Preview " + b.url : "Stop handoff";
+  const destination = publicDestination(b);
+  return destination ? "Preview " + destination : "Stop handoff";
 }
 export function suite(b: Brand) {
   const first = b.flows[0][0],

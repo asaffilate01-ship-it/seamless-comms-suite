@@ -9,9 +9,9 @@ export function PortfolioSetup({
 }) {
   const [key, choose] = useState("motoresq");
   const [signal, setSignal] = useState<Parameters<typeof checkExample>[2]>("normal");
-  const plan = planFor(key);
+  const plan = planFor(key, webhook);
   if (!plan) return null;
-  const receiver = plan.route ?? (plan.receiptOnly ? undefined : webhook);
+  const { onHold, receiver } = plan;
   const count = channels.filter((c) => c.product_key === key).length;
   const sample = checkExample(key, plan.example, signal);
   return (
@@ -48,20 +48,24 @@ export function PortfolioSetup({
               before connecting this number.
             </p>
           )}
-          <p>{plan.next}</p>
-          <p className="text-xs text-muted-foreground">
-            Check the portfolio, app, WhatsApp Business Account ID, Phone Number ID and approved
-            display name in Meta. Keep credentials in the server secret store.
-          </p>
+          <p className="break-words">{plan.next}</p>
+          {!onHold && (
+            <p className="text-xs text-muted-foreground">
+              Check the portfolio, app, WhatsApp Business Account ID, Phone Number ID and approved
+              display name in Meta. Keep credentials in the server secret store.
+            </p>
+          )}
           <p className="break-words text-muted-foreground">
             Registered events · {plan.events.join(", ")}
           </p>
           <p className="font-medium">
-            {plan.route
-              ? "Product callback to verify"
-              : receiver
-                ? "Omniqora callback candidate"
-                : "Receiver pending review"}
+            {onHold
+              ? "No callback or sender activation"
+              : plan.route
+                ? "Product callback to verify"
+                : receiver
+                  ? "Omniqora callback candidate"
+                  : "Receiver pending review"}
           </p>
           {receiver && <code className="block break-all text-xs">{receiver}</code>}
           <p className="text-xs text-muted-foreground">

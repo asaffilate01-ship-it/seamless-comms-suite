@@ -78,10 +78,10 @@ const plans = new Map<string, Plan>([
     "fastremit",
     {
       owner: "MoneyBridge support",
-      route: "/api/provider-callback/whatsapp",
-      next: "Confirm eligibility and the support domain. Allow communications only. Never take payment instructions or request financial or identity details.",
+      next: "Sender on hold. Use https://fastremit.co.uk only for the credential-free browser test. Keep support replies link-free. Never take payment instructions or request financial or identity details.",
       example: "connection.check",
-      handoff: "Refer customers to the official website or app. Transfers are blocked in chat.",
+      handoff:
+        "Give link-free support only. Transfers are blocked in chat. Start and complete them on the MoneyBridge website or app.",
     },
   ],
   [
@@ -117,14 +117,18 @@ function checks(key: string) {
     return "Verify branch and property access. Keep keys, codes and documents private.";
   return "Confirm the business owner, permitted events, sender and human handoff before choosing a receiver.";
 }
-export function planFor(key: string) {
+export function planFor(key: string, webhook?: string) {
   const manifest = connectManifest(key);
   if (!manifest) return null;
   const plan = plans.get(key);
+  const onHold = key === "fastremit";
+  const route = onHold ? undefined : plan?.route;
   return {
     owner: plan?.owner ?? manifest.name,
     events: manifest.events,
-    route: plan?.route,
+    onHold,
+    route,
+    receiver: onHold || manifest.receiptOnly ? route : (route ?? webhook),
     preserve: plan?.preserve === true,
     next: plan?.next ?? checks(key),
     example: plan?.example ?? manifest.events[0],

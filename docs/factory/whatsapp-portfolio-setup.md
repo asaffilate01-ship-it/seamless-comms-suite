@@ -17,7 +17,7 @@ Check the [Meta requirements for business app users](https://developers.facebook
 | MealDeck Luton | Verify the Luton merchant grant, direct MealDeck callback, worker and expiring checkout. | Recheck hours, availability and payment at source. Forward status only. |
 | UniPathway | Verify the admissions schema, centre membership, retention and the selected private receiver. | Keep documents and decisions in the admissions portal. |
 | SkillFinch | Obtain institution-specific sender approval. | Keep applications, fees and evidence inside the signed-in learning platform. |
-| MoneyBridge | Hold the sender until eligibility and the official support origin are verified. | Support only. The official app or website owns all transfers. |
+| MoneyBridge | Keep the sender and callback on hold. Only the exact `https://fastremit.co.uk` origin is approved for the credential-free cross-origin browser test. | Link-free support only. Start and complete transfers on the MoneyBridge website or app. Never accept identity documents, financial details or payment instructions in chat. |
 | Kindelo UK | Authorise the organisation and recipient in the private portal. | Generic notices only. Exclude care records, children's details and safeguarding information. |
 | Dulcis | Confirm the Merqano tenant, venue, owner and access to the actual project. | Staff review cake specifications, allergens, availability and the quote. Keep settlement with the merchant. |
 
@@ -28,3 +28,12 @@ For other products, use their declared event list and retain all receipt-only re
 Use Node 24 and run `node --import tsx --test verification/control-plane/whatsapp-portfolio.test.ts`. The five existing worker rehearsals are documented in [the worker guide](whatsapp-workers.md). The five test routes are separate from the catalogue examples. Keep actual credentials in the respective server secret stores. Never use a credential on a public rehearsal request.
 
 For a direct receiver use the [setup guide](whatsapp-service-setup.md) and [service desk procedure](whatsapp-service-desk.md). Keep live worker switches, webhooks, AI, paid actions and dispatch off until the scoped owner has approved activation. Do not install database changes outside the tracked migration workflow.
+
+## Review checks for PR #324
+
+The setup catalogue has eight priority entries and five service workers. SkillFinch, Kindelo UK and Dulcis have local examples only. A saved channel, an identified virtual number or a successful rehearsal cannot activate a sender.
+
+1. Run `bun run test:whatsapp-services` with dependencies installed. The portfolio, service and pilot tests use synthetic inputs. The pilot tests run migration 0035 in a disposable database and check prerequisite failures, repeat installation, row security and grants.
+2. Follow the [pilot guide](whatsapp-pilot-bridge.md) for the optional five source checkouts and the [worker guide](whatsapp-workers.md) for the local broker tests. Use the test runner with the simulated journal transport. Leave hosted storage disabled.
+3. In an isolated administrator session, check expected events, duplicates, opt-outs and wrong senders. Changing product resets the scenario. Check that MoneyBridge shows no callback candidate or clickable flow destination, and that the three existing apps retain the coexistence warning.
+4. Before any hosted work, separately review the migration history, backup and restore evidence, tenant isolation, MFA and sender ownership. Keep private records and leave the storage switch unchanged. Do not combine the standalone SQL path with tracked migration 0035.
