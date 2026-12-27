@@ -12,7 +12,7 @@ Check the [Meta requirements for business app users](https://developers.facebook
 
 | Brand | Sender and receiver checks | Private action |
 | --- | --- | --- |
-| MotoResQ | Compare the Meta account and Phone Number ID in WhatsApp Manager with the approved server mapping. Use the recovery service webhook once. Twilio supplies the number. | Keep pins and vehicle details inside recovery intake. Verify coverage and the quote before sending the authenticated booking link. |
+| MotoResQ | Compare the Meta account and Phone Number ID in WhatsApp Manager with the approved server mapping. Use the recovery service webhook once. Keep the WhatsApp sender separate from the Telecoms World freephone. Confirm the actual WhatsApp provider in the account. | Keep pins and vehicle details inside recovery intake. Verify coverage and the quote before sending the authenticated booking link. |
 | Café 1 St Albans | Require one EPOS location mapping and a verified branch. | Keep court information and vouchers outside public WhatsApp. Verify menu, basket and kitchen acceptance in EPOS. |
 | MealDeck Luton | Verify the Luton merchant grant, direct MealDeck callback, worker and expiring checkout. | Recheck hours, availability and payment at source. Forward status only. |
 | UniPathway | Verify the admissions schema, centre membership, retention and the selected private receiver. | Keep documents and decisions in the admissions portal. |
@@ -37,3 +37,11 @@ The setup catalogue has eight priority entries and five service workers. SkillFi
 2. Follow the [pilot guide](whatsapp-pilot-bridge.md) for the optional five source checkouts and the [worker guide](whatsapp-workers.md) for the local broker tests. Use the test runner with the simulated journal transport. Leave hosted storage disabled.
 3. In an isolated administrator session, check expected events, duplicates, opt-outs and wrong senders. Changing product resets the scenario. Check that MoneyBridge shows no callback candidate or clickable flow destination, and that the three existing apps retain the coexistence warning.
 4. Before any hosted work, separately review the migration history, backup and restore evidence, tenant isolation, MFA and sender ownership. Keep private records and leave the storage switch unchanged. Do not combine the standalone SQL path with tracked migration 0035.
+
+## MotoResQ telephone reception
+
+The MotoResQ setup panel previews the 16 general answers for the UK service. This is reviewed product copy, never a place for case information. The answer pack is versioned in src/modules/connect/voice-answers.json. Review changed copy and update the pinned SHA-256 of its compact JSON in the paired MotoResQ knowledge loader and the two test fixtures together. Reload the voice process after approval.
+
+The two Connect operations voice-answers-v1 and voice-review-v1 are disabled by default. After entitlement and owner verification use a separate expiring bearer binding in OMNIQORA_BRIDGES_JSON with only communication_event, recovery-uk and the existing MotoResQ tenant and external ID. Keep inbox consumption off. Use OQ_BRIDGE_MOTORESQ_VOICE for its dedicated secret, matched only to MOTORESQ_OQ_VOICE_TOKEN. The OQ_MOTORESQ_VOICE_ENABLED flag is independent from WhatsApp. Never enable these during rehearsal.
+
+A staff marker records a review request in communication_events with no message or recipient. A receipt means recorded only. MotoResQ remains authoritative for claims, contact permissions and outcomes. No agent should initiate a callback from a marker.

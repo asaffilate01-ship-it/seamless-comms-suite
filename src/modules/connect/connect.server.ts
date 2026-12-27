@@ -1,7 +1,8 @@
 // @ts-nocheck -- generated database types lag behind this module's newer columns; runtime queries are validated server-side.
 import { z } from "zod";
 import type { Json } from "@/integrations/supabase/types";
-import { BridgeError, bearerBinding, checkScope, permit, freshness, readBody, requestId } from "@/modules/ecosystem/bridge-core";
+import voiceAnswers from "./voice-answers.json";
+import { BridgeError, voiceBinding, bearerBinding, checkScope, permit, freshness, readBody, requestId } from "@/modules/ecosystem/bridge-core";
 import { dispatchWhatsApp } from "./dispatch.server";
 import { connectManifest, receiptAllowed } from "./product-manifests";
 
@@ -106,7 +107,50 @@ async function ensureConversation(
   return created;
 }
 
+export async function serveVoice(request: Request, open = admin, env = process.env) {
+  try {
+    const b = voiceBinding(request, env);
+    freshness(request);
+    const op = request.headers.get("x-connect-operation");
+    const knowledge = op === "voice-answers-v1";
+    if (request.method !== "POST" || (!knowledge && op !== "voice-review-v1")) return response({error:"Invalid operation"},400);
+    const scope = z.object({tenantId:id,scopeId:id});
+    const schema = knowledge ? scope.strict() : scope.extend({channel:z.enum(["phone","whatsapp"])}).strict();
+    const input = schema.parse(JSON.parse(await readBody(request, 1024)));
+    checkScope(b,input.tenantId,input.scopeId);
+    const key = knowledge ? null : z.string().regex(/^voice-[a-f0-9]{64}$/).parse(requestId(request,true));
+    const db = await open();
+    const entitlement = await db.rpc("connect_authorised", {
+      p_tenant:b.tenant,p_product:b.product,p_external:b.externalTenant,p_capability:"communication_event"
+    });
+    if (entitlement.error || entitlement.data !== true) return response({error:"Voice service inactive"},403);
+    if (knowledge) return response(voiceAnswers);
+    const eventType = input.channel === "phone" ? "voice.phone.review" : "voice.whatsapp.review";
+    const lookup = () => db.from("communication_events").select("event_type,external_tenant_id,scope_id,direction")
+      .eq("tenant_id",b.tenant).eq("product_key",b.product).eq("source_event_id",key).maybeSingle();
+    let existing = await lookup();
+    if (existing.error) throw Error();
+    if (!existing.data) {
+      const write = await db.from("communication_events").insert({
+        tenant_id:b.tenant,product_key:b.product,external_tenant_id:b.externalTenant,scope_id:input.scopeId,
+        source_event_id:key,event_type:eventType,direction:"source_to_connect",status:"queued",metadata:{}
+      });
+      if (write.error && write.error.code !== "23505") throw Error();
+      existing = await lookup();
+    }
+    if (existing.error || !existing.data) throw Error();
+    const row=existing.data;
+    if (row.event_type!==eventType || row.external_tenant_id!==b.externalTenant ||
+      row.scope_id!==input.scopeId || row.direction!=="source_to_connect") return response({error:"Conflicting case"},409);
+    return response({contract:op,key,result:"recorded"});
+  } catch (error) {
+    return response({error:"Voice request unavailable"},error instanceof BridgeError ? error.status :
+      error instanceof SyntaxError || error instanceof z.ZodError ? 422 : 503);
+  }
+}
+
 export async function serveConnectEvent(request: Request) {
+  if (["voice-review-v1","voice-answers-v1"].includes(request.headers.get("x-connect-operation") ?? "")) return serveVoice(request);
   let eventRowId: string | null = null;
   try {
     const binding = bearerBinding(request);

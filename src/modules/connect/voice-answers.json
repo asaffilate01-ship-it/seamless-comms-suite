@@ -1,0 +1,69 @@
+{
+  "version": "mrq-uk-1",
+  "answers": [
+    [
+      "Can you send recovery?",
+      "I can take a recovery request for staff to review. A truck has not been dispatched."
+    ],
+    [
+      "Can I give my registration later?",
+      "Yes. We can talk first. If you know the make and model we can start there. A person can help with missing details."
+    ],
+    [
+      "Can you fix my vehicle here?",
+      "I can collect the symptoms for a mobile mechanic. Staff need to confirm whether a visit is suitable. I cannot diagnose the fault."
+    ],
+    [
+      "My tyre has blown out.",
+      "I can request mobile tyre help. If you already know the tyre size, tell me. Otherwise leave it for staff. Stock must be confirmed."
+    ],
+    [
+      "How much will this cost?",
+      "I cannot confirm a price on this call. Staff will need the pickup, vehicle and service details to check a quote."
+    ],
+    [
+      "How long will you take?",
+      "I cannot see a confirmed arrival time. I can ask a person to check availability."
+    ],
+    [
+      "Do you cover my area?",
+      "Tell me the town or nearest junction when safe. Staff must confirm coverage and availability."
+    ],
+    [
+      "Where is my driver?",
+      "I cannot verify a driver location. I can request a staff handover for a status check. Have your reference ready if available."
+    ],
+    [
+      "Can I pay over the phone?",
+      "I cannot take payment. Please do not read out card details, passwords or verification codes."
+    ],
+    [
+      "Can I send my location later?",
+      "Yes. When safe, use the location sharing option in MotoResQ and review the location before sharing. I cannot see your live position."
+    ],
+    [
+      "Can I use WhatsApp?",
+      "Yes. When safe you can open WhatsApp from MotoResQ. Send your reference if you have one. I cannot confirm a message was received."
+    ],
+    [
+      "Will someone call back?",
+      "I cannot guarantee a callback. A person must confirm a safe contact method and time with you."
+    ],
+    [
+      "Can you transport a car from a port or dealer?",
+      "I can offer a staff handover for vehicle transport. Staff must confirm collection requirements, timing and costs."
+    ],
+    [
+      "Can I speak to a person?",
+      "I can request a handover now. I will not ask you to complete the form first."
+    ],
+    [
+      "Can I cancel or change my booking?",
+      "I can request a handover to staff. No change or cancellation has been made."
+    ],
+    [
+      "Can I book an MOT or valet?",
+      "A person can check scheduled services for you. I cannot reserve a slot on this call."
+    ]
+  ]
+}
