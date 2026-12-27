@@ -16,7 +16,7 @@ import { exams } from "./intelligence.mjs";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { DatabaseSync } from "node:sqlite";
-import { createHash } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { operations } from "./operations.mjs";
 import { pack } from "../curriculum/pilots.mjs";
@@ -269,7 +269,13 @@ export function delivery(config, send = fetch, readSource) {
       const { op, registration, market } = run,
         course = op.edition(actor, id, run.course),
         route = parts.join("/");
-      const view = op.view(actor, id);
+      const reviewedPlan = org === "traindirekt" && runs[id].trainDirektReview === true;
+      function runView() {
+        const view = op.view(actor, id);
+        if (reviewedPlan && view?.canMove) view.canMove = false;
+        return view;
+      }
+      const view = runView();
       if(route==="timetable"){
         check(method==="GET"||method==="POST");
         const verify=()=>mine([id,run]) && ["planned","studying"].includes(op.view(actor,id)?.phase)
@@ -434,6 +440,22 @@ export function delivery(config, send = fetch, readSource) {
           check(!Object.hasOwn(payload, "base"));
           payload.base = run.course;
         }
+        if (["tdMove", "tdCancel", "tdDecline"].includes(action)) {
+          const proof = headers.get("x-td-plan");
+          check(
+            reviewedPlan && actor.role === "tutor" && config.requireRelease === true &&
+            config.planning && typeof config.tdPlanKey === "string" &&
+            /^[a-f0-9]{64}$/.test(config.tdPlanKey) && typeof proof === "string" &&
+            /^[a-f0-9]{64}$/.test(proof) &&
+            timingSafeEqual(Buffer.from(config.tdPlanKey), Buffer.from(proof)) &&
+            !releaseIssues(scope, id, course).length,
+          );
+        }
+        // Keep initial bookings and replacements available, but require a
+        // reviewed proposal to move an existing TrainDirekt session.
+        if (reviewedPlan && action === "moveSession") check(false);
+        if (reviewedPlan && action === "session")
+          check(config.requireRelease === true && config.planning);
         // A bound weekly class can only be booked or moved through the institutional review path.
         const schedules = ["session","moveSession"].includes(action);
         if(schedules && org==="unipathway" && config.runs[id].scheduleLecture)check(false);
@@ -454,7 +476,7 @@ export function delivery(config, send = fetch, readSource) {
           check(!releaseIssues(scope,id,course).length);
         }
         const applied = op.apply(actor, id, request, revision, action, payload,approval);
-        return reply(200, { applied, view: op.view(actor, id) });
+        return reply(200, { applied, view: runView() });
       }
       if (
         actor.role !== "learner" ||

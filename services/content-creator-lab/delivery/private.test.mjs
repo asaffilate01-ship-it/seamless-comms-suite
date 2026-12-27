@@ -839,3 +839,58 @@ test("SkillFinch timed moves and cancellation use fresh release evidence, dedica
  e.revoked=true;save(e);
  assert.equal((await send({...read,session:next})).status,403);
 });
+
+for (const org of ["traindirekt", "unipathway"]) {
+  test(org + " keeps bound timetable decisions on the institutional path", async t => {
+    const f = setup(t, org);
+    const { id, config, staff, act, call, restart } = f;
+    const run = config.runs[id];
+    const { e, save } = evidence(t, f);
+    save(e);
+    const start = Date.now() + 3600000;
+    const window = { from: start, until: start + 86400000, verified: true };
+    config.planning = {
+      availability: { [staff.tutor]: [window] },
+      rooms: [{ ...window, id: "A", capacity: 15, modes: ["live"] }],
+    };
+    run.seats = 10;
+    if (org === "unipathway") {
+      run.scheduleLecture = randomUUID();
+      config.timetableKey = randomBytes(32).toString("hex");
+    } else {
+      run.trainDirektReview = true;
+      config.tdPlanKey = randomBytes(32).toString("hex");
+    }
+    restart();
+    await act("author", "draft");
+    await act("reviewer", "review", {
+      rights: "R", accuracy: "A", assessment: "B", accessibility: "C", mapping: "D",
+    });
+    await act("registrar", "enrol", {
+      route: "private", consent: "a", eligibility: "b", supportReview: "c", tutorCheck: "d",
+    });
+    await act("finance", "budget", {
+      minor: 100, currency: org === "traindirekt" ? "EUR" : "PKR", authority: "verified",
+    });
+    const slot = { lesson: 1, room: "A", mode: "live", start };
+    await act("tutor", "session", slot, org === "traindirekt" ? 200 : 409);
+    const before = (await (await call("tutor")).json()).view;
+    await act("tutor", "moveSession", { ...slot, previous: start, start: start + 7200000 }, 409);
+    const command = {
+      request: randomUUID(), revision: before.revision, action: "tdCancel",
+      payload: { lesson: 1, previous: start, previousRoom: "A", reason: "Reviewed cancellation" },
+    };
+    const send = proof => call("tutor", "/decisions", "POST", command, { "x-td-plan": proof });
+    assert.equal((await send(config.timetableKey ?? "0".repeat(64))).status, 409);
+    if (org === "unipathway") {
+      assert.deepEqual(before.sessions, []);
+      return;
+    }
+    assert.equal(before.canMove, false);
+    assert.equal((await send(config.tdPlanKey)).status, 200);
+    restart();
+    assert.equal((await (await send(config.tdPlanKey)).json()).applied, before.revision + 1);
+    save({ ...e, revoked: true });
+    assert.equal((await send(config.tdPlanKey)).status, 409);
+  });
+}

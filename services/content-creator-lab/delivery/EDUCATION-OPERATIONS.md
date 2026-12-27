@@ -38,3 +38,22 @@ Keep the previous service and matching static assets available. Back up SQLite u
 Run `node delivery/review-pack.mjs skillfinch private-review.zip` for one destination. Replace the institution identifier with `--portfolio` only for a portfolio operator who can review all ten. The command creates a new file and refuses to overwrite an existing one. Extract the archive and open Start.html locally. Keep downloads private.
 
 The source is the bundled pilot library. The generator keeps the first occurrence of each repeated activity, then proposes a distinct task linked to the title and first mapped objective. It preserves the source record, question, assessment materials and other lesson fields. Review.json identifies every proposed lesson change. Only classroom projections are exported. No marking keys, instructor notes or provider credentials are included. Lesson text, translations, accessibility, exam coverage and rights require human review. Device narration requires a matching local voice. This command cannot write a course revision, mark evidence or release learning.
+
+
+## TrainDirekt timetable review
+
+Keep this feature off until the TrainDirekt database, gateway and service are deployed together in staging. Enable only on a verified TrainDirekt run using trainDirektReview set to true in EDU_RUNS. The service requires release checks, verified planning windows and a current tutor grant with MFA. The dedicated TD_PLAN_KEY is a server-only 32-byte random secret encoded as lowercase hexadecimal, shared with the corresponding TrainDirekt gateway only. Never include it in client assets or logs.
+
+A tutor may accept a move or cancellation or decline a queued proposal. Each operation uses the original run revision and request ID. Identical retries can recover a lost acknowledgement. A cancelled lesson is still required and must be scheduled again. Reissue room, meeting and lab bindings after changes. External calendar and infrastructure changes are outside this transaction. Disable the run flag to suspend writes, retaining the ledger and WAL. Never revert a populated database to a service that ignores cancellation history.
+
+Run node --test delivery/td-review.test.mjs on Node 24. For the cross-repository rehearsal, use the TrainDirekt round-trip test with TD_TEST_OPERATIONS set to this checkout's absolute delivery/operations.mjs path.
+
+For TrainDirekt runs with review enabled, direct moveSession requests are disabled. Initial lessons and replacements still use the tutor session action with planning and release evidence. A cancelled class needs a future live or classroom replacement. The cancellation revision invalidates existing access even when the time and room are reused. UniPathway mapped weekly classes continue through their institutional RPC. SkillFinch cancellations and replacement identities stay on the SkillFinch workflow.
+
+Run the local regression suite from services/content-creator-lab with Node 24 and dependencies installed.
+
+```sh
+node --test delivery/operations.test.mjs delivery/private.test.mjs delivery/timetable.test.mjs delivery/td-review.test.mjs
+```
+
+The paired TrainDirekt rehearsal now sends synthetic gateway requests through the actual private service with disposable release evidence. See docs/td-workspace.md in the companion review branch. Use isolated records only. No installation, worker start or release is part of this rehearsal.

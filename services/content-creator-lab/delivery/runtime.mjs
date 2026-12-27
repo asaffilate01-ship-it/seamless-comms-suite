@@ -48,6 +48,7 @@ export function runtime(e, mounts = () => readFileSync("/proc/self/mountinfo", "
   return {
     staffConfig:e.EDU_STAFF_CONFIG,staffBuild:e.EDU_STAFF_BUILD,
     timetableKey:e.EDU_UNIPATHWAY_TIMETABLE_KEY,
+    tdPlanKey:e.EDU_ORG==="traindirekt" ? e.TD_PLAN_KEY : undefined,
     sync,
     requireRelease: Boolean(e.EDU_UNIPATHWAY_TIMETABLE_KEY)||Boolean(e.EDU_STAFF_CONFIG)||Boolean(sync) || hosted || e.EDU_BIND_ALL==="true" || Boolean(e.EDU_RELEASE_DIR),
     releaseDir: hosted ? join(e.EDU_DATA_DIR,"releases") : e.EDU_RELEASE_DIR,

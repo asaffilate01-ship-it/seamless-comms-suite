@@ -93,7 +93,10 @@ export function operations(db, staff, now = () => Date.now(), policy, seats, cla
     if(result.sessions && s.cancelledSlots)result.cancelledLessons=Object.values(s.cancelledSlots).map(({lesson,start})=>({lesson,start}));
     for (const slot of result.sessions??[]) {
       const last=s.moves?.findLast(m=>m.lesson===slot.lesson);
-      if(last)slot.moveRevision=last.revision;
+      const cancelled = actor.org === "traindirekt" &&
+        s.tdDecisions?.findLast(d => d.lesson === slot.lesson && d.action === "tdCancel");
+      if (last || cancelled)
+        slot.moveRevision = Math.max(last?.revision ?? 0, cancelled?.revision ?? 0);
     }
     if (
       ["moderator", "appealReviewer", "assessor", "director"].includes(role)
@@ -154,6 +157,32 @@ export function operations(db, staff, now = () => Date.now(), policy, seats, cla
       const gate = (r, ...phases) =>
         check(role === r && phases.includes(s?.phase));
       const at = new Date(now()).toISOString();
+      if (["tdMove", "tdCancel", "tdDecline"].includes(action)) {
+        gate("tutor", "studying");
+        check(
+          org === "traindirekt" && policy &&
+          /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(request) &&
+          Number.isSafeInteger(p.lesson) && p.lesson > 0 && p.lesson <= s.lessons &&
+          Number.isSafeInteger(p.previous) && ref(p.previousRoom) &&
+          !s.attended.some(a => a.lesson === p.lesson) && (s.tdDecisions?.length ?? 0) < 500,
+        );
+        const current = db.prepare(
+          "select * from edu_session where org=? and tenant=? and run=? and lesson=?",
+        ).get(...ids, p.lesson);
+        check(
+          current && current.teacher === actor.id && current.start === p.previous &&
+          current.room === p.previousRoom && current.start > now() &&
+          ["classroom", "live"].includes(current.mode),
+        );
+        if (action === "tdMove")
+          check(Number.isSafeInteger(p.finish) && p.finish === p.start + s.minutes * 60000);
+        // Persist in the same transaction as the session and decision journal.
+        (s.tdDecisions ??= []).push({
+          request, lesson: p.lesson, action, actor: actor.id, revision: rev + 1, at,
+          previous: current.start, previousRoom: current.room,
+          ...(action === "tdMove" ? { start: p.start, finish: p.finish, room: p.room } : {}),
+        });
+      }
       if (action === "draft") {
         check(!s && role === "author");
         const course = validate(p.course, true);
@@ -268,7 +297,13 @@ export function operations(db, staff, now = () => Date.now(), policy, seats, cla
         check(s.net + amount >= 0 && Number.isSafeInteger(s.net + amount));
         s.net += amount;
         s.ledger.push({ amount, reference: p.reference });
-      } else if (action === "moveSession") {
+      } else if (action === "tdCancel" || action === "tdDecline") {
+        // Preserve all activity and the required lesson count. The lesson must be rescheduled before attendance.
+        if (action === "tdCancel")
+          check(db.prepare(
+            "delete from edu_session where org=? and tenant=? and run=? and lesson=?",
+          ).run(...ids, p.lesson).changes === 1);
+      } else if (action === "moveSession" || action === "tdMove") {
         gate("tutor", "studying");
         check(policy && Number.isSafeInteger(p.lesson) && p.lesson>0 &&
           Number.isSafeInteger(p.start) && Number.isSafeInteger(p.previous) &&
@@ -281,6 +316,13 @@ export function operations(db, staff, now = () => Date.now(), policy, seats, cla
         // Remove inside the existing write transaction so a room-only change
         // does not conflict with itself. Any failed check restores the old slot.
         db.prepare("delete from edu_session where org=? and tenant=? and run=? and lesson=?").run(...ids,p.lesson);
+        // Match the worker and Berlin timetable even if a competing room
+        // booking with different casing arrived after the proposal.
+        if (action === "tdMove") {
+          check(!db.prepare(
+            "select 1 from edu_session where org=? and tenant=? and lower(trim(room))=lower(?) and start<? and finish>?"
+          ).get(org, tenant, p.room, end, p.start));
+        }
         check(planner(db,ids,actor.id,policy,seats,time).available(p.room,slot.mode,p.start,end));
         db.prepare("insert into edu_session values(?,?,?,?,?,?,?,?,?)").run(...ids,p.lesson,actor.id,p.room,p.start,end,slot.mode);
         (s.moves??=[]).push({lesson:p.lesson,from:slot.start,to:p.start,oldRoom:slot.room,room:p.room,at,revision:rev+1});
@@ -304,6 +346,10 @@ export function operations(db, staff, now = () => Date.now(), policy, seats, cla
         );
         for (const [i, start] of dates.entries()) {
           const lesson=p.lesson+i, prior=s.cancelledSlots?.[lesson];
+          if (org === "traindirekt" &&
+              s.tdDecisions?.some(d => d.lesson === lesson && d.action === "tdCancel")) {
+            check(policy && start > now() && ["classroom", "live"].includes(p.mode));
+          }
           if(prior){
             const matches=classroom.filter(m=>m.lesson===lesson);
             const m=matches[0];
