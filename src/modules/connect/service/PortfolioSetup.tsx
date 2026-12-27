@@ -1,3 +1,4 @@
+import answers from "../voice-answers.json";
 import { useState } from "react";
 import { checkExample, orderedProducts, planFor } from "./portfolio";
 export function PortfolioSetup({
@@ -100,6 +101,38 @@ export function PortfolioSetup({
           </p>
         </div>
       </div>
+      {key === "motoresq" && <VoicePreview />}
     </details>
+  );
+}
+
+function VoicePreview() {
+  const [query, setQuery] = useState("");
+  const rows = answers.answers.filter(pair =>
+    pair.join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+  return (
+    <section aria-label="MotoResQ AI receptionist" className="mt-5 space-y-3 border-t pt-4 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-semibold">MotoResQ AI receptionist</h3>
+        <span className="rounded-md bg-muted px-3 py-1 text-xs">Preview · {answers.version}</span>
+      </div>
+      <p>Callers can ask for a person immediately. Check safety and language first, then ask for permission to continue. Collect only what the caller can provide safely.</p>
+      <p className="text-muted-foreground">Check prices, coverage, booking status and arrival times with staff. This preview cannot answer calls or change your diversion.</p>
+      <label className="block font-medium">
+        Search reception questions and answers
+        <input type="search" value={query} onChange={e => setQuery(e.target.value)}
+          placeholder="Try tyre, location or price"
+          className="mt-1 block min-h-11 w-full rounded-md border bg-background px-3"/>
+      </label>
+      <p role="status">{rows.length ? rows.length + " answers" : "No matching answer. Ask a member of staff."}</p>
+      <div className="grid items-start gap-2 md:grid-cols-2">
+        {rows.map(([q,a]) => (
+          <details key={q} className="rounded-lg border bg-background px-3">
+            <summary className="min-h-11 cursor-pointer py-3 font-medium">{q}</summary>
+            <p className="pb-3">{a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
   );
 }
