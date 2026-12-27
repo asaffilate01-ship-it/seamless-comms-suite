@@ -42,6 +42,7 @@ import {
 } from "lucide-react";
 import {
   brands,
+  publicDestination,
   checklist,
   status,
   roles,
@@ -314,7 +315,9 @@ export default function Hub({ tenantId, initial }: { tenantId: string; initial: 
   const active = checklist(current, s)[step];
   const checks = selected.flatMap((b) => suite(b).map((c) => ({ ...c, b })));
   const items = selected.flatMap((b) => checklist(b, s).map((t) => ({ ...t, b })));
-  const flows = selected.flatMap((b) => b.flows.map((f) => ({ f, b })));
+  const flows = selected.flatMap((b) =>
+    b.flows.map((f) => ({ f, b, destination: publicDestination(b) })),
+  );
   const values = (b: Brand, a: string, k: string, fallback: string) =>
     s.values[b.id + "." + a + "." + k] || fallback;
   async function sync(action?: string, b?: Brand, item = "", value = "") {
@@ -858,7 +861,7 @@ export default function Hub({ tenantId, initial }: { tenantId: string; initial: 
                     </Notice>
                   )}
                   <div className="wa-grid">
-                    {flowRows.map(({ b, f }) => (
+                    {flowRows.map(({ b, f, destination }) => (
                       <section className="wa-panel wa-card" key={b.id + f[0]}>
                         {heading(b)}
                         <h2>{f[0]}</h2>
@@ -891,17 +894,17 @@ export default function Hub({ tenantId, initial }: { tenantId: string; initial: 
                               <Link2 size={16} />
                               {f[0] === "Payment link" ? (
                                 "Single-use link from brand checkout only"
-                              ) : b.url ? (
+                              ) : destination ? (
                                 <a
-                                  href={b.url}
+                                  href={destination}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="underline"
                                 >
-                                  {b.url}
+                                  {destination}
                                 </a>
                               ) : (
-                                "Website or app only · support URL pending"
+                                "Link-free support only. Transfers stay on the website or app."
                               )}
                             </div>
                             <button
