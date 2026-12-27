@@ -41,6 +41,21 @@ export function available(b: Binding, env: NodeJS.ProcessEnv = process.env, cloc
 }
 const equalSecret = (a: string, b: string) => timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest());
 export function bearerBinding(request: Request, env: NodeJS.ProcessEnv = process.env): Binding {
+  const binding = resolveBearer(request, env);
+  if (binding.secretEnv === "OQ_BRIDGE_MOTORESQ_VOICE") throw new BridgeError(403, "Voice operations only");
+  return binding;
+}
+export function voiceBinding(request: Request, env: NodeJS.ProcessEnv = process.env): Binding {
+  const b = resolveBearer(request, env);
+  if (env.OQ_MOTORESQ_VOICE_ENABLED !== "true" || b.secretEnv !== "OQ_BRIDGE_MOTORESQ_VOICE" ||
+    b.product !== "motoresq" || b.tenant !== "02ea0c9b-e50f-4cef-b59e-13fbdd27027a" ||
+    b.externalTenant !== "dcrdsarvdlqfcicgwymq" || b.allowedScopes.length !== 1 ||
+    b.allowedScopes[0] !== "recovery-uk" || b.contracts.length !== 1 || b.connectInbox ||
+    !/^[A-Za-z0-9_-]{43,128}$/.test(env[b.secretEnv] ?? "")) throw new BridgeError(403, "Voice scope unavailable");
+  permit(b, "communication_event");
+  return b;
+}
+function resolveBearer(request: Request, env: NodeJS.ProcessEnv): Binding {
   const header = request.headers.get('authorization') ?? '';
   if (!header.startsWith('Bearer ') || header.length > 512) throw new BridgeError(401, 'Invalid bridge credential');
   const token = header.slice(7);
