@@ -1,11 +1,25 @@
 name: Private MotoResQ reception
 on:
   pull_request:
+    paths-ignore:
+    - README.md
+    - docs/**/*.md
   push:
-    branches: [main]
-    paths: ['src/modules/connect/voice-answers.json','src/modules/connect/connect.server.ts','src/modules/ecosystem/bridge-core.ts','verification/voice-reception.test.ts','.github/workflows/mrq-voice.yml']
+    branches:
+    - main
+    paths:
+    - src/modules/connect/voice-answers.json
+    - src/modules/connect/connect.server.ts
+    - src/modules/ecosystem/bridge-core.ts
+    - verification/voice-reception.test.ts
+    - .github/workflows/mrq-voice.yml
+
 permissions:
   contents: read
+concurrency:
+  group: ci-mrq-voice-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   contract:
     runs-on: ubuntu-latest
