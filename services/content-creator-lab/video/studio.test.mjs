@@ -272,3 +272,128 @@ test("the hosted routes check authentication, MFA and grants before storage", as
   );
   assert.deepEqual(await (await call("skillfinch", "aal2")).json(), []);
 });
+
+import { queue, technique } from "../web/factory.js";
+import { collection, discoverRoute } from "./discovery.mjs";
+import { edition } from "./editions.mjs";
+import Zip from "jszip";
+import { createHash } from "node:crypto";
+test("collections pin hosts and paths, limit pages, deduplicate IDs and discard tracking", async () => {
+  const url =
+    "https://m.youtube.com/watch?v=Jzps8q2es7c&list=PLXDXjMQF-5u2Ec6BxZ1aeFZsnD-N9izIb&index=5";
+  assert.match(
+    collection(url),
+    /^https:\/\/www.youtube.com\/playlist\?list=PLX/,
+  );
+  assert.equal(
+    collection("https://youtube.com/@demo/"),
+    "https://www.youtube.com/@demo/videos",
+  );
+  for (const x of [
+    "https://www.youtube.com.fake/@demo",
+    "https://evil@youtube.com/@demo",
+    "http://youtube.com/@demo",
+    "https://youtube.com/@demo/feed",
+  ])
+    assert.throws(() => collection(x));
+  const route = discoverRoute(
+    { OQ_CAPTIONS_ENABLED: "1" },
+    async (cmd, args) => {
+      assert.equal(cmd, "yt-dlp");
+      assert.equal(args.at(-1), collection(url));
+      assert.ok(args.includes("51:100") && args.includes("--skip-download"));
+      return { stdout: "Jzps8q2es7c\nJzps8q2es7c\nhttps://invalid.local\n" };
+    },
+  );
+  const body = { url, page: 2, authorised: true };
+  assert.deepEqual(
+    (await route(body, (x) => x)).links,
+    queue(url + "\nhttps://youtu.be/Jzps8q2es7c"),
+  );
+  assert.equal(await route({ ...body, page: 0 }, (_, status) => status), 400);
+  assert.deepEqual(technique("Click this example. Why?"), [
+    "Worked example",
+    "Demonstration",
+    "Check understanding",
+  ]);
+});
+test("staff annotations respect account and organisation and follow source deletion", () => {
+  const dir = mkdtempSync(join(tmpdir(), "notes-"));
+  try {
+    const db = library(join(dir, "tracks")),
+      source = {
+        action: "put",
+        label: "demo",
+        rights: "test",
+        cues: parseTrack(sample),
+      };
+    const { digest } = db("skillfinch", "a", source);
+    const action = { action: "annotate", note: "teach fractions", digest };
+    for (const [org, id] of [
+      ["skillfinch", "b"],
+      ["aldermere", "a"],
+    ])
+      assert.throws(() => db(org, id, action));
+    const query = (data) => db("skillfinch", "a", data);
+    query(action);
+    const find = () => query({ action: "list", term: "fractions" });
+    assert.equal(find()[0].note, action.note);
+    query({ action: "remove", digest });
+    query(source);
+    assert.equal(find().length, 0);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+test("publication and teaching editions match, nested learner files exclude staff material", async () => {
+  const c = draft(
+    "skillfinch",
+    { ...meta, title: "Class A & B" },
+    structuredClone(rows),
+  );
+  c.classes[0].content.answer = "SENSITIVE-KEY";
+  await assert.rejects(edition("aldermere", c, true));
+  const ids = [];
+  async function inspect(bytes) {
+    const z = await Zip.loadAsync(bytes);
+    for (const f of Object.values(z.files)) {
+      if (f.dir) continue;
+      const data = await f.async("nodebuffer");
+      if (data.subarray(0, 2).toString() === "PK") await inspect(data);
+      else assert.doesNotMatch(data.toString(), /private-998|SENSITIVE-KEY/);
+    }
+  }
+  for (const staff of [false, true]) {
+    const bytes = await edition("skillfinch", c, staff);
+    const z = await Zip.loadAsync(bytes);
+    const m = JSON.parse(await z.file("manifest.json").async("string"));
+    ids.push(m.edition);
+    for (const [key, hash] of Object.entries(m.files))
+      assert.equal(
+        createHash("sha256")
+          .update(await z.file(key).async("nodebuffer"))
+          .digest("hex"),
+        hash,
+      );
+    if (staff)
+      assert.match(
+        await z.file("private-review.json").async("string"),
+        /SENSITIVE-KEY/,
+      );
+    else {
+      await inspect(bytes);
+      const book = await Zip.loadAsync(
+        await z.file("textbook.epub").async("nodebuffer"),
+      );
+      assert.equal(
+        await book.file("mimetype").async("string"),
+        "application/epub+zip",
+      );
+      assert.match(
+        await book.file("chapter3.xhtml").async("string"),
+        /Class A &amp; B/,
+      );
+    }
+  }
+  assert.equal(ids[0], ids[1]);
+});

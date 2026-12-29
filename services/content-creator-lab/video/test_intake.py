@@ -2,6 +2,22 @@ import unittest
 from pathlib import Path
 from intake import youtube,captions
 class Intake(unittest.TestCase):
+    def test_batch(self):
+        import tempfile
+        from batch import batch
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            clip = root / "clip.mp4"
+            clip.touch()
+            out = root / "evidence"
+            result = batch([root / "missing", clip], out, None, 10,
+                           lambda *_: [dict(at=0, kind="ocr", text="test")])
+            self.assertEqual(result[1]["status"], "ready")
+            self.assertFalse((out / "track-01.json").exists())
+            self.assertTrue((out / "track-02.json").is_file())
+            with self.assertRaises(FileExistsError):
+                batch([clip], out, None, 10)
+
     def test_captions(self):
         def run(args,timeout):
             self.assertIn('--skip-download',args)

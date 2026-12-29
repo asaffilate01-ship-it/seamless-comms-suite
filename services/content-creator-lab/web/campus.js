@@ -610,6 +610,7 @@ for (const format of [
   "class",
   "guide",
   "workbook",
+  "epub", "learnerBundle", "staffBundle",
   "paper",
   "key",
   "html",
@@ -622,7 +623,7 @@ for (const format of [
     const course = validate(c, true);
     download(
       await api("file", { course, i, format }, true),
-      format === "ilmvero" ? "Ilmvero-Review.json" : format === "class"
+      format === "epub" ? "textbook-draft.epub" : format.endsWith("Bundle") ? format+"-draft.zip" : format === "ilmvero" ? "Ilmvero-Review.json" : format === "class"
         ? "learner-" + (i + 1) + ".pptx"
         : format === "pptx"
           ? "class-" + (i + 1) + ".pptx"

@@ -18,12 +18,29 @@ export function library(path) {
   db.exec(
     "PRAGMA busy_timeout=2500;CREATE TABLE IF NOT EXISTS video_tracks(org TEXT,staff TEXT,digest TEXT,label TEXT,rights TEXT,created TEXT,cues TEXT,PRIMARY KEY(org,staff,digest))",
   );
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS video_notes(org TEXT,staff TEXT,digest TEXT,note TEXT,PRIMARY KEY(org,staff,digest))",
+  );
+  db.exec(
+    "CREATE TRIGGER IF NOT EXISTS video_notes_cleanup AFTER DELETE ON video_tracks BEGIN DELETE FROM video_notes WHERE org=old.org AND staff=old.staff AND digest=old.digest; END",
+  );
   return function query(
     org,
     staff,
-    { action, label, rights, cues, digest, term },
+    { action, label, rights, cues, digest, term, note },
   ) {
     const keys = [org, staff];
+    if (action === "annotate") {
+      if (typeof note !== "string" || note.length > 2000)
+        throw Error("Invalid teaching note");
+      const result = db
+        .prepare(
+          "INSERT OR REPLACE INTO video_notes SELECT org,staff,digest,? FROM video_tracks WHERE org=? AND staff=? AND digest=?",
+        )
+        .run(note.trim(), ...keys, digest);
+      if (!result.changes) throw Error("No track");
+      return { saved: true };
+    }
     if (action === "put") {
       if (
         ![label, rights].every(
@@ -66,9 +83,9 @@ export function library(path) {
         throw Error("Invalid query");
       return db
         .prepare(
-          "SELECT digest,label,rights,created FROM video_tracks WHERE org=? AND staff=? AND (instr(lower(label),lower(?)) OR instr(lower(cues),lower(?))) ORDER BY created DESC",
+          "SELECT digest,label,rights,created,coalesce(note,'') AS note FROM video_tracks LEFT JOIN video_notes USING(org,staff,digest) WHERE org=? AND staff=? AND (instr(lower(label),lower(?)) OR instr(lower(cues),lower(?)) OR instr(lower(note),lower(?))) ORDER BY created DESC",
         )
-        .all(...keys, term, term);
+        .all(...keys, term, term, term);
     }
     if (action === "remove")
       return {
