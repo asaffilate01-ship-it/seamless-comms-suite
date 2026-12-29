@@ -397,3 +397,15 @@ test("publication and teaching editions match, nested learner files exclude staf
   }
   assert.equal(ids[0], ids[1]);
 });
+
+import { chapters, overlap } from "../web/cut.js";
+import { workstation } from "./cut.mjs";
+test("Cut keeps source time, flags repeated passages and excludes private files", async()=>{
+  const cues=[{at:0,text:"First repeated phrase"},{at:600,text:"Database tables"},{at:49579,text:"Recovery target"}];
+  assert.deepEqual(chapters(cues).map(x=>x.at),[0,600,49579]);
+  assert.deepEqual(overlap({cues},[{cues:cues.slice(0,1)}]),[1]);
+  assert.throws(()=>chapters([]));
+  const bundle=await Zip.loadAsync(await workstation());
+  assert.equal(Object.keys(bundle.files).length,10);
+  assert.ok(bundle.file("studio.py") && bundle.file("intake.py"));
+});
