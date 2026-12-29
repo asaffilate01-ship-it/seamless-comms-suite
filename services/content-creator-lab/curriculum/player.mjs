@@ -1,3 +1,4 @@
+import { practiceLab } from "../web/ai-workshop.js";
 import { filmControls } from "../web/film.js";
 import { interact } from "../web/interactions.js";
 import { learner, validate } from "../web/course.js";
@@ -39,7 +40,7 @@ export function handout(draft, runtime=null, modern=false) {
 <progress id="progress" max="6" aria-label="Slides"></progress>
 <nav><button id="back">${de ? "Zurück" : "Previous"}</button><button id="print">${de ? "Drucken" : "Print handout"}</button><button class="primary" id="next">${de ? "Weiter" : "Next slide"}</button></nav>
 <details><summary>${de ? "Lokale Aufzeichnung" : "Watch a local class recording"}</summary><p>${de ? "Eine freigegebene lokale Datei wählen. Kein Upload." : "Choose an authorised video on this device. Nothing is uploaded. Select the matching class above."}</p><input type=file id=video accept="video/*" aria-label="Video"><video id=film controls hidden playsinline></video><label>${de?"Untertitel (.vtt)":"Captions (.vtt)"}<input type=file id=captions accept=".vtt"></label><label>${de?"Übungspause in Sekunden":"Pause for the question at second"}<input type=number min=1 step=1 id=cue></label><output id=cueMessage aria-live=polite></output><button id=questionLink hidden>${de?"Zur Frage":"Try the question"}</button></details>
-<section dir="auto"><small>01 &nbsp; / &nbsp; ${de ? "HANDOUT" : "DIGITAL HANDOUT"}</small><h2 id="topic"></h2><p id="explanation"></p><p id="example"></p><h3>${de ? "Zusammenarbeit" : "In class or live online"}</h3><p id="activity"></p><h3>${de ? "Selbststudium" : "Independent and catch-up work"}</h3><p id="lab"></p><p id="reading"></p></section>
+<section dir="auto"><small>01 &nbsp; / &nbsp; ${de ? "HANDOUT" : "DIGITAL HANDOUT"}</small><h2 id="topic"></h2><p id="explanation"></p><p id="example"></p><h3>${de ? "Zusammenarbeit" : "In class or live online"}</h3><p id="activity"></p><h3>${de ? "Selbststudium" : "Independent and catch-up work"}</h3><p id="lab"></p><div id="experiment"></div><p id="reading"></p></section>
 <section dir="auto"><small>02 &nbsp; / &nbsp; ${de ? "ÜBUNG OHNE NOTE" : "UNGRADED PRACTICE"}</small><h2 id="prompt"></h2><div id="choices"></div><output id="feedback" aria-live="polite"></output></section>
 <section dir="auto"><small>03 &nbsp; / &nbsp; ${de ? "AUFGABE" : "COURSEWORK"}</small><h2>${de ? "Lösungsweg" : "Show your working"}</h2><p id="task"></p>
 <label for="work">${de ? "Eigene Notizen" : "Your working and reflection"}</label><textarea id="work" maxlength="20000"></textarea>
@@ -53,6 +54,7 @@ const notes=data.classes.map(()=>''), answers=data.classes.map(()=>null)
 put('name',data.title);put('version',data.version)
 data.classes.forEach((l,n)=>$('classes').add(new Option((n+1)+' · '+l.title,n)))
 ${interact.toString()}
+${practiceLab.toString()}
 function slide(){
 const l=data.classes[i],s=l.slides[j]
 put('counter',(de?'FOLIE ':'SLIDE ')+(j+1)+' / '+l.slides.length)
@@ -75,6 +77,10 @@ function show(){
  p?.choices.forEach((v,n)=>{const b=document.createElement('button');b.textContent='ABC'[n]+' · '+v;b.onclick=()=>choose(n);$('choices').append(b)})
  if(answers[i]!==null)choose(answers[i])
  $('work').value=notes[i];slide()
+ practiceLab($('experiment'),l.lab,line=>{
+ if(notes[i].length+line.length+1>20000){alert('Save your notes and shorten them before adding another result.');return}
+ notes[i]+=(notes[i]?'\\n':'')+line;$('work').value=notes[i]
+ })
 }
 $('work').oninput=()=>notes[i]=$('work').value
 $('classes').onchange=()=>{i=$('classes').selectedIndex;j=0;show()}

@@ -8,7 +8,7 @@ import {pathwaysFor,pack} from "../curriculum/pilots.mjs";
 import {audit} from "./preflight.mjs";
 
 const version="2025-06-18";
-export function educationTools(org, snapshot){
+export function educationTools(org, snapshot, videoReport){
   if(!institutions.includes(org))throw Error("Select one institution");
   const catalogue=pathwaysFor(org);
   const tools=[];
@@ -19,6 +19,7 @@ export function educationTools(org, snapshot){
   tool("check_curriculum","Counts and coverage gaps in the bundled pilot edition. No answer keys or student data.",{programme:{type:"string",enum:catalogue.map(p=>p.id)}});
   tool("plan_activity_review","Rank bundled pilot programmes by repeated activities. Lesson numbers only. Intentional practice is possible. No draft changes.");
   tool("plan_teaching","Draft teaching weeks and review priorities from one bundled course. No content, schedule writes or release authority.",{programme:{type:"string",enum:catalogue.map(p=>p.id)}});
+  if(videoReport)tool("review_video_coverage","Local evidence coverage by outcome number. Counts and timestamps only. No transcript, private decision or answer key.");
   if(snapshot)tool("review_readiness","Summarise the operator's local evidence snapshot. No live access, personal records or grants.");
   let state=0;
   return function handle(msg){
@@ -65,6 +66,21 @@ export function educationTools(org, snapshot){
           outcomes:course.outcomes.length,unmapped:course.outcomes.flatMap((_,i)=>rows.some(l=>l.ids.includes(i))?[]:[i+1]),
           missingAssessment:rows.flatMap((l,i)=>l.content.quiz&&l.content.rubric&&l.content.markScheme?[]:[i+1])};
       }
+      if(params.name==="review_video_coverage"){
+        const report=videoReport();
+        if(report.org!==org||!Array.isArray(report.rows)||!report.rows.length||report.rows.length>120||
+            !Array.isArray(report.sources)||report.sources.length<1||report.sources.length>12)throw Error();
+        const rows=report.rows.map((r,i)=>{
+          if(!Array.isArray(r.refs)||r.refs.length>report.sources.length)throw Error();
+          const evidence=r.refs.map(({source,at})=>{
+            if(!Number.isInteger(source)||source<0||source>=report.sources.length||
+                !Number.isFinite(at)||at<0||at>=86400)throw Error();
+            return {source:source+1,seconds:Math.floor(at)};
+          });
+          return {outcome:i+1,evidence,gap:!evidence.length,decision:!!r.decision?.trim(),drafted:!!r.lesson};
+        });
+        data={recordings:report.sources.length,rows};
+      }
       if(params.name==="review_readiness"){
         const input=snapshot();if(input.org!==org)throw Error();
         const {issues,pendingMappings}=audit(input);
@@ -77,7 +93,9 @@ export function educationTools(org, snapshot){
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const file=process.env.EDU_REVIEW_SNAPSHOT;
-  const handle=educationTools(process.argv[2],file?()=>JSON.parse(readFileSync(file,"utf8")):undefined);
+  const report=process.env.EDU_VIDEO_REPORT;
+  const handle=educationTools(process.argv[2],file?()=>JSON.parse(readFileSync(file,"utf8")):undefined,
+    report?()=>JSON.parse(readFileSync(report,"utf8")):undefined);
   for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity})){
     try{const r=handle(JSON.parse(line));if(r)console.log(JSON.stringify(r))}
     catch{console.log(JSON.stringify({jsonrpc:"2.0",id:null,error:{code:-32700,message:"Invalid JSON"}}))}

@@ -1,3 +1,4 @@
+import { practiceLab } from "./ai-workshop.js";
 import { studio } from "./editor.js";
 import { workspace } from "./workspace.js";
 const $ = (id) => document.getElementById(id);
@@ -428,11 +429,20 @@ async function lesson(base) {
     "explanation",
     "workedExample",
     "activity",
+    "lab",
     "quiz",
     "homework",
     "reading",
   ])
     add(detail, "p", l[key]);
+  if (l.lab?.startsWith("[AI:")) {
+    const experiment = add(detail, "div");
+    const notes = add(add(detail, "label", "Local experiment log · copy before leaving"), "textarea");
+    notes.readOnly = true;
+    practiceLab(experiment, l.lab, line => {
+      notes.value += line + "\n";
+    });
+  }
 }
 async function refresh() {
   body.replaceChildren();

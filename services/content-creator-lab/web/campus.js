@@ -1,3 +1,4 @@
+import { studio } from "./video-studio.js";
 import {editionPanel} from "./editions.js";
 import {production} from "./production.js";
 import {operationPanel} from "./operations.js";
@@ -61,7 +62,9 @@ async function api(path, data = {}, blob = false) {
   });
   if (!res.ok)
     throw Error(
-      res.status === 409
+      res.status === 503 && path === "video-library"
+        ? "Private video storage is disabled. Use the staff evidence export."
+        : res.status === 409
         ? "This revision has changed. Save a local copy and refresh before continuing."
         : res.status === 403
           ? "Access denied. Verify MFA and your institution grant."
@@ -215,6 +218,12 @@ async function open() {
   try {
     const data = await api("template", { org: next });
     org = next;
+    studio($("videoStudio"), org, api, safe, download, (draft) => {
+      if (discard()) {
+        fresh(draft);
+        say("New private video draft. Review each class before saving.");
+      }
+    });
     $("ilmvero").hidden = org !== "ilmvero";
     resetPractice();
     resetOperations();
