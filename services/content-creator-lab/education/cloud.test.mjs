@@ -23,7 +23,7 @@ create table tenant_products(tenant_id uuid,product_key text,status text,primary
 `+file('001_course_studio.sql')+`
 create function public.omni_course_space_v1(p_institution text) returns uuid language sql security definer set search_path='' as $$
 select id from course_studio.spaces where institution=p_institution and enabled
-$$;`+file('002_delivery.sql')+(process.env.STUDIO_BASELINE==='8'?'':file('003_lessonahead.sql'))+file('004_ilmvero.sql'));
+$$;`+file('002_delivery.sql')+(process.env.STUDIO_BASELINE==='8'?'':file('003_lessonahead.sql'))+file('004_ilmvero.sql')+file('007_academic_control.sql'));
 assert.equal((await db.query('select count(*)::int as n from course_studio.spaces')).rows[0].n,0);
 const rpc=async(name,args)=>{
  const values=Object.values(args);
@@ -72,7 +72,7 @@ for(const institution of institutions){
      assert.ok(event.content.classes[1].lab.startsWith("[AI:threshold]"));
      assert(!JSON.stringify(event).includes("PRIVATE_VIDEO_DECISION"));
    }
-   if(fa)assert.ok(event.content.classes.length===32&&event.content.classes.every(x=>x.slides.length===8));
+   if(fa)assert.ok(event.content.classes.length===draft.classes.length&&event.content.classes.every(x=>x.slides.length===draft.count));
    assert(!JSON.stringify(event).includes('"answer":'));
    const r=await receive(event,opt.headers['x-oq-delivery']);
    if(!stageCount){
@@ -116,6 +116,49 @@ for(const institution of institutions){
   await assert.rejects(receive({...attempt,course:uuid()},token),/another course/);
  }
  actor=reviewer;
+ assert.equal((await call('approve',one)).status,403);
+ assert.equal((await (await call('review',one)).json()).status,'unmapped');
+ const solver=uuid(),moderator=uuid();
+ await db.exec(`insert into course_studio.members values ('${space}','${solver}','reviewer'),('${space}','${moderator}','reviewer')`);
+ if(fa && process.env.EDU_PLAN_TEST==='1'){
+  const read=name=>JSON.parse(readFileSync(process.env.EDU_TEST_FA_DIR+'/'+name+'.json','utf8'));
+  const {install,provision}=await import('./academic-plan.mjs');
+  const {faBank}=await import('../curriculum/programmes.mjs');
+  const course=read(fa),checks=read('fa-checks');
+  const bank=faBank(institution,{...course,checks});
+  assert.equal(bank.length,80);
+  assert(bank.every(q=>q.outcome && q.options[q.key]));
+  const plan=provision({course,org:institution,tasks:read('FA-review-tasks'),baseline:read(fa+'-candidate'),guide:readFileSync(process.env.EDU_GUIDE),pack:readFileSync(process.env.EDU_TEST_FA_DIR+'/Materials.zip')});
+  await db.exec("begin");
+  await install(db,plan,{space,course:id,revision:1,solver,moderator,approver:reviewer,expires:new Date(Date.now()+86400000).toISOString()});
+  actor=solver;
+  const snapshot=await (await call('review',one)).json();
+  assert.equal(snapshot.tasks.length,Object.keys(plan.tasks).length);
+  assert(snapshot.tasks.every(t=>t.model===null));
+  await db.exec("rollback");
+  actor=reviewer;
+ }
+ const tasks=Object.fromEntries([...draft.classes.map((_,i)=>'lesson'+i),'assessment','delivery','rights','access'].map((k,i)=>[k,{kind:i<draft.classes.length?'outcome':k,lesson:i+1,prompt:'Independently check '+k,model:'Private explanation '+k,reference:'Guide page '+i}]));
+ const install=(subject,items)=>db.query(`insert into course_studio.academic_plan select space,course,revision,encode(sha256(convert_to(staff::text,'UTF8')),'hex'),repeat('a',64),repeat('b',64),$2,$3,$4,now()+interval '1 day',$5 from course_studio.revisions where course=$1`,[id,subject,moderator,reviewer,JSON.stringify(items)]);
+ await assert.rejects(install(owner,tasks));
+ await assert.rejects(install(solver,{...tasks,lesson0:undefined}));
+ await install(solver,tasks);
+ actor=solver;
+ assert.equal((await call('read',one)).status,403);
+ const report=async()=>await (await call('review',one)).json();
+ assert((await report()).tasks.every(t=>t.model===null));
+ const step=(task,step,evidence='Independent check recorded')=>call('review_step',{...one,task,step,evidence,citation:'Guide page 8'});
+ assert.equal((await step('lesson0','compare')).status,403);
+ assert.equal((await step('lesson0','accept')).status,403);
+ for(const k in tasks)assert.equal((await step(k,'blind')).status,200);
+ assert.equal((await step('lesson0','blind','Different result')).status,409);
+ assert((await report()).tasks.every(t=>t.model));
+ for(const k in tasks)assert.equal((await step(k,'compare')).status,200);
+ actor=moderator;
+ for(const k in tasks)assert.equal((await step(k,'accept')).status,200);
+ assert.equal((await call('approve',one)).status,403);
+ actor=reviewer;
+ assert.equal((await report()).remaining,0);
  assert.equal((await (await call('approve',one)).json()).delivery,'pending');
  // A successful retry for a previous approval is not a receipt for a new one.
  assert.equal(await deliver(institution,space,rpc,{[institution]:{url:'https://'+institution+'.invalid',key:'test'}},remote,uuid()),'pending');
@@ -142,6 +185,13 @@ for(const institution of institutions){
  }
  assert.equal(source.central[0].event_id,dest.inbox[0].event_id);
  assert.equal(source.central[0].fingerprint,dest.inbox[0].fingerprint);
+ assert.equal(source.central[0].academic,true);
+ assert.equal((await call('live',one)).status,200);
+ assert.equal((await step('edition','revoke')).status,200);
+ assert.equal((await get(a)).central[0].academic,false);
+ assert.equal((await call('approve',one)).status,403);
+ assert.equal((await report()).status,'held');
+ assert.equal((await call('live',one)).status,403);
  assert.equal(dest.grants[0].active,true);
  await db.query("delete from auth.mfa_factors where user_id=$1",[staff.reviewer]);
  assert.equal((await get(b)).grants,null);

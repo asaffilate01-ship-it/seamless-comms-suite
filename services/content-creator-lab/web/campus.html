@@ -125,15 +125,18 @@
             <button id="sync">Refresh library</button
             ><button id="upload">Save revision</button
             ><button id="approve">Approve reviewed revision</button>
+            <button id="liveExport">Download approved touch presenter</button>
+            <button id="roomExport">Approved classroom deck</button>
           </div>
           <div id="revisions"></div>
+          <div id="reviewDesk" aria-live="polite"></div>
         </details>
         <section>
           <label>Course title<input id="title" /></label
           ><label>Class<select id="lesson"></select></label>
           <div class="bar">
             <button id="class">Class PowerPoint</button
-            ><button id="present" class="primary">Present class</button
+            ><button id="present" class="primary">Preview class</button
             ><button id="add">Add class</button
             ><button id="pptx" class="primary">Teacher PowerPoint</button>
           </div>

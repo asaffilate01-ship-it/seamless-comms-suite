@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live class · Omniqora teaching pilot</title><link rel="stylesheet" href="/room.css"><script defer src="/app.js"></script></head>
+<body><header><strong>◈ &nbsp; Omniqora <span>/</span> Live classroom</strong><div id="status">Private pilot</div><button hidden id="exit">Sign out</button></header>
+<main>
+<div id="notice" role="alert" hidden></div>
+<section id="gate">
+<small>OMNIQORA &nbsp; / &nbsp; CLASSROOM</small>
+<h1>Business and<br>Technology</h1>
+<p>Use your private seat key. Join online with headphones or follow slides silently in the classroom.</p>
+<form id="login"><label>Classroom key<input type="password" id="key" required autocomplete="off"></label><button class="primary">Enter classroom</button></form>
+<p class="hint">The tutor can record microphone audio, slide changes and shared answers. The room microphone may pick up nearby voices. Ask privately about alternatives before joining. Keep personal details out of questions.</p>
+</section>
+<div hidden id="room">
+<div id="banner" role="status"></div>
+<div id="tools" hidden>
+<div class="bar"><select id="mode" aria-label="Delivery mode"><option>Hybrid</option><option>Remote</option><option>In class</option></select>
+<button id="start" class="primary">Open class</button><button id="mic">Start microphone</button><button id="record">Record lesson</button><button id="end">End class</button></div>
+<form id="capture" hidden><label>Recording name<input id="title" maxlength="120" required></label><label><input type="checkbox" required id="noticeCheck"> I have given notice, checked permissions and offered an alternative. Shared answers will be saved.</label><button class="primary">Start recording</button></form>
+</div>
+<div id="listen" hidden class="bar"><button id="sound" class="primary">Listen remotely</button><button id="hand">Raise hand</button><span class="hint">In the room? Keep audio off.</span></div>
+<div id="replay" hidden><div class="bar"><strong id="replayTitle"></strong><button id="back">Return to room</button></div>
+<audio id="player" controls preload="metadata"></audio><div id="captions" aria-live="polite"></div><select id="jump" aria-label="Jump to recording chapter"></select></div>
+<div id="layout">
+<div><article id="stage" tabindex="0"><small id="meta"></small><h1 id="headline"></h1><p id="body"></p><div id="choices"></div><aside id="solution" hidden></aside></article>
+<div id="decktools" hidden><div class="bar"><button id="prev">← Back</button><button id="next" class="primary">Next →</button><button id="reveal">Show answer</button><span id="totals"></span></div><select id="chapter" aria-label="Switch chapter"></select></div>
+<div class="bar"><button id="full">Full screen slide</button><span class="hint" id="position"></span></div></div>
+<section id="panel"><small>CLASS DISCUSSION</small><h2>Questions &amp; answers</h2>
+<form id="ask" hidden><label>For the tutor<textarea maxlength="400" id="query" required placeholder="What would you like to clarify?"></textarea></label><p class="hint">The tutor may share an edited version with everyone and include it in the replay.</p><button>Send question</button></form>
+<div id="hands"></div><div id="queue"></div><div id="feed"></div></section>
+</div>
+<section id="archive"><small>AFTER CLASS</small><h2>Lesson recordings</h2><div id="library"></div></section>
+</div></main>
+<footer>BT · Independent learning pilot &nbsp; / &nbsp; Tutor audio + slides + moderated text Q&amp;A</footer>
+</body></html>

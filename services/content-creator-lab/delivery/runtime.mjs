@@ -54,7 +54,8 @@ export function runtime(e, mounts = () => readFileSync("/proc/self/mountinfo", "
     releaseDir: hosted ? join(e.EDU_DATA_DIR,"releases") : e.EDU_RELEASE_DIR,
     studioTenant:e.EDU_STUDIO_TENANT, origin:e.EDU_PORTAL_ORIGIN, service:e.EDU_SERVICE_ORIGIN || (hosted ? e.RENDER_EXTERNAL_URL : undefined),
     org:e.EDU_ORG, tenant:e.EDU_TENANT, auth:e.SUPABASE_URL, publicKey:key, path, runs, planning, labOrigins,
-    faDraft:e.EDU_FA_FILE ? JSON.parse(readFileSync(e.EDU_FA_FILE,"utf8")) : undefined,
+    faDraft:e.EDU_FA_FILE ? {...JSON.parse(readFileSync(e.EDU_FA_FILE,"utf8")),
+      checks:e.EDU_FA_CHECKS?JSON.parse(readFileSync(e.EDU_FA_CHECKS,"utf8")):undefined} : undefined,
     ...Object.fromEntries(["contracts","receipts","staffTerms","assets","connection","mailIndex","recordingOrigins"]
       .map(k=>[k,get("EDU_"+k.toUpperCase(),null)])),
   };

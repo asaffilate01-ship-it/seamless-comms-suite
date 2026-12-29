@@ -40,6 +40,7 @@ export async function cluster(){
   create table ${schema}.tenant_products(tenant_id uuid,product_key text,status text);
   create table ${schema}.spaces(id uuid,tenant_id uuid,institution text,enabled boolean,product_key text);
   create table ${schema}.revisions(space uuid,course uuid,revision int,author uuid,staff jsonb);
+  create view ${schema}.academic_clearance as select space,course,revision from ${schema}.revisions;
   create table ${schema}.releases(space uuid,course uuid,revision int,event_id uuid,reviewer uuid);
   create table ${schema}.receipts(event_id uuid,recipient uuid);
   create table ${schema}.members(space uuid,permission text,subject uuid);

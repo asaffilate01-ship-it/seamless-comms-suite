@@ -38,9 +38,9 @@ const mock = async (url, opts) => {
   if (String(url).includes("user_roles"))
     return Response.json([{ role: "admin" }]);
   last = JSON.parse(opts.body);
-  if (last.p_action === "ack") ack++;
+  if (last.p_action === "moderated_ack") ack++;
   return Response.json(
-    last.p_action === "pending"
+    last.p_action === "moderated_pending"
       ? [
           {
             id,

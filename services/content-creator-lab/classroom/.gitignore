@@ -1,0 +1,7 @@
+private/
+deck.json
+*.sqlite
+*.wav
+*.vtt
+access.json
+.env*

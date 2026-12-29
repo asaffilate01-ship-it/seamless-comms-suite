@@ -18,7 +18,7 @@ export function queries(c,id,noQueue=false){
  return [
  `select json_build_object('central',json_agg(q)) from (
  select s.tenant_id,s.institution,v.course,v.revision,v.author,e.reviewer,e.event_id,
- e.reviewer<>v.author independent, true acknowledged,
+ e.reviewer<>v.author independent, true acknowledged, exists(select from course_studio.academic_clearance ac where ac.space=s.id and ac.course=v.course and ac.revision=v.revision) academic,
  encode(sha256(convert_to((v.staff->'learner')::text,'UTF8')),'hex') fingerprint
  from course_studio.spaces s
  join public.tenants t on t.id=s.tenant_id and t.status='active' and t.slug='itech-education'

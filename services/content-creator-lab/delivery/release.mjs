@@ -37,6 +37,7 @@ export function releaseIssues(config,id,course,now=Date.now()){
     return ["Refresh the active approval and identity records"];
   if(e.central?.length!==1||e.inbox?.length!==1)return [mismatch];
   const [c]=e.central,[d]=e.inbox;
+  if(c.academic!==true)return ["Current central academic clearance required"];
   if(!uuid(run.exchange?.course)||c.course!==run.exchange.course||c.revision!==run.exchange.revision||
      !uuid(c.reviewer)||!uuid(c.author)||c.reviewer===c.author||
      !e.reviewers.some(r=>r.subject===c.reviewer&&r.institution===config.org&&r.tenant_id===e.studioTenant&&r.mfa===true)||

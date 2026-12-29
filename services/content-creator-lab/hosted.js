@@ -20,6 +20,8 @@ import { deck, handbook, assessment, player } from "./exports.js";
 import { schools, learner, validate } from "./web/course.js";
 
 const assets = {
+  "/academic.js":"web/academic.js",
+  "/classroom.html":"web/classroom.html",
   "/cut.js": "web/cut.js",
   "/factory.js": "web/factory.js",
   "/video-studio.js": "web/video-studio.js",
@@ -87,7 +89,7 @@ export function hosted(env, remote = fetch) {
           return send(
             readFileSync(new URL(assets[path], import.meta.url)),
             200,
-            path === "/"
+            (path === "/" || path === "/classroom.html")
               ? "text/html; charset=utf-8"
               : path.endsWith("css")
                 ? "text/css"
