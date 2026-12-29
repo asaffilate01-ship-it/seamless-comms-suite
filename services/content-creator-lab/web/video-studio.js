@@ -1,3 +1,4 @@
+import { cutPanel } from "./cut.js";
 import { changeReview, intake, technique } from "./factory.js";
 import { lesson } from "./course.js";
 import { align, canonical, draft, parseTrack, time } from "./evidence.js";
@@ -18,6 +19,13 @@ export function studio(root, org, api, safe, download, apply) {
  <label>Or choose VTT, SRT or processed media JSON files<input type="file" multiple data-k="files" accept=".vtt,.srt,.json"></label>
  <p>Use matching track names without personal identifiers. Choose up to 12 sources. Each file must be under 4 MB. For local speech and frame extraction use the staff intake tool.</p>
  <div data-k="sources"></div>
+ <details><summary>Omniqora Cut · prepare local clips</summary>
+ <p>Download the workstation once. Open your permitted recording locally. Choose a track above, review the suggested chapter titles and import the saved plan into Cut. The last clip ends at the recording boundary.</p>
+ <button type="button" data-k="cut-tool">Download Cut workstation</button>
+ <label>Recording for chapter suggestions<select data-k="cut-track"></select></label>
+ <button type="button" data-k="cut-plan">Suggest chapters</button>
+ <div data-k="cut-preview" aria-live="polite"></div>
+ <p>Use the workstation study guide for optional speech and screen recognition. Bring the resulting JSON files back through the track picker above. Keep staff evidence private.</p></details>
  <label>Find an exact phrase in selected tracks<input type="search" maxlength="120" data-k="query"></label>
  <button data-k="find">Find timestamps</button><div data-k="hits" aria-live="polite"></div>
  <details><summary>My institution library</summary><p>Optional server storage. Save only authorised extracts. Changes to the current selection do not delete stored copies.</p>
@@ -122,7 +130,9 @@ export function studio(root, org, api, safe, download, apply) {
       document.createTextNode(count + " results. Showing up to 30."),
     );
   };
+  const refreshCut = cutPanel({get,api,safe,download,permission,sources,org});
   function list() {
+    refreshCut();
     get("hits").replaceChildren();
     invalidate();
     const box = get("sources");

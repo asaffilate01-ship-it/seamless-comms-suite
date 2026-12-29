@@ -1,0 +1,67 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Omniqora Cut</title>
+<style>
+*{box-sizing:border-box}body{background:#0d121b;color:#edf2fb;font:16px system-ui;margin:5vh auto;padding:0 4%;max-width:1100px}small{color:#86e9ca;font-weight:700;letter-spacing:2px}h1{letter-spacing:-2px;font-size:42px;margin:8px 0 22px}section{background:#182231;border:1px solid #29384d;border-radius:18px;padding:20px;margin:14px 0}div{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:9px 0}input,button{background:#283851;color:inherit;padding:12px;border:0;border-radius:9px;font:inherit;min-width:0}input{background:#0d1522;width:134px}button{cursor:pointer;font-weight:600}button:hover{filter:brightness(1.2)}.go{background:#81e6c5;color:#092f29}.wide{flex:1;min-width:150px}p{color:#b5c3d8;font-size:14px;overflow-wrap:anywhere}video{width:100%;max-height:43vh;background:black;border-radius:10px}#status{color:#89ead1;white-space:pre-wrap;position:sticky;bottom:0;background:#0d121b;padding:12px}fieldset{padding:0;border:none;margin:0;min-width:0}fieldset:disabled{opacity:.6}h2{font-size:18px}
+input,button,label{max-width:100%}h1{font-size:clamp(30px,6vw,42px)}:focus-visible{outline:3px solid #86e9ca}</style>
+<small>OMNIQORA &nbsp; / &nbsp; LOCAL STUDIO</small><h1>Cut a lesson.</h1>
+<fieldset id=panel><section>
+<div><input id=url class=wide placeholder="Paste a YouTube video URL" aria-label="YouTube URL"><button class=go onclick="loadVideo('youtube')">Download</button><button onclick="$('file').click()">Open file</button></div>
+<input hidden type=file id=file accept=".mp4,.mkv,.mov,.webm,.m4v" onchange="if(this.files.length)loadVideo('local',this.files[0]);this.value=''">
+<p>Only use videos you’re authorised to download and edit. Files stay on this computer.</p>
+</section>
+<section hidden id=edit><h2 id=title></h2><video id=v controls></video>
+<p id=path></p>
+<div><button onclick="mark('start')">Mark start</button><input id=start value="00:00" aria-label="Clip start"><button onclick="mark('end')">Mark end</button><input id=end aria-label="Clip end"><input class=wide id=name placeholder="Lesson title"><button class=go onclick="add()">+ Add clip</button></div>
+<p>Enter seconds, MM:SS or HH:MM:SS. Decimals are welcome. You can edit each row below.</p>
+<div>Every <input id=mins type=number value=10 min=.01 step=any style="width:85px"> min <button onclick="splitAll()">Split whole video</button><button id=chap onclick="replaceRows(src.chapters.map(c=>[c.start_time,Math.min(c.end_time,src.total),c.title]))">Use chapters</button></div>
+<label>Import private Omniqora plan <input type=file class=wide accept=".json" onchange="readPlan(this)"></label>
+<p>Use the matching original recording. Confirm the source before exporting.</p>
+<div><label>Frame interval in seconds <input type=number min=10 max=600 id=interval value=60></label>
+<button onclick="job('frames',JSON.stringify({key:src.key,step:Number($('interval').value)}),'Sampling frames locally…',d=>say(d.count+' images saved in '+d.folder))">Extract study frames</button></div>
+<p>Sampled images may miss short slides. Check private details before sharing. See Study-guide.txt for speech and OCR.</p>
+<h2>Export queue</h2><article id=rows></article><div><button class=go onclick="save()">Export MP4 clips</button><button onclick="replaceRows([])">Clear</button></div>
+</section></fieldset><p role=status id=status></p>
+<script>
+const $=id=>document.getElementById(id), say=s=>$('status').textContent=s
+let src
+function fmt(t){let ms=Math.round(t*1000),z=n=>String(n).padStart(2,'0');return z(Math.floor(ms/3600000))+':'+z(Math.floor(ms/60000)%60)+':'+z(Math.floor(ms/1000)%60)+(ms%1000?'.'+String(ms%1000).padStart(3,'0'):'')}
+function sec(t){if(!/^(?:\d+:){0,2}\d+(?:\.\d+)?$/.test(t.trim()))throw Error('Check your timestamps. Example 01:23:45.5');return t.split(':').reduce((a,b)=>a*60+Number(b),0)}
+function mark(id){$(id).value=fmt($('v').currentTime)}
+async function job(route,body,msg,done){
+ $('panel').disabled=true;say(msg)
+ try{let r=await fetch(route,{method:'POST',body,headers:{'Content-Type':body instanceof File?'application/octet-stream':'application/json'}}),d=await r.json();if(!r.ok)throw Error(d.error);done(d)}
+ catch(e){say(e.message)}finally{$('panel').disabled=false}
+}
+function loadVideo(type,f){
+ if($('rows').children.length&&!confirm('Replace this queue with a new project?'))return
+ job(f?'local?ext='+encodeURIComponent(f.name.split('.').pop()):type,f||JSON.stringify({url:$('url').value}),'Preparing video… Keep this window open.',d=>{
+ src=d;$('edit').hidden=false;$('title').textContent=d.title+' · '+fmt(d.total);$('path').textContent=d.folder
+ $('v').src='media/'+d.key;$('v').onerror=()=>say('Browser preview unavailable. You can still enter timestamps.')
+ $('start').value='00:00';$('end').value=fmt(d.total);$('chap').disabled=!d.chapters.length;$('rows').replaceChildren();say('Ready. Choose your clips.')
+ })
+}
+function row(a,b,n){
+ let line=document.createElement('div')
+ for(let [value,label] of [[fmt(a),'Start'],[fmt(b),'End'],[n,'Title']]){
+ let i=document.createElement('input');i.value=value;i.setAttribute('aria-label',label);if(label=='Title')i.className='wide';line.append(i)}
+ let del=document.createElement('button');del.textContent='Remove';del.onclick=()=>line.remove();line.append(del);$('rows').append(line)
+}
+function add(){try{let a=sec($('start').value),b=sec($('end').value);if(!(a<b&&b<=src.total+.01))throw Error('Check start and end against the video length.');row(a,b,$('name').value);$('start').value=fmt(b);$('end').value=fmt(src.total);$('name').value='';say('Clip added.')}catch(e){say(e.message)}}
+async function readPlan(input){
+ const file=input.files[0], current=src;input.value=''
+ if(!file)return
+ try{
+  if(file.size>1000000)throw Error('Plan too large.')
+  const p=JSON.parse(await file.text()),c=p.chapters
+  if(current!==src||p.format!=='oq-cut-1'||typeof p.org!=='string'||!Number.isFinite(p.lastCue)||p.lastCue>src.total||!Array.isArray(c)||!c.length||c.length>5000)throw Error('Check the plan and recording duration.')
+  const list=c.map(({at,title},i)=>{
+   const end=i===c.length-1?src.total:c[i+1].at
+   if(!Number.isFinite(at)||at<0||at>p.lastCue||end-at<.05||typeof title!=='string'||title.length>120)throw Error('Invalid chapter timing or title.')
+   return [at,end,title]
+  })
+  if(confirm(p.org+' • '+list.length+' clips. Confirm this plan matches the current recording and institution.'))replaceRows(list)
+ }catch(e){say(e.message)}
+}
+function replaceRows(list){if($('rows').children.length&&!confirm('Replace the current clip list?'))return;$('rows').replaceChildren();list.forEach(r=>row(...r));say(list.length+' clips queued.')}
+function splitAll(){let s=Number($('mins').value)*60;if(!(s>=.05)||src.total/s>5000)return say('Choose a longer interval, up to 5,000 clips per batch.');let list=[];for(let i=0;i*s<src.total;i++){let b=Math.min((i+1)*s,src.total);if(src.total-b<.05)b=src.total;list.push([i*s,b,'Lesson '+(i+1)]);if(b===src.total)break}replaceRows(list)}
+function save(){try{let rows=Array.from($('rows').children,l=>{let [a,b,n]=l.children;return [sec(a.value),sec(b.value),n.value]});if(!rows.length)return say('Add clips first.');job('export',JSON.stringify({key:src.key,rows}),'Exporting '+rows.length+' clips… Keep this window open.',d=>say('Saved '+rows.length+' clips in '+d.folder))}catch(e){say(e.message)}}
+</script>

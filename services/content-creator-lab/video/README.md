@@ -67,3 +67,11 @@ python3 video/batch.py --authorised --output /private/new-batch --model /private
 ```
 
 Verification uses synthetic recordings, mocked collection and caption responses, temporary SQLite, local Chromium and nested archive checks. It does not establish provider access, independent academic approval, external publisher acceptance or a live LMS connection.
+
+## Cut workstation
+
+After Compass sign-in select a school, Video studio and AI labs, then Omniqora Cut. The authenticated /cut-workstation POST serves a fixed source archive with no media or user files. Deploy video/cut and the two Python intake scripts alongside hosted.js. Do not run the Python editor on the public web server. Review workstation dependencies before installation.
+
+Import authorised evidence and choose a track. Chapter proposals compare frequent terms in two-minute windows. Shared phrases count identical normalised cues of at least 16 characters. This is a review aid. Names and suggested titles may contain private words. Edit them before saving. The private oq-cut-1 plan carries the school key, final cue time and proposed start times and titles, without raw tracks. Check that the recording matches. Import in the local editor, adjust boundaries, then export or sample images. The final boundary comes from the recording. The workstation cannot grant school permissions. Only import permitted evidence through the normal picker. See Study-guide.txt. Local media must be shorter than 24 hours, while evidence size and cue limits still apply.
+
+Run python3 video/cut/verify.py with the workstation dependencies plus npm run test:video. Keep machine transcripts, frames and staff answers out of learner exports.

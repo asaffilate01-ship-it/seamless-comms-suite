@@ -48,8 +48,8 @@ def media(path,model,interval):
     file=str(Path(path).resolve(strict=True))
     seconds=float(command(['ffprobe','-protocol_whitelist','file,pipe','-v','error','-show_entries',
                            'format=duration','-of','csv=p=0',file]))
-    if not 0<seconds<=43200 or (not model and not interval):
-        raise ValueError('Choose local speech or OCR, up to 12 hours')
+    if not 0<seconds<86400 or (not model and not interval):
+        raise ValueError('Choose local speech or OCR, under 24 hours')
     if interval and not 10<=interval<=600:
         raise ValueError('Choose 10–600 seconds between frames')
     cues=[]

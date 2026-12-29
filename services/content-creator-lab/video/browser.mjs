@@ -81,6 +81,23 @@ try {
     );
     await page.locator("#videoStudio summary").first().click();
     assert.equal(await h("title").inputValue(), "");
+    if(org==="skillfinch"){
+      await h("cut-tool").locator("..").locator("summary").first().click();
+      const bytes=await save('[data-k="cut-tool"]');
+      assert.equal(bytes.subarray(0,2).toString(),"PK");
+      await h("permit").check();
+      await h("rights").fill("Synthetic fixture");
+      await h("files").setInputFiles({name:"long.json",mimeType:"application/json",
+        buffer:Buffer.from(JSON.stringify([0,600,49579].map((at,i)=>({at,kind:"caption",text:["storage types","teacher training","finance costs"][i]}))))});
+      await h("cut-plan").click();
+      const data=JSON.parse(await save('[data-k="cut-preview"] button'));
+      assert.equal(data.lastCue,49579);
+      assert.equal(data.org,org);
+      assert.equal(data.chapters.length,3);
+      assert(!("cues" in data));
+      await h("sources").getByText("Remove").click();
+      assert.equal(await h("cut-preview").innerText(),"");
+    }
     await h("pilot").click();
     assert.equal(await page.locator("#lesson option").count(), 3);
     const course = JSON.parse(await save("#save"));
@@ -166,11 +183,13 @@ try {
   await click("Store privately");
   await page.getByText("My institution library", { exact: true }).click();
   await click("Find recordings");
+  await page.waitForFunction(() => !document.body.inert);
   assert.match(await h("results").innerText(), /demo1/);
   await h("results").locator("textarea").fill("Compare two examples");
   await click("Save teaching note");
   await h("term").fill("two examples");
   await click("Find recordings");
+  await page.waitForFunction(() => !document.body.inert);
   assert.equal(
     await h("results").locator("textarea").inputValue(),
     "Compare two examples",

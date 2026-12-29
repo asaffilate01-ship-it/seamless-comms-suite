@@ -1,3 +1,4 @@
+import { workstation } from "./video/cut.mjs";
 import {edition,textbook} from "./video/editions.mjs";
 import {discoverRoute} from "./video/discovery.mjs";
 import { captionRoute } from "./video/captions.mjs";
@@ -19,6 +20,7 @@ import { deck, handbook, assessment, player } from "./exports.js";
 import { schools, learner, validate } from "./web/course.js";
 
 const assets = {
+  "/cut.js": "web/cut.js",
   "/factory.js": "web/factory.js",
   "/video-studio.js": "web/video-studio.js",
   "/evidence.js": "web/evidence.js",
@@ -167,6 +169,7 @@ export function hosted(env, remote = fetch) {
       const body = JSON.parse(Buffer.concat(parts));
       const { org, i, course, format } = body;
       if (!orgs.includes(org)) return send({}, 403);
+      if (path === "/cut-workstation") return send(await workstation(), 200, "application/octet-stream");
       if (path === "/video-discover") return await discover(body, send);
       if (path === "/video-captions") return await captions(body, send);
       if (path === "/video-library") {
