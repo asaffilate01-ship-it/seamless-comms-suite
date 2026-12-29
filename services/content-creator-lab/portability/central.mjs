@@ -3,11 +3,13 @@ import {createServer} from 'node:http'
 import {pathToFileURL} from 'node:url'
 import {institutions} from '../education/connector.mjs'
 import {learningStore} from './learning-store.mjs'
+import {providers,gateway,forwarder} from './federation.mjs'
 const check=v=>{if(!v)throw Error('Invalid record scope')}
 const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(x)
 const valid=k=>typeof k==='string'&&/^[a-zA-Z0-9_-]{43,128}$/.test(k)
 // Only provision private backend credentials. Actor identity originates at the MFA delivery desk.
-export function central(db,bindings){
+export function central(db,bindings,{portfolio=false,send=fetch}={}){
+ const clients=providers(bindings,portfolio)
  const grants=new Map()
  for(const {org,tenant,write,read} of bindings){
   check(institutions.includes(org)&&uuid(tenant))
@@ -18,9 +20,10 @@ export function central(db,bindings){
  }
  check(grants.size)
  db.exec('pragma journal_mode=WAL; pragma busy_timeout=5000')
- return createServer(async(req,res)=>{
+ const server=createServer(async(req,res)=>{
   const deny=status=>{res.writeHead(status,{'Cache-Control':'no-store'});res.end()}
   try{
+   if(req.url.startsWith("/xapi/"))return await gateway(req,res,clients,send)
    const g=grants.get(/^Bearer ([A-Za-z0-9_-]+)$/.exec(req.headers.authorization)?.[1])
    if(!g)return deny(401)
    const url=new URL(req.url,'https://records.invalid'),match=/^\/v1\/([^/]+)\/([^/]+)\/([^/]+)\/statements$/.exec(url.pathname)
@@ -39,8 +42,18 @@ export function central(db,bindings){
    const principal={org:g.org,tenant:g.tenant,id,mfa:true}
    const r=learningStore(db,principal)({...principal,path:'/statements'+url.search,headers:req.headers,method,body})
    res.writeHead(r.status,Object.fromEntries(r.headers));res.end(Buffer.from(await r.arrayBuffer()))
-  }catch{deny(400)}
+  }catch{if(res.headersSent)res.destroy();else deny(400)}
  })
+ if(clients.size){
+  server.flush=forwarder(db,clients,send)
+  let timer
+  server.on('listening',()=>{
+   const run=()=>server.flush().catch(()=>console.error('LRS delivery unavailable'))
+   timer=setInterval(run,15000);timer.unref();run()
+  })
+  server.on('close',()=>clearInterval(timer))
+ }
+ return server
 }
 export function relay(db,{org,tenant,url,key},send=fetch){
  const target=new URL(url)
@@ -73,5 +86,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  process.umask(0o077)
  const {LRS_DB,LRS_BINDINGS,PORT}=process.env
  check(LRS_DB?.startsWith('/')&&!LRS_DB.includes('..'))
- central(new DatabaseSync(LRS_DB),JSON.parse(LRS_BINDINGS)).listen(Number(PORT||3051),'127.0.0.1')
+ const mode=process.env.LRS_MODE??'ledger'
+ check(['portfolio','ledger'].includes(mode))
+ central(new DatabaseSync(LRS_DB),JSON.parse(LRS_BINDINGS),{portfolio:mode==='portfolio'}).listen(Number(PORT||3051),'127.0.0.1')
 }
