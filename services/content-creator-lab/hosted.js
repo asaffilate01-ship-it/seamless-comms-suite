@@ -47,20 +47,36 @@ const assets = {
   "/": "web/campus.html",
 };
 export function hosted(env, remote = fetch) {
-  const url = new URL(env.COMPASS_URL).origin,
-    key = env.COMPASS_PUBLIC_KEY;
-  if (!url.startsWith("https://") || !key?.startsWith("sb_publishable_"))
-    throw Error("Missing Compass public settings");
-  const cloud =
-    env.RENDER_SERVICE_ID === "srv-dcm5fbpksfps73cqgvvg" &&
-    !env.OQ_EDUCATION_SPACES;
+  const cloud = env.RENDER_SERVICE_ID === "srv-dcm5fbpksfps73cqgvvg" && !env.OQ_EDUCATION_SPACES;
+  const endpoint = "https://omniqora.itechlounge.co.uk/api/education/v1";
+  let cached;
+  async function settings() {
+    if(cached && cached.until>Date.now())return cached;
+    let url=env.OQ_AUTH_URL, key=env.OQ_AUTH_PUBLIC_KEY;
+    if(cloud){
+      const response=await remote(endpoint+"?mode=identity",{redirect:"error",signal:AbortSignal.timeout(8000)});
+      if(!response.ok)throw Error("Identity unavailable");
+      const config=await response.json();
+      if(config.provider!=="omniqora")throw Error("Wrong identity provider");
+      url=config.url; key=config.key;
+    }
+    if(!/^https:\/\/[a-z0-9.-]+$/.test(url)||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key))throw Error("Invalid identity");
+    cached={url,key,until:Date.now()+60000};
+    return cached;
+  }
   const captions = captionRoute(env);
   const discover = discoverRoute(env);
   const tracks = videoLibrary(env.OQ_VIDEO_DB);
   const practice = rehearsal();
   const simulate = simulator();
-  const grants = JSON.parse(env.STUDIO_GRANTS || "{}");
+  const grants = JSON.parse(env.OQ_STUDIO_GRANTS || "{}");
   return createServer(async (req, res) => {
+    const path = new URL(req.url, "http://localhost").pathname;
+    let url="", key="";
+    if(cloud || path!=="/health"){
+      try { ({url,key}=await settings()); }
+      catch { res.writeHead(503,{"Cache-Control":"no-store"});res.end("Omniqora identity unavailable");return; }
+    }
     res.setHeader("Cache-Control", "no-store, private");
     res.setHeader("Referrer-Policy", "no-referrer");
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -74,7 +90,7 @@ export function hosted(env, remote = fetch) {
       res.end(type === "application/json" ? JSON.stringify(value) : value);
     }
     try {
-      const path = new URL(req.url, "http://localhost").pathname;
+
       if (req.method === "GET") {
         if (path === "/health")
           return send({
@@ -86,7 +102,11 @@ export function hosted(env, remote = fetch) {
                 : "file",
             courses: Object.keys(catalog).length,
           });
-        if (path === "/config") return send({ url, key });
+        if (path === "/config") {
+          const provider=env.OQ_SSO_PROVIDER_ID;
+          const sso=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(provider??"")?provider:null;
+          return send({ url, key, sso });
+        }
         if (Object.hasOwn(assets, path))
           return send(
             readFileSync(new URL(assets[path], import.meta.url)),
@@ -140,8 +160,8 @@ export function hosted(env, remote = fetch) {
         return resp.ok ? resp.json() : null;
       };
       const user = await call("/auth/v1/user");
-      if (!user?.id || !Object.hasOwn(grants, user.id)) return send({}, 403);
-      // Only inspect claims after Compass has authenticated the exact token.
+      if (!user?.id || (!cloud && !Object.hasOwn(grants, user.id))) return send({}, 403);
+      // Only inspect claims after Omniqora has authenticated the exact token.
       const claims = JSON.parse(
         Buffer.from(authorization.split(".")[1], "base64url").toString(),
       );
@@ -154,14 +174,24 @@ export function hosted(env, remote = fetch) {
         )
       )
         return send({}, 403);
-      const roles = await call(
-        "/rest/v1/user_roles?select=role&user_id=eq." +
-          encodeURIComponent(user.id) +
-          "&role=eq.admin",
-      );
-      if (!Array.isArray(roles) || !roles.some((x) => x.role === "admin"))
-        return send({}, 403);
-      const orgs = grants[user.id].filter((k) => Object.hasOwn(catalog, k));
+      let orgs;
+      if(cloud){
+        const response=await remote(endpoint,{
+          method:"POST",headers:{authorization,"content-type":"application/json"},
+          body:JSON.stringify({action:"access"}),redirect:"error",signal:AbortSignal.timeout(15000)
+        });
+        if(!response.ok)return send({},403);
+        const scope=await response.json();
+        if(scope.subject!==user.id || !Array.isArray(scope.institutions))return send({},403);
+        orgs=scope.institutions.filter(k=>typeof k==="string" && Object.hasOwn(catalog,k));
+      }else{
+        const isAdmin=await remote(url+"/rest/v1/rpc/is_platform_admin",{
+          method:"POST",headers:{...headers,"content-type":"application/json"},
+          body:JSON.stringify({_user:user.id}),redirect:"error",signal:AbortSignal.timeout(8000)
+        });
+        if(!isAdmin.ok || await isAdmin.json()!==true)return send({},403);
+        orgs=grants[user.id].filter(k=>Object.hasOwn(catalog,k));
+      }
       if (path === "/access") return send(orgs);
       let bytes = 0;
       const parts = [];
@@ -190,7 +220,7 @@ export function hosted(env, remote = fetch) {
       if (path === "/practice") return send(practice(org, user.id, body));
       if (cloud && (path === "/api/education/v1" || path === "/availability")) {
         const probe = path === "/availability";
-        if (!probe && body.institution !== org) return send({}, 403);
+        if (!probe && (body.institution !== org || body.action === "access")) return send({}, 403);
         const result = await remote(
           "https://omniqora.itechlounge.co.uk/api/education/v1",
           {

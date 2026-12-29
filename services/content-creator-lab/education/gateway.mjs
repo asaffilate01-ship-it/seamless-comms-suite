@@ -58,21 +58,21 @@ export async function gateway(request, env = process.env, remote = fetch) {
     } else {
       if (!["list", "read", "save", "approve", "review", "review_step", "live"].includes(action))
         return reply({}, 403);
-      const origin = new URL(env.COMPASS_URL);
-      if (origin.protocol !== "https:") return reply({}, 403);
-      const compass = async (path) => {
+      const origin = new URL(env.OQ_AUTH_URL);
+      if (origin.protocol !== "https:" || origin.origin!==new URL(env.SUPABASE_URL).origin) return reply({}, 403);
+      const omniqora = async (path) => {
         const result = await remote(origin.origin + path, {
-          headers: { authorization, apikey: env.COMPASS_PUBLIC_KEY },
+          headers: { authorization, apikey: env.OQ_AUTH_PUBLIC_KEY },
           redirect: "error",
           signal: AbortSignal.timeout(8000),
         });
         return result.ok ? result.json() : null;
       };
-      const user = await compass("/auth/v1/user");
+      const user = await omniqora("/auth/v1/user");
       if (
         !user?.id ||
         !mapping.staff?.includes(user.id) ||
-        !JSON.parse(env.STUDIO_GRANTS || "{}")[user.id]?.includes(
+        !JSON.parse(env.OQ_STUDIO_GRANTS || "{}")[user.id]?.includes(
           institution,
         ) ||
         !user.factors?.some(
@@ -89,13 +89,11 @@ export async function gateway(request, env = process.env, remote = fetch) {
         !(jwt.exp > Date.now() / 1000)
       )
         return reply({}, 403);
-      const roles = await compass(
-        "/rest/v1/user_roles?select=role&user_id=eq." +
-          encodeURIComponent(user.id) +
-          "&role=eq.admin",
-      );
-      if (!Array.isArray(roles) || !roles.some((r) => r.role === "admin"))
-        return reply({}, 403);
+      const admin=await remote(origin.origin+"/rest/v1/rpc/is_platform_admin",{
+        method:"POST",headers:{authorization,apikey:env.OQ_AUTH_PUBLIC_KEY,"content-type":"application/json"},
+        body:JSON.stringify({_user:user.id}),redirect:"error",signal:AbortSignal.timeout(8000)
+      });
+      if(!admin.ok || await admin.json()!==true)return reply({},403);
       subject = user.id;
     }
     if (

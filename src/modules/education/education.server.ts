@@ -2,8 +2,24 @@ import { readiness, targets, type RpcName } from "./receivers.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { service } from "../../../services/content-creator-lab/education/service.mjs";
 
-// Pinned public project endpoints and public SDK keys. Delivery credentials remain in the private database.
-const compass = {"url":"https://c--b95f20f4-4859-4f89-b132-d763e753230d-prod.lovable.cloud","key":"sb_publishable_ySgOA4AccDX5RuXJYNUeMQ_uHVWOVa6"};
+// This is the same public identity as the native Omniqora web client.
+// Never substitute a service key for the browser key.
+function identity() {
+  const url = import.meta.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
+  const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key || !/^https:\/\/[a-z0-9.-]+$/.test(url) || !/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)) {
+    throw Error("Omniqora public identity is not configured");
+  }
+  return { url, key };
+}
+export function educationIdentity() {
+  const headers = {"Cache-Control":"no-store"};
+  try {
+    return Response.json({ ...identity(), provider:"omniqora" }, { headers });
+  } catch {
+    return Response.json({}, { status:503, headers });
+  }
+}
 async function rpc(name: RpcName, args: Record<string, unknown>): Promise<unknown> {
   if (!["omni_course_v1","omni_course_space_v1","omni_delivery_v1"].includes(name)) throw Error("RPC denied");
   const {data,error} = await supabaseAdmin.rpc(name as never,args as never);
@@ -11,7 +27,7 @@ async function rpc(name: RpcName, args: Record<string, unknown>): Promise<unknow
   return data;
 }
 export function educationRequest(request: Request) {
-  return service(request,{compass,targets,rpc});
+  return service(request,{identity:identity(),targets,rpc});
 }
 
 let snapshot: Promise<{storage:number;receivers:number}> | undefined;

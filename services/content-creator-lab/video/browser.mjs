@@ -9,15 +9,15 @@ import { schools } from "../web/course.js";
 const dir = mkdtempSync(join(tmpdir(), "studio-"));
 const app = hosted(
   {
-    COMPASS_URL: "https://example.invalid",
-    COMPASS_PUBLIC_KEY: "sb_publishable_example",
-    STUDIO_GRANTS: JSON.stringify({ staff: Object.keys(schools) }),
+    OQ_AUTH_URL: "https://example.invalid",
+    OQ_AUTH_PUBLIC_KEY: "sb_publishable_example",
+    OQ_STUDIO_GRANTS: JSON.stringify({ staff: Object.keys(schools) }),
     OQ_VIDEO_DB: join(dir, "tracks"),
   },
   async (path) =>
     Response.json(
-      path.includes("roles")
-        ? [{ role: "admin" }]
+      path.includes("is_platform_admin")
+        ? true
         : {
             id: "staff",
             factors: [{ status: "verified", factor_type: "totp" }],

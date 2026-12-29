@@ -4,14 +4,14 @@ const { chromium } = require("playwright"),
   const { hosted } = await import("./hosted.js");
   const server = hosted(
     {
-      COMPASS_URL: "https://example.invalid",
-      COMPASS_PUBLIC_KEY: "sb_publishable_mock",
-      STUDIO_GRANTS: '{"staff":["unipathway","traindirekt","lessonahead"]}',
+      OQ_AUTH_URL: "https://example.invalid",
+      OQ_AUTH_PUBLIC_KEY: "sb_publishable_mock",
+      OQ_STUDIO_GRANTS: '{"staff":["unipathway","traindirekt","lessonahead"]}',
     },
     async (p) =>
       Response.json(
-        p.includes("/user_roles")
-          ? [{ role: "admin" }]
+        p.includes("/rpc/is_platform_admin")
+          ? true
           : {
               id: "staff",
               factors: [{ factor_type: "totp", status: "verified" }],
@@ -70,7 +70,8 @@ const { chromium } = require("playwright"),
       );
       await page.fill("[name=email]", "mock@example.invalid");
       await page.fill("[name=password]", "test");
-      await page.click("#credentials button");
+      assert.equal(await page.locator("#sso").isVisible(), false);
+      await page.press("[name=password]", "Enter");
       await page.fill("[name=otp]", "123456");
       await page.click("#challenge button.primary");
       await page.waitForSelector("#editor h2");

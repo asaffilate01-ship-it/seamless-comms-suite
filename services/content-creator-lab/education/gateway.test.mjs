@@ -10,7 +10,7 @@ const origin = "https://education.invalid",
   id = randomUUID(),
   course = randomUUID();
 const settings = {
-  STUDIO_GRANTS: JSON.stringify({ [author]: ["skillfinch"] }),
+  OQ_STUDIO_GRANTS: JSON.stringify({ [author]: ["skillfinch"] }),
   OQ_EDUCATION_SPACES: JSON.stringify({
     skillfinch: {
       space,
@@ -22,9 +22,9 @@ const settings = {
     },
   }),
   OQ_EDU_RECEIVER_TEST: token,
-  COMPASS_URL: "https://compass.invalid",
-  COMPASS_PUBLIC_KEY: "public",
-  SUPABASE_URL: "https://db.invalid",
+  OQ_AUTH_URL: "https://omniqora.invalid",
+  OQ_AUTH_PUBLIC_KEY: "public",
+  SUPABASE_URL: "https://omniqora.invalid",
   SUPABASE_SERVICE_ROLE_KEY: "server-only",
 };
 let last,
@@ -35,8 +35,8 @@ const mock = async (url, opts) => {
       id: author,
       factors: [{ factor_type: "totp", status: "verified" }],
     });
-  if (String(url).includes("user_roles"))
-    return Response.json([{ role: "admin" }]);
+  if (String(url).includes("is_platform_admin"))
+    return Response.json(true);
   last = JSON.parse(opts.body);
   if (last.p_action === "interop_ack") ack++;
   return Response.json(
