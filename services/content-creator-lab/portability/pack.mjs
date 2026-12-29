@@ -36,21 +36,37 @@ export async function packCourse(draft, format) {
   const zip = new JSZip();
   zip.file("imsmanifest.xml", manifest);
   zip.file("index.html", page);
+  zip.forEach((_,f)=>{f.date=new Date('2000-01-01T00:00:00Z')});
   return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
 }
 
 // Staff-only item interchange draft. The scoring key is intentionally included.
 export async function questionArchive(bank) {
   const zip = new JSZip();
-  const resources = bank.map(({ prompt, options, key }) => {
+  const resources = bank.map(({ prompt, options, key, numeric, rubric }) => {
     const id =
       "ITEM_" +
       createHash("sha256")
-        .update(JSON.stringify([prompt, options, key]))
+        .update(JSON.stringify([prompt, options, key, numeric, rubric]))
         .digest("hex")
         .slice(0, 20);
     const path = id + ".xml";
-    zip.file(
+    if(typeof rubric==='string'&&rubric.trim()){
+      zip.file(path,`<?xml version="1.0" encoding="UTF-8"?>
+<qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" identifier="${id}" title="Written response" adaptive="false" time-dependent="false">
+<qti-response-declaration identifier="RESPONSE" cardinality="single" base-type="string"/>
+<qti-outcome-declaration identifier="SCORE" cardinality="single" base-type="float" external-scored="human"/>
+<qti-item-body><qti-rubric-block view="scorer"><p>${escapeXML(rubric)}</p></qti-rubric-block><qti-extended-text-interaction response-identifier="RESPONSE"><qti-prompt>${escapeXML(prompt)}</qti-prompt></qti-extended-text-interaction></qti-item-body>
+</qti-assessment-item>`)
+    }else if(Number.isFinite(numeric)){
+      zip.file(path,`<?xml version="1.0" encoding="UTF-8"?>
+<qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" identifier="${id}" title="Numeric practice" adaptive="false" time-dependent="false">
+<qti-response-declaration identifier="RESPONSE" cardinality="single" base-type="float"><qti-correct-response><qti-value>${numeric}</qti-value></qti-correct-response></qti-response-declaration>
+<qti-outcome-declaration identifier="SCORE" cardinality="single" base-type="float"><qti-default-value><qti-value>0</qti-value></qti-default-value></qti-outcome-declaration>
+<qti-item-body><p>${escapeXML(prompt)} <qti-text-entry-interaction response-identifier="RESPONSE" expected-length="16"/></p></qti-item-body>
+<qti-response-processing><qti-response-condition><qti-response-if><qti-equal tolerance-mode="exact"><qti-variable identifier="RESPONSE"/><qti-correct identifier="RESPONSE"/></qti-equal><qti-set-outcome-value identifier="SCORE"><qti-base-value base-type="float">1</qti-base-value></qti-set-outcome-value></qti-response-if></qti-response-condition></qti-response-processing>
+</qti-assessment-item>`)
+    }else zip.file(
       path,
       `<?xml version="1.0" encoding="UTF-8"?>
 <qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" identifier="${id}" title="Independent practice" adaptive="false" time-dependent="false">
@@ -70,6 +86,7 @@ ${options.map((v, i) => `<qti-simple-choice identifier="C${i}">${escapeXML(v)}</
     `<?xml version="1.0" encoding="UTF-8"?>
 <manifest xmlns="http://www.imsglobal.org/xsd/imscp_v1p1" identifier="STAFF_PRACTICE"><organizations/><resources>${resources.join("\n")}</resources></manifest>`,
   );
+  zip.forEach((_,f)=>{f.date=new Date('2000-01-01T00:00:00Z')});
   return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
 }
 
@@ -115,5 +132,6 @@ export async function sequencePackage(draft) {
  </organization></organizations>
  <resources>${resources.join("\n")}</resources></manifest>`,
   );
+  zip.forEach((_,f)=>{f.date=new Date('2000-01-01T00:00:00Z')});
   return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
 }

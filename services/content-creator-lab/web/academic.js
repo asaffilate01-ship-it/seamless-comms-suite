@@ -22,6 +22,7 @@ export function reviewDesk(root,cloud,safe){
   const button=(box,text,fn)=>{const b=append(box,'button',text);b.type='button';b.onclick=safe(async()=>{if(epoch!==generation)return;b.disabled=true;try{await fn()}finally{b.disabled=false}})}
   append(root,'h3',row.title+' · revision '+row.revision)
   append(root,'p',report.status==='unmapped'?'Held. An authorised operator must load the verified syllabus, evidence and reviewers.':report.role+' · '+report.status+' · '+report.remaining+' tasks left')
+  append(root,'p',report.interop?'Interoperability checks current':'Release blocked · verify SCORM 1.2 and 2004, xAPI, cmi5, QTI and central LRS receipts.')
   if(!report.tasks.length)return
   append(root,'p','Source '+report.source+' · Package '+report.package+' · Expires '+report.expires)
   const select=append(root,'select','');select.setAttribute('aria-label','Review task')

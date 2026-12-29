@@ -1,3 +1,7 @@
+import {relay} from '../portability/central.mjs'
+import {activityPack,buildSet} from '../portability/standards.mjs'
+import {bankFor} from '../portability/practice.mjs'
+import {recordEvent} from '../portability/event.mjs'
 import {liveRooms} from './live.mjs';
 import {runCourse} from "../video/run-course.mjs";
 import {timetable} from "./timetable.mjs";
@@ -159,7 +163,7 @@ export function delivery(config, send = fetch, readSource) {
         course,
         registration,
         market,
-        op: operations(db, staff, Date.now, config.planning, runs[key].seats, org==="skillfinch"?runs[key].skillfinch:undefined),
+        op: operations(db, staff, Date.now, config.planning, runs[key].seats, org==="skillfinch"?runs[key].skillfinch:undefined,registration),
       });
     }
     db.exec("COMMIT");
@@ -168,6 +172,12 @@ export function delivery(config, send = fetch, readSource) {
     throw e;
   }
   const live=liveRooms(db,config);
+  let timer
+  if(config.lrs){
+    const drain=relay(db,{...config.lrs,org,tenant})
+    const sync=()=>drain().catch(()=>console.error('Central LRS sync pending. Check scoped connection and receipts.'))
+    timer=setInterval(sync,15000);timer.unref();sync()
+  }
   const connect = exchange(db, config, assigned);
   const accounts = lifecycle(db, config);
   const poll=engagement(db,config);
@@ -221,7 +231,7 @@ export function delivery(config, send = fetch, readSource) {
         for(const k of keys){
           const entry=assigned.get(k);
           if(!entry || entry.staff[actor.role]!==actor.id)continue;
-          if(actor.role!=="learner" && !/\/(office|live|timetable|decisions|exchange|series|scorm12|scorm2004)$/.test(url.pathname))continue;
+          if(actor.role!=="learner" && !/\/(office|live|timetable|decisions|exchange|series|scorm12|scorm2004|xapi-pack|cmi5|interchange)$/.test(url.pathname))continue;
           try{evidence.set(k,await refresh(config,k,db,readSource))}catch{}
         }
       }
@@ -273,9 +283,18 @@ export function delivery(config, send = fetch, readSource) {
         course = op.edition(actor, id, run.course),
         route = parts.join("/");
       const view = op.view(actor, id);
+      if(route==="lab-activity"&&method==="POST"){
+        check(actor.role==="learner"&&view?.phase==="studying")
+        const unit=attempt(db,actor,registration,course.classes.map(c=>c.content.slides.length)).get().current
+        check(accounts.access(id,actor,unit))
+        recordEvent(db,actor,registration,'lab.'+(unit+1),'attempted')
+        return reply(200,{saved:true})
+      }
       if(route==="live"){
         check(config.requireRelease && (method==="GET"||method==="POST") && !releaseIssues(scope,id,course).length);
-        return reply(200,live(id,actor,course,view?.phase,method==="POST"?JSON.parse(body):undefined));
+        const snapshot=live(id,actor,course,view?.phase,method==="POST"?JSON.parse(body):undefined)
+        if(method==="POST"&&actor.role==="learner")recordEvent(db,actor,registration,'live.signal.'+snapshot.lesson+'.'+snapshot.position,'answered')
+        return reply(200,snapshot);
       }
       if(route==="timetable"){
         check(method==="GET"||method==="POST");
@@ -286,7 +305,7 @@ export function delivery(config, send = fetch, readSource) {
       }
       if (
         method === "GET" &&
-        ["scorm2004", "scorm12", "series"].includes(route)
+        ["scorm2004", "scorm12", "series","cmi5","xapi-pack","interchange"].includes(route)
       ) {
         check(
           ["author", "reviewer", "director"].includes(actor.role) &&
@@ -295,6 +314,8 @@ export function delivery(config, send = fetch, readSource) {
         );
         if(config.requireRelease)check(!releaseIssues(scope,id,course).length);
         const bytes =
+          route==="interchange" ? (await buildSet(course,bankFor(org,runs[id].plan,config.faDraft))).bytes :
+          route==="cmi5"||route==="xapi-pack" ? await activityPack(course,route==="cmi5"?route:"xapi") :
           route === "series"
             ? await sequencePackage(course)
             : await packCourse(course, route);
@@ -562,7 +583,7 @@ export function delivery(config, send = fetch, readSource) {
           db.prepare("pragma journal_mode").get().journal_mode === "wal";
       } catch { return false; }
     },
-    close: () => db.close(),
+    close: () => {clearInterval(timer);db.close()},
     settings: { auth: config.auth, publicKey: config.publicKey },
   };
 }
@@ -643,7 +664,8 @@ if (
 ) {
   process.umask(0o077);
   const e = process.env;
-  const svc = delivery(runtime(e));
+  if(!e.EDU_LRS_URL||!e.EDU_LRS_WRITE_KEY)throw Error('Central LRS connection required')
+  const svc = delivery({...runtime(e),lrs:{url:e.EDU_LRS_URL,key:e.EDU_LRS_WRITE_KEY}});
   httpService(svc).listen(
     Number(e.PORT || 3041),
     e.RENDER === "true" || e.EDU_BIND_ALL === "true" ? "0.0.0.0" : "127.0.0.1",
