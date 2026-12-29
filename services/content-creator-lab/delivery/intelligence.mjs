@@ -1,3 +1,4 @@
+import {recordEvent} from '../portability/event.mjs'
 import { examWindow } from "./commission.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { records, requireValue as check } from "../portability/records.mjs";
@@ -273,6 +274,8 @@ export function exams(db, config, clock = Date.now) {
           } else throw Error("Invalid assessment action");
         }
       }
+      if(cfg.registration&&["start","answer","submit"].includes(p.action))
+        recordEvent(db,actor,cfg.registration,"assessment."+p.action,p.action==="answer"?"answered":"attempted",attempt.result)
       if (p.action !== "view")
         run(
           "INSERT INTO exam_log VALUES(?,?,?,?,?)",

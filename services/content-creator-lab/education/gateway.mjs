@@ -126,7 +126,7 @@ export async function gateway(request, env = process.env, remote = fetch) {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          p_action: connector || action==="approve" ? "moderated_"+action : action,
+          p_action: connector || action==="approve" || action==="live" ? "interop_"+action : action,
           p_subject: subject,
           p_space: mapping.space,
           p_data: args,

@@ -624,10 +624,11 @@ for (const format of [
   "html",
   "scorm12",
   "scorm2004",
-  "scorm2004Series",
+  "scorm2004Series","xapi","cmi5","interchange",
   "ilmvero",
 ])
   $(format).onclick = safe(async () => {
+    if(format==="interchange"&&!confirm("Includes private QTI marking guidance. Keep the outer ZIP in staff storage. Continue?"))return;
     const course = validate(c, true);
     download(
       await api("file", { course, i, format }, true),
@@ -637,7 +638,7 @@ for (const format of [
           ? "class-" + (i + 1) + ".pptx"
           : format === "html"
             ? "course.html"
-            : format.startsWith("scorm")
+            : format.startsWith("scorm") || ["xapi","cmi5","interchange"].includes(format)
               ? format + "-draft.zip"
               : format + ".docx",
     );

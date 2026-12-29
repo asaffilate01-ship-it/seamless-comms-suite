@@ -436,6 +436,8 @@ async function lesson(base) {
     "reading",
   ])
     add(detail, "p", l[key]);
+  const logLab=add(detail,"button","Record lab participation")
+  logLab.onclick=()=>perform(async()=>{await request(base+"/lab-activity",{});logLab.textContent="Lab participation recorded";logLab.disabled=true})
   if (l.lab?.startsWith("[AI:")) {
     const experiment = add(detail, "div");
     const notes = add(add(detail, "label", "Local experiment log · copy before leaving"), "textarea");
@@ -549,6 +551,18 @@ async function refresh() {
         " · " +
         view.transcript.notice,
     );
+  if (["author","reviewer","director"].includes(role)&&!["draft","unstarted"].includes(view.phase)){
+    const tools=add(body,"details")
+    add(tools,"summary","Reviewed LMS exports")
+    for(const [code,title] of [["cmi5","cmi5"],["xapi-pack","xAPI"],["interchange","Staff bundle · includes private assessment keys"]]){
+      add(tools,"button",title).onclick=()=>perform(async()=>{
+        if(code==="interchange"&&!confirm("Keep this ZIP and all scoring keys in private staff storage. Continue?"))return
+        const url=URL.createObjectURL(await request(base+"/"+code,undefined,true))
+        const a=document.createElement("a");a.href=url;a.download=code+".zip";a.click()
+        setTimeout(()=>URL.revokeObjectURL(url),30000)
+      })
+    }
+  }
   if (["author", "reviewer"].includes(role)) {
     const c = await request(base + "/curriculum");
     studio({ add, body, view, c, role, perform, base, request, refresh });

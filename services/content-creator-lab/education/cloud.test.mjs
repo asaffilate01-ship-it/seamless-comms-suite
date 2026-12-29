@@ -1,3 +1,5 @@
+import {buildSet,digest,lessonBank} from '../portability/standards.mjs'
+import {register,requirements} from '../portability/review.mjs'
 import {airCourse,airPlans,airReview,airBank} from '../curriculum/aviation.mjs';
 import {draft as videoDraft} from "../web/evidence.js";
 import {labs,workshopLesson} from "../web/ai-workshop.js";
@@ -24,7 +26,7 @@ create table tenant_products(tenant_id uuid,product_key text,status text,primary
 `+file('001_course_studio.sql')+`
 create function public.omni_course_space_v1(p_institution text) returns uuid language sql security definer set search_path='' as $$
 select id from course_studio.spaces where institution=p_institution and enabled
-$$;`+file('002_delivery.sql')+(process.env.STUDIO_BASELINE==='8'?'':file('003_lessonahead.sql'))+file('004_ilmvero.sql')+file('007_academic_control.sql'));
+$$;`+file('002_delivery.sql')+(process.env.STUDIO_BASELINE==='8'?'':file('003_lessonahead.sql'))+file('004_ilmvero.sql')+file('007_academic_control.sql')+file('008_interoperability.sql'));
 assert.equal((await db.query('select count(*)::int as n from course_studio.spaces')).rows[0].n,0);
 const rpc=async(name,args)=>{
  const values=Object.values(args);
@@ -145,7 +147,9 @@ for(const institution of institutions){
   actor=reviewer;
  }
  const tasks=air?airReview(institution,air):Object.fromEntries([...draft.classes.map((_,i)=>'lesson'+i),'assessment','delivery','rights','access'].map((k,i)=>[k,{kind:i<draft.classes.length?'outcome':k,lesson:i+1,prompt:'Independently check '+k,model:'Private explanation '+k,reference:'Guide page '+i}]));
- const install=(subject,items)=>db.query(`insert into course_studio.academic_plan select space,course,revision,encode(sha256(convert_to(staff::text,'UTF8')),'hex'),repeat('a',64),repeat('b',64),$2,$3,$4,now()+interval '1 day',$5 from course_studio.revisions where course=$1`,[id,subject,moderator,reviewer,JSON.stringify(items)]);
+ const candidate=institution==='aviation'?await buildSet(draft):null
+ const expectedHash=candidate?digest(candidate.bytes):'b'.repeat(64)
+ const install=(subject,items)=>db.query(`insert into course_studio.academic_plan select space,course,revision,encode(sha256(convert_to(staff::text,'UTF8')),'hex'),repeat('a',64),$6,$2,$3,$4,now()+interval '1 day',$5 from course_studio.revisions where course=$1`,[id,subject,moderator,reviewer,JSON.stringify(items),expectedHash]);
  await assert.rejects(install(owner,tasks));
  const first=Object.keys(tasks)[0];
  await assert.rejects(install(solver,{...tasks,[first]:undefined}));
@@ -166,6 +170,24 @@ for(const institution of institutions){
  assert.equal((await call('approve',one)).status,403);
  actor=reviewer;
  assert.equal((await report()).remaining,0);
+ assert.equal((await report()).interop,false);
+ assert.equal((await call('approve',one)).status,403);
+ if(candidate){
+  const evidence={course:id,space,moderator,revision:1}
+  const proof=Object.fromEntries(Object.entries(requirements).map(([profile,tests])=>[profile,{
+   ...evidence,profile,tests:Object.fromEntries(tests.map(k=>[k,true])),target:'test',reference:'synthetic reference',
+   artifact:profile==='lrs'?digest(JSON.stringify(candidate.report)):candidate.report.hashes[profile]
+  }]))
+  const plan={...evidence,proof,expires:new Date(Date.now()+86400000).toISOString(),draft,bank:lessonBank(draft),pack:candidate.bytes}
+  await assert.rejects(register(db,{...plan,moderator:reviewer}))
+  await register(db,plan)
+ }else{
+ const receipt=profile=>db.query(`insert into course_studio.interop_receipt values($1,$2,1,$3,$4,repeat('b',64),repeat('c',64),$5,now()+interval '1 day')`,[space,id,profile,randomBytes(32).toString('hex'),moderator])
+ for(const p of ['scorm12','scorm2004','cmi5','xapi','qti'])await receipt(p)
+ assert.equal((await call('approve',one)).status,403);
+ await receipt('lrs')
+ }
+ assert.equal((await report()).interop,true);
  assert.equal((await (await call('approve',one)).json()).delivery,'pending');
  // A successful retry for a previous approval is not a receipt for a new one.
  assert.equal(await deliver(institution,space,rpc,{[institution]:{url:'https://'+institution+'.invalid',key:'test'}},remote,uuid()),'pending');
@@ -192,6 +214,7 @@ for(const institution of institutions){
  }
  assert.equal(source.central[0].event_id,dest.inbox[0].event_id);
  assert.equal(source.central[0].fingerprint,dest.inbox[0].fingerprint);
+ assert.equal(source.central[0].interop,true);
  assert.equal(source.central[0].academic,true);
  assert.equal((await call('live',one)).status,200);
  assert.equal((await step('edition','revoke')).status,200);

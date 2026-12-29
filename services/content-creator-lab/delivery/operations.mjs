@@ -1,3 +1,4 @@
+import {recordEvent} from '../portability/event.mjs'
 import { planner } from "./planning.mjs";
 import { createHash } from "node:crypto";
 import { advance } from "../curriculum/assessment.mjs";
@@ -23,7 +24,7 @@ const note = (v) =>
 const money = (v) => Number.isSafeInteger(v) && v >= 0 && v < 1000000000;
 const hash = (v) =>
   createHash("sha256").update(JSON.stringify(v)).digest("hex");
-export function operations(db, staff, now = () => Date.now(), policy, seats, classroom = []) {
+export function operations(db, staff, now = () => Date.now(), policy, seats, classroom = [], registration) {
   check(
     roles.every((r) => ref(staff[r])) &&
       new Set(roles.map((r) => staff[r])).size === roles.length,
@@ -423,6 +424,11 @@ export function operations(db, staff, now = () => Date.now(), policy, seats, cla
         check(ref(p.item) && message && !message.readAt);
         message.readAt=at;
       } else throw Error("Unknown operation");
+      if(registration&&["attend","submit","confirm","close"].includes(action)){
+        const category=action==="attend"?"attendance."+p.lesson:"assignment."+action
+        recordEvent(db,{...actor,id:staff.learner},registration,category,"experienced",
+          action==="close"?{raw:s.transcript.total,max:s.transcript.maximum}:undefined)
+      }
       s.revision++;
       db.prepare("insert or replace into edu_run values(?,?,?,?,?)").run(
         ...ids,

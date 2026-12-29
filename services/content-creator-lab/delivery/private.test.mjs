@@ -615,7 +615,7 @@ function evidence(t,fixture){
     bindings:[{org,tenant,origin,service,expires}],
     reviewers:[{subject:reviewer,tenant_id:studioTenant,institution:org,mfa:true}],
     grants:Object.entries(staff).map(([role,user_id])=>({org,tenant,role,user_id,active:true,mfa:true})),
-    central:[{...common,tenant_id:studioTenant,independent:true,academic:true,acknowledged:true,author:randomUUID(),reviewer}],
+    central:[{...common,tenant_id:studioTenant,independent:true,academic:true,interop:true,acknowledged:true,author:randomUUID(),reviewer}],
     inbox:[{...common,state:"pending_local_review"}],
     local:{reviewer:staff.reviewer,registration,decision:randomUUID(),approved:true,event}};
   const file=releaseDir+"/"+id+".json";
@@ -630,7 +630,7 @@ for(const org of institutions)test(org+" rejects stale, ambiguous or re-used evi
   for(const change of [
     x=>x.org="other",x=>x.registration=randomUUID(),x=>x.local.registration=randomUUID(),
     x=>x.expires=x.issued,x=>x.revoked=true,x=>x.central[0].acknowledged=false,
-    x=>delete x.central[0].academic,x=>x.central[0].academic=false,x=>x.central[0].reviewer=x.central[0].author,x=>x.central[0].reviewer=randomUUID(),
+    x=>delete x.central[0].interop,x=>x.central[0].interop=false,x=>delete x.central[0].academic,x=>x.central[0].academic=false,x=>x.central[0].reviewer=x.central[0].author,x=>x.central[0].reviewer=randomUUID(),
     x=>x.grants[0].mfa=false,x=>x.grants[0].active=false,x=>x.local.approved=false,
     x=>x.local.reviewer=f.staff.author,x=>x.inbox.push(x.inbox[0]),
     x=>x.inbox[0].event_id=randomUUID(),x=>x.bindings[0].service="https://other.invalid",

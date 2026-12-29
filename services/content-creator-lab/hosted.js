@@ -1,3 +1,4 @@
+import {activityPack,buildSet} from './portability/standards.mjs'
 import {airPlans,airCourse} from './curriculum/aviation.mjs';
 import { workstation } from "./video/cut.mjs";
 import {edition,textbook} from "./video/editions.mjs";
@@ -256,6 +257,8 @@ export function hosted(env, remote = fetch) {
       else if (format === "epub") out = await textbook(c);
       else if (format === "learnerBundle" || format === "staffBundle") out = await edition(org,c,format==="staffBundle");
       else if (format === "ilmvero") out = teacherFile(c, org);
+      else if (format==="interchange") out=(await buildSet(c)).bytes;
+      else if (format==="cmi5"||format==="xapi") out=await activityPack(c,format);
       else if (format === "scorm2004Series") out = await sequencePackage(c);
       else if (format === "scorm12" || format === "scorm2004")
         out = await packCourse(c, format);
