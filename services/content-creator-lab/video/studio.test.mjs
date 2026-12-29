@@ -144,8 +144,8 @@ for (const org of institutions)
         assert.equal(x.p_space, space);
         if (name === "omni_delivery_v1")
           return { institution: org, subject: receiver, token: "a".repeat(64) };
-        if (x.p_action === "pending") return [event];
-        assert.equal(x.p_action, "ack");
+        if (x.p_action === "moderated_pending") return [event];
+        assert.equal(x.p_action, "moderated_ack");
         ack++;
         return { id };
       };

@@ -48,6 +48,14 @@ test("All institution drafts + Compass MFA, role and scope", async (t) => {
   assert.equal((await go("skillfinch", "aal1")).status, 403);
   assert.equal((await go("aviation")).status, 403);
   assert.equal((await go("skillfinch")).status, 200);
+  const air=(await (await go("skillfinch","aal2","pilots")).json()).filter(p=>p.id.startsWith("air"));
+  assert.equal(air.length,4);
+  for(const {id} of air){
+    const p=await (await go("skillfinch","aal2","pilot",{id})).json();
+    assert.equal(p.classes.length,5);
+    assert.equal(p.school,schools.skillfinch);
+    assert.equal((await go("aviation","aal2","pilot",{id})).status,403);
+  }
   assert.equal(
     (
       await go("skillfinch", "aal2", "file", {

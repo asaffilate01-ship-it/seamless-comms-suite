@@ -1,3 +1,4 @@
+import {livePanel} from './live.js';
 import { practiceLab } from "./ai-workshop.js";
 import { studio } from "./editor.js";
 import { workspace } from "./workspace.js";
@@ -564,6 +565,8 @@ async function refresh() {
         add(d, "p", l.content[k]);
     }
   }
+  if (["learner","tutor"].includes(role)&&["planned","studying"].includes(view.phase))
+    livePanel({add,body,role,request,base});
   if (role === "learner" && view.phase === "studying") await lesson(base);
   formFor(role, view, market, base);
   await workspace({ add, request, perform, refresh, body, role, view, base });

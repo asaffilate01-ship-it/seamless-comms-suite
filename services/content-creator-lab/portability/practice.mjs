@@ -1,3 +1,4 @@
+import {airPlans,airBank} from '../curriculum/aviation.mjs';
 import { learningStore } from "./learning-store.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { records, analytics, requireValue } from "./records.mjs";
@@ -5,6 +6,7 @@ import { cases, plans } from "../curriculum/pilots.mjs";
 import { faBank } from "../curriculum/programmes.mjs";
 import { randomUUID } from "node:crypto";
 export function bankFor(org, plan = "",source) {
+  if(airPlans.some(([key])=>key===plan))return airBank(org,plan);
   if(plan==="fa2627") return faBank(org,source);
   const digital=(!plan||plan==="year")&&["skillfinch","unipathway"].includes(org);
   const keys = new Set(
@@ -20,7 +22,7 @@ export function bankFor(org, plan = "",source) {
       options,
       key,
       outcome,
-    }));
+    })).concat(plan ? [] : airPlans.flatMap(([id])=>airBank(org,id)));
 }
 // Private rehearsal per authenticated editor. No production grades, external transport or learner identifiers.
 export function rehearsal() {
@@ -52,7 +54,7 @@ export function rehearsal() {
       mfa: true,
     };
     const store = records(entry.db, actor);
-    const programmes = plans
+    const programmes = [...plans,...airPlans]
       .filter((p) => p[2].split(" ").includes(org))
       .map(([id, title]) => ({ id, title }));
     const previous = entry.id ? store.resume(entry.id) : null;

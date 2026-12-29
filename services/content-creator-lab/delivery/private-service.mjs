@@ -1,3 +1,4 @@
+import {liveRooms} from './live.mjs';
 import {runCourse} from "../video/run-course.mjs";
 import {timetable} from "./timetable.mjs";
 import {authenticateWorker,exchangeSlot} from "./skillfinch-sync.mjs";
@@ -166,6 +167,7 @@ export function delivery(config, send = fetch, readSource) {
     db.close();
     throw e;
   }
+  const live=liveRooms(db,config);
   const connect = exchange(db, config, assigned);
   const accounts = lifecycle(db, config);
   const poll=engagement(db,config);
@@ -219,7 +221,7 @@ export function delivery(config, send = fetch, readSource) {
         for(const k of keys){
           const entry=assigned.get(k);
           if(!entry || entry.staff[actor.role]!==actor.id)continue;
-          if(actor.role!=="learner" && !/\/(office|timetable|decisions|exchange|series|scorm12|scorm2004)$/.test(url.pathname))continue;
+          if(actor.role!=="learner" && !/\/(office|live|timetable|decisions|exchange|series|scorm12|scorm2004)$/.test(url.pathname))continue;
           try{evidence.set(k,await refresh(config,k,db,readSource))}catch{}
         }
       }
@@ -271,6 +273,10 @@ export function delivery(config, send = fetch, readSource) {
         course = op.edition(actor, id, run.course),
         route = parts.join("/");
       const view = op.view(actor, id);
+      if(route==="live"){
+        check(config.requireRelease && (method==="GET"||method==="POST") && !releaseIssues(scope,id,course).length);
+        return reply(200,live(id,actor,course,view?.phase,method==="POST"?JSON.parse(body):undefined));
+      }
       if(route==="timetable"){
         check(method==="GET"||method==="POST");
         const verify=()=>mine([id,run]) && ["planned","studying"].includes(op.view(actor,id)?.phase)
@@ -566,6 +572,7 @@ export function httpService(service) {
     ["/ai-workshop.js", ["../web/ai-workshop.js", "text/javascript"]],
     ["/desk.js", ["desk.js", "text/javascript"]],
     ["/editor.js", ["editor.js", "text/javascript"]],
+    ["/live.js", ["live.js", "text/javascript"]],
     ["/workspace.js", ["workspace.js", "text/javascript"]],
     ["/desk.css", ["desk.css", "text/css"]],
     [
