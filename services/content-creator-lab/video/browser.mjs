@@ -94,9 +94,16 @@ try {
       await p.setContent(html);
       for (const [i, expected] of ["urgent", "recall 0.67", "Tie"].entries()) {
         await p.selectOption("#classes", { index: i });
+        await p
+          .locator("#experiment select")
+          .selectOption({ label: ["urgent", "no", "tie"][i] });
         await p.locator("#experiment button").first().click();
         assert.ok(
           (await p.locator("#experiment").innerText()).includes(expected),
+        );
+        assert.match(
+          await p.locator("#experiment").innerText(),
+          /Practice 1\/1/,
         );
         await p.locator("#experiment button").last().click();
         assert.ok((await p.locator("#work").inputValue()).includes(expected));
@@ -115,6 +122,36 @@ try {
   }))
     await h(k).fill(v);
   await h("permit").check();
+  await page
+    .getByText("Course factory · bulk resources", { exact: true })
+    .click();
+  await h("queue").fill("https://youtu.be/Jzps8q2es7c");
+  await h("batch").click();
+  await page.waitForFunction(() => !document.body.inert);
+  assert.match(await h("progress").innerText(), /1 unavailable/);
+  await page.route(origin + "/video-discover", (r) =>
+    r.fulfill({
+      json: { links: ["https://www.youtube.com/watch?v=Jzps8q2es7c"] },
+    }),
+  );
+  await h("collection").fill("https://youtube.com/@demo");
+  await h("discover").click();
+  await page.waitForFunction(() => !document.body.inert);
+  assert.match(await h("progress").innerText(), /1 distinct/);
+  await page.route(origin + "/video-captions", (r) =>
+    r.fulfill({
+      json: {
+        url: r.request().postDataJSON().url,
+        vtt: "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nExample sales rate",
+      },
+    }),
+  );
+  await h("batch").click();
+  await page.waitForFunction(() => !document.body.inert);
+  assert.match(await h("progress").innerText(), /1 added/);
+  await h("sources")
+    .getByRole("button", { name: "Remove", exact: true })
+    .click();
   await h("files").setInputFiles(
     [1, 2, 3].map((i) => ({
       name: "demo" + i + ".vtt",
@@ -130,6 +167,14 @@ try {
   await page.getByText("My institution library", { exact: true }).click();
   await click("Find recordings");
   assert.match(await h("results").innerText(), /demo1/);
+  await h("results").locator("textarea").fill("Compare two examples");
+  await click("Save teaching note");
+  await h("term").fill("two examples");
+  await click("Find recordings");
+  assert.equal(
+    await h("results").locator("textarea").inputValue(),
+    "Compare two examples",
+  );
   await h("compare").click();
   await h("map").locator("summary").click();
   assert.match(await h("map").innerText(), /Compare figures/);
@@ -150,6 +195,13 @@ try {
     await h("map").locator("textarea").nth(i).fill(v);
   await click("Use my writing");
   const report = await save("[data-k=export]");
+  await h("diff").setInputFiles({
+    name: "earlier.json",
+    mimeType: "application/json",
+    buffer: report,
+  });
+  await page.waitForFunction(() => !document.body.inert);
+  assert.match(await h("changes").innerText(), /0 changes/);
   await h("restore").setInputFiles({
     name: "staff.json",
     mimeType: "application/json",
@@ -166,6 +218,9 @@ try {
     /private-key-999|staff-decision-999|private-source/,
   );
   for (const id of [
+    "#epub",
+    "#learnerBundle",
+    "#staffBundle",
     "#pptx",
     "#class",
     "#workbook",

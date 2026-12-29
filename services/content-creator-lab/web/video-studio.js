@@ -1,3 +1,4 @@
+import { changeReview, intake, technique } from "./factory.js";
 import { lesson } from "./course.js";
 import { align, canonical, draft, parseTrack, time } from "./evidence.js";
 import { labs, workshopLesson, practiceLab } from "./ai-workshop.js";
@@ -13,6 +14,7 @@ export function studio(root, org, api, safe, download, apply) {
  <label><input type="checkbox" data-k="permit"> I can use this material and retain extracts for this institution.</label>
  <div class="bar"><label>YouTube link<input type="url" data-k="url" placeholder="https://youtu.be/…"></label>
  <label>Caption language<input data-k="lang" value="en" maxlength="12"></label><button data-k="get">Fetch captions</button></div>
+ <div data-k="factory"></div>
  <label>Or choose VTT, SRT or processed media JSON files<input type="file" multiple data-k="files" accept=".vtt,.srt,.json"></label>
  <p>Use matching track names without personal identifiers. Choose up to 12 sources. Each file must be under 4 MB. For local speech and frame extraction use the staff intake tool.</p>
  <div data-k="sources"></div>
@@ -28,7 +30,9 @@ export function studio(root, org, api, safe, download, apply) {
  <label>Outcome list (.txt)<input type="file" accept=".txt" data-k="syllabus"></label>
  <label>One authorised outcome summary per line<textarea data-k="goals" rows="5"></textarea></label>
  <button data-k="compare">Compare sources</button>
+ <button data-k="generate">Draft remaining reviewed lessons on this device</button>
  <p data-k="status" role="status"></p><div data-k="map"></div>
+ <label>Compare with an earlier staff report without replacing work<input type="file" accept=".json" data-k="diff"></label><div role="status" data-k="changes"></div>
  <label>Reopen a private evidence report for these same sources<input type="file" accept=".json" data-k="restore"></label>
  <div class="bar"><button data-k="export">Save staff evidence report</button><button data-k="create">Open draft in editor</button></div>
  <p>Each outcome creates one class with six editable slides. Review explanations, assessment keys and rights before using the existing save and review actions. No automatic publication.</p>
@@ -62,6 +66,11 @@ export function studio(root, org, api, safe, download, apply) {
   }
   function add(batch) {
     permission();
+    if (
+      rows.length &&
+      !confirm("Adding tracks will reset the comparison and notes. Continue?")
+    )
+      throw Error("Selection unchanged.");
     const all = [...sources, ...batch];
     if (
       all.length > 12 ||
@@ -75,6 +84,16 @@ export function studio(root, org, api, safe, download, apply) {
     sources.push(...batch);
     list();
   }
+  intake({
+    root: get("factory"),
+    safe,
+    api,
+    permission,
+    add,
+    sources,
+    get,
+    val,
+  });
   get("find").onclick = () => {
     const q = val("query").toLowerCase(),
       hits = get("hits");
@@ -123,6 +142,11 @@ export function studio(root, org, api, safe, download, apply) {
           " ",
       );
       btn(p, "Remove", () => {
+        if (
+          rows.length &&
+          !confirm("Remove this track and reset the comparison and notes?")
+        )
+          return;
         sources.splice(n, 1);
         list();
       });
@@ -141,12 +165,28 @@ export function studio(root, org, api, safe, download, apply) {
       term: val("term"),
     });
     el(out, "p", results.length + " tracks");
-    for (const { label, digest, created, rights } of results) {
+    for (const { label, digest, created, rights, note } of results) {
       const p = el(
         out,
         "p",
         label + " · " + created.slice(0, 10) + " · " + rights + " ",
       );
+      const memo = el(
+        el(p, "label", "Private teaching techniques, timestamps and pitfalls"),
+        "textarea",
+        "",
+      );
+      memo.maxLength = 2000;
+      memo.value = note || "";
+      btn(p, "Save teaching note", async () => {
+        permission();
+        await api("video-library", {
+          action: "annotate",
+          digest,
+          note: memo.value,
+        });
+        say("Teaching note saved with the track.");
+      });
       btn(p, "Add source", async () => {
         permission();
         add([await api("video-library", { action: "get", digest })]);
@@ -277,6 +317,12 @@ export function studio(root, org, api, safe, download, apply) {
                 m.text
               : "No candidate"),
         );
+        if (m && technique(m.text).length)
+          el(
+            p,
+            "strong",
+            " · Possible technique · " + technique(m.text).join(", "),
+          );
         if (
           m &&
           sources[j].label.startsWith("https://www.youtube.com/watch?v=") &&
@@ -310,7 +356,7 @@ export function studio(root, org, api, safe, download, apply) {
         r.lesson = null;
         preview.textContent = "Build again after revising your decision.";
       };
-      btn(d, "Draft on this device", async () => {
+      r.generate = async () => {
         permission();
         if (val("language") !== (org === "traindirekt" ? "Deutsch" : "English"))
           throw Error(
@@ -326,7 +372,8 @@ export function studio(root, org, api, safe, download, apply) {
             evidence: r.matches.filter(Boolean).map((x) => x.text),
           }),
         );
-      });
+      };
+      btn(d, "Draft on this device", r.generate);
       const explanation = input(d, "Your original explanation"),
         worked = input(d, "Worked example"),
         question = input(d, "Quiz question"),
@@ -389,6 +436,8 @@ export function studio(root, org, api, safe, download, apply) {
         }));
         keep(lesson);
       });
+      r.hasWriting = () =>
+        [explanation, worked, question, key].some((x) => x.value.trim());
       const previous = saved?.rows[n];
       if (previous) {
         r.decision.value = previous.decision;
@@ -398,6 +447,50 @@ export function studio(root, org, api, safe, download, apply) {
       return r;
     });
   }
+  get("generate").onclick = safe(async () => {
+    meta();
+    const ready = rows.filter(
+      (r) => !r.lesson && !r.hasWriting() && r.decision.value.trim(),
+    );
+    if (!ready.length)
+      return say(
+        "No pending reviewed lessons. Complete a decision or apply your own writing.",
+      );
+    for (const [i, r] of ready.entries()) {
+      say("Drafting " + (i + 1) + " of " + ready.length + " · " + r.goal);
+      try {
+        await r.generate();
+      } catch (e) {
+        say(
+          i + " drafted. Stopped at " + r.goal + ". Finished lessons retained.",
+        );
+        throw e;
+      }
+    }
+    say(ready.length + " drafted. Check each lesson and answer before review.");
+  });
+  get("diff").onchange = safe(async () => {
+    const f = get("diff").files[0];
+    get("diff").value = "";
+    const box = get("changes");
+    box.replaceChildren();
+    if (!f || f.size > 12000000)
+      throw Error("Choose a private report up to 12 MB.");
+    const changes = changeReview(org, JSON.parse(await f.text()), {
+      org,
+      meta: meta(),
+      sources: await fingerprints(),
+      rows: read(),
+    });
+    el(
+      box,
+      "strong",
+      "Comparison snapshot · " +
+        changes.length +
+        " changes. Repeat after edits.",
+    );
+    for (const message of changes) el(box, "p", message);
+  });
   get("restore").onchange = safe(async () => {
     permission();
     const f = get("restore").files[0];

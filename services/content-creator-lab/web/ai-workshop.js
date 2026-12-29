@@ -28,7 +28,16 @@ export function practiceLab(root, label, record) {
     fields.push(x);
     return x;
   }
-  let run;
+  let run, expected;
+  const prompt = {
+    neighbours: ["Predict the winning class", "urgent", "routine"],
+    threshold: [
+      "Predict whether all faults are caught with at most two false alarms",
+      "yes",
+      "no",
+    ],
+    retrieval: ["Predict the best match", "A", "B", "C", "tie", "abstain"],
+  }[kind];
   if (kind === "neighbours") {
     add(
       "p",
@@ -41,6 +50,10 @@ export function practiceLab(root, label, record) {
         .map((t) => ({ t, urgent: t >= 7, d: Math.abs(t - Number(x.value)) }))
         .sort((a, b) => a.d - b.d)
         .slice(0, +k.value);
+      expected =
+        rows.filter((r) => r.urgent).length > rows.length / 2
+          ? "urgent"
+          : "routine";
       return (
         "Wait " +
         x.value +
@@ -65,6 +78,7 @@ export function practiceLab(root, label, record) {
       const count = (xs) => xs.filter((v) => v >= +t.value).length,
         tp = count([0.35, 0.7, 0.95]),
         fp = count([0.1, 0.4, 0.8]);
+      expected = tp === 3 && fp <= 2 ? "yes" : "no";
       return (
         "Threshold " +
         t.value +
@@ -101,6 +115,11 @@ export function practiceLab(root, label, record) {
           score: [...words(s)].filter((w) => asked.has(w)).length,
         }))
         .sort((a, b) => b.score - a.score);
+      expected = !scores[0].score
+        ? "abstain"
+        : scores[0].score === scores[1].score
+          ? "tie"
+          : scores[0].id;
       return (
         "Query “" +
         query.value +
@@ -115,12 +134,15 @@ export function practiceLab(root, label, record) {
       );
     };
   }
+  const prediction = add("select", "", add("label", prompt[0] + " "));
+  for (const v of ["Explore without scoring", ...prompt.slice(1)])
+    add("option", v, prediction);
   const btn = add("button", "Run experiment"),
     out = add("p", ""),
     save = add("button", "Append result to notes");
   out.setAttribute("role", "status");
   save.disabled = true;
-  fields.forEach(
+  [...fields, prediction].forEach(
     (x) =>
       (x.oninput = () => {
         out.textContent = "";
@@ -134,7 +156,17 @@ export function practiceLab(root, label, record) {
       save.disabled = true;
       return;
     }
-    out.textContent = run();
+    const details = run();
+    out.textContent =
+      (prediction.selectedIndex > 0
+        ? "Practice " +
+          (prediction.value === expected ? "1/1" : "0/1") +
+          " · Your prediction " +
+          prediction.value +
+          " · Result " +
+          expected +
+          ". "
+        : "") + details;
     save.disabled = false;
   };
   save.onclick = () => {

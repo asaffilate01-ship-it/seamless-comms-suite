@@ -49,3 +49,21 @@ npm run test:interoperability
 ```
 
 The synthetic tests cover Studio, browser interactions and local PostgreSQL receivers. They do not establish live provisioning, source accuracy, real vendor exam alignment or external model availability.
+
+## Course factory and publication editions
+
+Open Video studio and AI labs in the signed-in institution. The same staff permissions apply to discovery, captions, library and file generation. All new output remains a draft.
+
+1. Enter the permission reference and confirm rights. Under Course factory paste individual links or discover a page from a YouTube playlist, @handle or channel ID. Discovery requests up to 50 IDs at a time (pages 1–50) on the enabled yt-dlp worker. A watch link with a list parameter expands the list only in the collection field. The browser queue holds up to 500 lines and clears on reload or institution change. Keep a private copy. A request processes at most the remaining space in the 12-track selection, sequentially. Save successful tracks and move failed URLs down before continuing.
+2. For local recordings use the batch command below. Select the generated track files together in the studio. Keep the staff index separately. Name batches uniquely when combining sets. The output directory must be new. A partial failure exits with status 1 and leaves successful tracks intact. Speech and OCR require the local dependencies above.
+3. Save tracks privately, find recordings and record teaching techniques and timestamps in private notes. Notes are searchable by the original staff member, have a 2,000-character limit, and are deleted with their track. The same database automatically adds the notes table and cleanup trigger on startup. Back up first. English and German keyword hints are prompts for inspection only.
+4. Map outcomes and review evidence. Batch drafting processes reviewed outcomes with no lesson or manual writing. It stops on the first model error and retains earlier results in the page. Save a private report before changing tracks. Compare a prior report for the same course title and institution after adding new sources. A comparison is advisory and never restores approval.
+5. Open the draft in the editor. Preview every learner-facing field, particularly model-generated answers. In Teaching materials select the learner ZIP for the EPUB, HTML player, workbook, practice paper, learner JSON and every learner deck. The private tutor ZIP contains the master, audit, slide timings, tutor guide, keys and staff decks. Store this separately. The EPUB follows the course language for metadata with English section headings. Review rendering and accessibility before publication.
+6. The shared edition ID fingerprints the learner content, school, language and class length. Check file hashes within each manifest separately. Tutor-only changes can retain the same learner ID. Hashes are not signatures. Export up to 96 MB of input files per ZIP. Split large courses into modules. Use the existing independent review, revision, withdrawal and private receiver processes. Downloading does not send a course anywhere.
+7. In an AI experiment choose a prediction before running it to see a practice mark and the computed result. Append it to notes if useful. These checks are visible locally and cannot certify a learner.
+
+```sh
+python3 video/batch.py --authorised --output /private/new-batch --model /private/model --ocr-every 30 /private/one.mp4 /private/two.mp4
+```
+
+Verification uses synthetic recordings, mocked collection and caption responses, temporary SQLite, local Chromium and nested archive checks. It does not establish provider access, independent academic approval, external publisher acceptance or a live LMS connection.
