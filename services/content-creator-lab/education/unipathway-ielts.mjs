@@ -6,9 +6,9 @@ import { records } from './lms-records.mjs'
 const requireValid = ok => { if (!ok) throw Error('Unverified IELTS record') }
 const uuid = value => typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value)
 const sources = new Map([
-  ['practice',['ielts_practice_submissions','student_id','submitted_at','track,unit_week,skill,reviewed_at']],
-  ['recording',['ielts_speaking_recordings','student_id','created_at','track,prompt_key,reviewed_at']],
-  ['lab',['interactive_lab_attempts','user_id','created_at','activity_id,lab_kind,feedback_at']]
+  ['practice',['ielts_practice_submissions','student_id','submitted_at','track,unit_week,skill,reviewed_at,reviewed_by']],
+  ['recording',['ielts_speaking_recordings','student_id','created_at','track,prompt_key,reviewed_at,reviewed_by']],
+  ['lab',['interactive_lab_attempts','user_id','created_at','activity_id,lab_kind,feedback_at,feedback_by']]
 ])
 const listening = [2,7,11,15,19,22]
 const speaking = [1,6,10,14,18,24]
@@ -30,13 +30,19 @@ function time(value) {
 }
 
 // Jobs come from the institution's protected runner. Never trust client-selected registration IDs.
-export async function deliverIelts(binding,job,send=fetch) {
+export function validateBinding(binding) {
   const {tenant,source,sourceKey,readToken,origin,key,privacyKey}=binding
-  const {kind,id,learner,registration}=job
-  requireValid([tenant,id,learner,registration].every(uuid) && job.tenant===tenant && sources.has(kind))
+  requireValid(uuid(tenant))
   requireValid(/^https:\/\/[a-z0-9.-]+$/.test(source)&&new URL(source).origin===source&&source!==origin)
   requireValid([sourceKey,readToken,privacyKey,key].every(s=>typeof s==='string'&&s.length>=32)&&
     new Set([sourceKey,readToken,privacyKey,key]).size===4)
+  records({org:'unipathway',origin,key})
+}
+export async function deliverIelts(binding,job,send=fetch) {
+  validateBinding(binding)
+  const {tenant,source,sourceKey,readToken,origin,key,privacyKey}=binding
+  const {kind,id,learner,registration}=job
+  requireValid([tenant,id,learner,registration].every(uuid) && job.tenant===tenant && sources.has(kind))
   const lrs=records({org:'unipathway',origin,key},send)
   const [table,user,at,fields]=sources.get(kind)
   const query=new URLSearchParams({select:['id','tenant_id',user,at,fields].join(','),id:'eq.'+id,
@@ -50,7 +56,12 @@ export async function deliverIelts(binding,job,send=fetch) {
   requireValid(row.id===id&&row.tenant_id===tenant&&row[user]===learner)
   const stamp=time(row[at]),review=row[kind==='lab'?'feedback_at':'reviewed_at']
   const feedback=review==null?null:time(review)
-  requireValid(!feedback||feedback>=stamp)
+  const reviewer=row[kind==='lab'?'feedback_by':'reviewed_by']
+  requireValid(!feedback||(feedback>=stamp&&uuid(reviewer)&&reviewer!==learner))
+  if(job.snapshot) {
+    const {track,created,reviewed}=job.snapshot
+    requireValid((kind==='lab'||row.track===track)&&created===row[at]&&reviewed===(review??null))
+  }
   const sign=(...parts)=>createHmac('sha256',privacyKey).update(JSON.stringify([tenant,...parts])).digest('hex')
   const account={homePage:'https://unipathway.pk',name:sign('learner',learner)}
   const uri='https://unipathway.pk/activities/ielts/'+activity(kind,row)
@@ -67,6 +78,7 @@ export async function deliverIelts(binding,job,send=fetch) {
     const query={statementId}
     const put=await lrs('statements',{method:'PUT',query,headers:{'content-type':'application/json'},body:JSON.stringify(body)})
     await put.body?.cancel()
+    if(put.status===409)throw Error('Statement conflict')
     requireValid(put.status===204)
     const get=await lrs('statements',{query})
     requireValid(get.status===200)

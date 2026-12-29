@@ -14,6 +14,7 @@
     "test:aviation": "AIR_TEST=1 node education/cloud.test.mjs",
     "test:interoperability": "node portability/series-browser.mjs && node portability/lab-browser.mjs",
     "start": "node hosted.js",
+    "sync:ielts": "node education/ielts-sync.mjs",
     "start:lrs": "node portability/central.mjs",
     "build:inventory": "node portability/backfill.mjs",
     "build:standards": "node portability/standards.mjs",
