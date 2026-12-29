@@ -3,21 +3,21 @@ import assert from "node:assert/strict";
 import { hosted } from "./hosted.js";
 import { catalog } from "./catalog.js";
 import { schools } from "./web/course.js";
-test("All institution drafts + Compass MFA, role and scope", async (t) => {
+test("All institution drafts + Omniqora MFA, role and scope", async (t) => {
   assert.deepEqual(Object.keys(catalog), Object.keys(schools));
   let admin = true,
     verified = true;
   const app = hosted(
     {
-      COMPASS_URL: "https://example.invalid",
-      COMPASS_PUBLIC_KEY: "sb_publishable_mock",
-      STUDIO_GRANTS: JSON.stringify({ staff: ["skillfinch", "ilmvero"] }),
+      OQ_AUTH_URL: "https://example.invalid",
+      OQ_AUTH_PUBLIC_KEY: "sb_publishable_mock",
+      OQ_STUDIO_GRANTS: JSON.stringify({ staff: ["skillfinch", "ilmvero"] }),
     },
     async (path) =>
       Response.json(
-        path.includes("/user_roles")
+        path.includes("/rpc/is_platform_admin")
           ? admin
-            ? [{ role: "admin" }]
+            ? true
             : []
           : {
               id: "staff",
@@ -94,9 +94,10 @@ test("All institution drafts + Compass MFA, role and scope", async (t) => {
 });
 test("Production proxy enforces matching grant and scope before sending to Omniqora",async t=>{
   let sends=0;
-  const server=hosted({RENDER_SERVICE_ID:"srv-dcm5fbpksfps73cqgvvg",COMPASS_URL:"https://compass.invalid",COMPASS_PUBLIC_KEY:"sb_publishable_test",STUDIO_GRANTS:'{"staff":["skillfinch"]}'}, async (url,options)=>{
+  const server=hosted({RENDER_SERVICE_ID:"srv-dcm5fbpksfps73cqgvvg",OQ_AUTH_URL:"https://omniqora.invalid",OQ_AUTH_PUBLIC_KEY:"sb_publishable_test",OQ_STUDIO_GRANTS:'{"staff":["skillfinch"]}'}, async (url,options)=>{
     if(url.endsWith('/user'))return Response.json({id:'staff',factors:[{status:'verified',factor_type:'totp'}]});
-    if(url.includes('/user_roles'))return Response.json([{role:'admin'}]);
+    if(url.endsWith('?mode=identity'))return Response.json({provider:'omniqora',url:'https://native.invalid',key:'sb_publishable_test'});
+    if(JSON.parse(options.body).action==='access')return Response.json({subject:'staff',institutions:['skillfinch']});
     assert.equal(url,'https://omniqora.itechlounge.co.uk/api/education/v1');
     assert.equal(JSON.parse(options.body).institution,'skillfinch');
     assert.equal(options.redirect,'error');

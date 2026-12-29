@@ -13,10 +13,18 @@ import { equipment } from "./equipment.js";
 import { schools, kinds, materials, fields, validate } from "./course.js";
 const $ = (id) => document.getElementById(id),
   say = (t) => ($("status").textContent = t);
-const { url, key } = await (await fetch("/config")).json();
+const { url, key, sso } = await (await fetch("/config")).json();
+// Keep the one-time PKCE verifier across the redirect, never store bearer tokens on disk.
+const transient = new Map();
+const storage = {
+  getItem: k => k.endsWith("-code-verifier") ? sessionStorage.getItem(k) : transient.get(k) ?? null,
+  setItem: (k,v) => { if(k.endsWith("-code-verifier")) sessionStorage.setItem(k,v); else transient.set(k,v); },
+  removeItem: k => { if(k.endsWith("-code-verifier")) sessionStorage.removeItem(k); else transient.delete(k); },
+};
 const client = window.supabase.createClient(url, key, {
   auth: {
-    persistSession: false,
+    persistSession: Boolean(sso),
+    ...(sso ? {flowType:"pkce",storage,storageKey:"oq-native-lab"} : {}),
     detectSessionInUrl: false,
     autoRefreshToken: true,
   },
@@ -47,7 +55,7 @@ const resetOperations=operationPanel(api,safe);
 const check = ({ data, error }) => {
   if (error)
     throw Error(
-      "Compass could not verify this request. Check your details and try again.",
+      "Omniqora could not verify this request. Check your details and try again.",
     );
   return data;
 };
@@ -78,6 +86,10 @@ $("credentials").onsubmit = safe(async (e) => {
   const login = Object.fromEntries(new FormData(form));
   form.password.value = "";
   await client.auth.signInWithPassword(login).then(check);
+  await challenge();
+});
+async function challenge() {
+  $("sso").hidden=true;
   const factors = check(await client.auth.mfa.listFactors()).totp;
   factor = factors[0]?.id;
   $("credentials").hidden = true;
@@ -86,9 +98,27 @@ $("credentials").onsubmit = safe(async (e) => {
   $("enrol").hidden = !!factor;
   if (!factor)
     say(
-      "Enrol an authenticator for your Compass account on a private screen. Never share the QR code.",
+      "Enrol an authenticator for your Omniqora account on a private screen. Never share the QR code.",
     );
-});
+}
+if (sso) {
+  $("sso").hidden=false;
+  $("sso").onclick=safe(async()=>{
+    const redirectTo=new URL("/",location.origin);
+    redirectTo.searchParams.set("sso","return");
+    check(await client.auth.signInWithSSO({providerId:sso,options:{redirectTo:redirectTo.href}}));
+  });
+  const query=new URLSearchParams(location.search);
+  if(query.get("sso")==="return"){
+    const code=query.get("code");
+    history.replaceState(null,"","/");
+    await safe(async()=>{
+      if(!code)throw Error("SSO was not completed. Sign in again.");
+      check(await client.auth.exchangeCodeForSession(code));
+      await challenge();
+    })();
+  }
+}
 $("enrol").onclick = safe(async () => {
   const result = check(
     await client.auth.mfa.enroll({

@@ -29,13 +29,13 @@ export async function deliver(institution,space,rpc,targets,remote=fetch,expecte
   return expected && event.id!==expected ? 'pending' : 'staged';
 }
 
-export async function service(request,{compass,rpc,targets,remote=fetch}) {
+export async function service(request,{identity,rpc,targets,remote=fetch}) {
   try {
     if (request.method!=='POST' || request.headers.get('content-type')!=='application/json') return reply({},405);
     const authorization=request.headers.get('authorization');
     if(!authorization?.startsWith('Bearer ') || authorization.length>16000) return reply({},401);
     const auth=async path=>{
-      const r=await remote(compass.url+path,{headers:{authorization,apikey:compass.key},
+      const r=await remote(identity.url+path,{headers:{authorization,apikey:identity.key},
         redirect:'error',signal:AbortSignal.timeout(8000)});
       return r.ok?r.json():null;
     };
@@ -43,8 +43,7 @@ export async function service(request,{compass,rpc,targets,remote=fetch}) {
     if(!uuid.test(user?.id)||!user.factors?.some(f=>f.status==='verified'&&f.factor_type==='totp'))return reply({},403);
     const claims=JSON.parse(atob(authorization.split('.')[1].replaceAll('-','+').replaceAll('_','/')));
     if(claims.sub!==user.id||claims.aal!=='aal2'||!(claims.exp>Date.now()/1000))return reply({},403);
-    const roles=await auth('/rest/v1/user_roles?select=role&user_id=eq.'+user.id+'&role=eq.admin');
-    if(!Array.isArray(roles)||!roles.some(r=>r.role==='admin'))return reply({},403);
+    // The native course RPC checks active tenant, entitlement and distinct staff roles.
     const reader=request.body.getReader(),decoder=new TextDecoder();
     let bytes=0,raw='';
     for(;;){
@@ -54,6 +53,21 @@ export async function service(request,{compass,rpc,targets,remote=fetch}) {
       raw+=decoder.decode(value,{stream:true});
     }
     const {institution,action,data}=JSON.parse(raw+decoder.decode());
+    if(action==='access'){
+      // Probe membership without triggering delivery or returning draft metadata.
+      const grants=await Promise.all(institutions.map(async institution=>{
+        const space=await rpc('omni_course_space_v1',{p_institution:institution});
+        if(!uuid.test(space))return null;
+        try {
+          const rows=await rpc('omni_course_v1',{p_space:space,p_subject:user.id,p_action:'list',p_data:{institution}});
+          return Array.isArray(rows)?institution:null;
+        } catch(e) {
+          if(e?.code==='42501')return null;
+          throw e;
+        }
+      }));
+      return reply({subject:user.id, institutions:grants.filter(Boolean)});
+    }
     if(!institutions.includes(institution)||!['list','save','approve','read','review','review_step','live'].includes(action))return reply({},403);
     const space=await rpc('omni_course_space_v1',{p_institution:institution});
     if(!uuid.test(space))return reply({},403);

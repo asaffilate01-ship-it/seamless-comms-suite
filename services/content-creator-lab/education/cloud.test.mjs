@@ -68,7 +68,7 @@ for(const institution of institutions){
  assert.equal((await receive({institution,probe:true},token)).ready,true);
  const remote=async(url,opt)=>{
    if(url.endsWith('/user'))return Response.json({id:actor,factors:[{status:'verified',factor_type:'totp'}]});
-   if(url.includes('/user_roles'))return Response.json([{role:'admin'}]);
+
    assert.equal(url,'https://'+institution+'.invalid/rest/v1/rpc/'+(institution==='aviation'?'oq_aviation_stage_v1':'oq_stage_v1'));
    const event=JSON.parse(opt.body).p_event;
    if(process.env.STUDIO_VIDEO_TEST==='1'){
@@ -90,7 +90,7 @@ for(const institution of institutions){
    if(drop){drop=false;throw Error('Lost acknowledgement')}
    return Response.json(r)
  };
- const call=(action,data={},aal='aal2')=>service(new Request('https://test.invalid',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer x.'+Buffer.from(JSON.stringify({sub:actor,aal,exp:Date.now()/1000+120})).toString('base64url')+'.x'},body:JSON.stringify({action,institution,data})}),{rpc,remote,targets:{[institution]:{url:'https://'+institution+'.invalid',key:'test'}},compass:{url:'https://test.invalid',key:'test'}});
+ const call=(action,data={},aal='aal2')=>service(new Request('https://test.invalid',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer x.'+Buffer.from(JSON.stringify({sub:actor,aal,exp:Date.now()/1000+120})).toString('base64url')+'.x'},body:JSON.stringify({action,institution,data})}),{rpc,remote,targets:{[institution]:{url:'https://'+institution+'.invalid',key:'test'}},identity:{url:'https://test.invalid',key:'test'}});
  assert.equal((await call('list',{},'aal1')).status,403);
  const data={id,revision:0,draft};
  assert.equal((await call('save',data)).status,200);

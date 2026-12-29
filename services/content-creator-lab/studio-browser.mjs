@@ -5,8 +5,8 @@ import assert from "node:assert/strict";
 import { pack } from "./curriculum/pilots.mjs";
 import JSZip from "jszip";
 const app = hosted({
-  COMPASS_URL: "https://example.invalid",
-  COMPASS_PUBLIC_KEY: "sb_publishable_local",
+  OQ_AUTH_URL: "https://example.invalid",
+  OQ_AUTH_PUBLIC_KEY: "sb_publishable_local",
 });
 app.listen(0, "127.0.0.1");
 await once(app, "listening");

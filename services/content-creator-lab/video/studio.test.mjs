@@ -224,14 +224,14 @@ test("the hosted routes check authentication, MFA and grants before storage", as
   const server = hosted(
     {
       OQ_VIDEO_DB: join(dir, "tracks.db"),
-      COMPASS_URL: "https://example.invalid",
-      COMPASS_PUBLIC_KEY: "sb_publishable_test",
-      STUDIO_GRANTS: JSON.stringify({ author: ["skillfinch"] }),
+      OQ_AUTH_URL: "https://example.invalid",
+      OQ_AUTH_PUBLIC_KEY: "sb_publishable_test",
+      OQ_STUDIO_GRANTS: JSON.stringify({ author: ["skillfinch"] }),
     },
     async (url) =>
       Response.json(
-        url.includes("user_roles")
-          ? [{ role: "admin" }]
+        url.includes("is_platform_admin")
+          ? true
           : {
               id: "author",
               factors: [{ status: "verified", factor_type: "totp" }],
