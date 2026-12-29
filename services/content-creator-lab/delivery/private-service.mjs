@@ -1,3 +1,4 @@
+import {runCourse} from "../video/run-course.mjs";
 import {timetable} from "./timetable.mjs";
 import {authenticateWorker,exchangeSlot} from "./skillfinch-sync.mjs";
 import {onRoster} from "./staff-link.mjs";
@@ -144,7 +145,7 @@ export function delivery(config, send = fetch, readSource) {
         bind("weekly/"+key,lecture);
         bind("lecture/"+lecture,key);
       }else check(!db.prepare("select 1 from binding where slot=?").get("weekly/"+key));
-      const course = specialCourse(org,plan,config.faDraft) ?? pack(plan, org);
+      const course = plan==="video" ? runCourse(config,key) : specialCourse(org,plan,config.faDraft) ?? pack(plan, org);
       bind("run/" + key, [
         Object.entries(staff).sort(),
         registration,
@@ -562,6 +563,7 @@ export function delivery(config, send = fetch, readSource) {
 export function httpService(service) {
   const files = new Map([
     ["/", ["desk.html", "text/html"]],
+    ["/ai-workshop.js", ["../web/ai-workshop.js", "text/javascript"]],
     ["/desk.js", ["desk.js", "text/javascript"]],
     ["/editor.js", ["editor.js", "text/javascript"]],
     ["/workspace.js", ["workspace.js", "text/javascript"]],

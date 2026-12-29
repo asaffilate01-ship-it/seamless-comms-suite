@@ -317,3 +317,9 @@ video {
 #editionHub output{display:block;font-weight:bold}
 #editionHub p{white-space:pre-wrap}
 #editionHub button{margin:4px}
+
+#videoStudio button { margin: 6px 6px 6px 0; }
+#videoStudio input[type="checkbox"] { width: 20px; min-height: 20px; vertical-align: middle; accent-color: #4241aa; }
+#videoStudio pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+#videoStudio [role="status"]:not(:empty) { padding: 12px; background: #e4f5fa; color: #123955; }
+#videoStudio .bar > label { min-width: 0; flex: 1 1 175px; }

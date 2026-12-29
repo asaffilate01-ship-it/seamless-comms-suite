@@ -1,3 +1,9 @@
+import {draft as videoDraft} from "../web/evidence.js";
+import {labs,workshopLesson} from "../web/ai-workshop.js";
+function videoCourse(org) {
+ return videoDraft(org,{title:"Synthetic lab",version:"1",board:"Test",rights:"Synthetic",level:"Introduction",authorised:true,minutes:90,reference:"Test"},
+   Object.entries(labs).map(([lab,v])=>({goal:v[1],lesson:workshopLesson(lab),lab,refs:[{source:0,at:3}],decision:"PRIVATE_VIDEO_DECISION"})));
+}
 import {queries} from "../delivery/sync.mjs";
 import {stageMapping} from "./mapping.mjs";
 import {privateFA} from "../curriculum/programmes.mjs";
@@ -35,7 +41,7 @@ for(const institution of institutions){
  const schema=institution==='aviation'?'oq_aviation_inbox':'oq_inbox';
  const receiveName=institution==='aviation'?'oq_aviation_stage_v1':'oq_stage_v1';
  const fa=process.env.EDU_TEST_FA_DIR && ({skillfinch:'SkillFinch',unipathway:'UniPathway'})[institution];
- const draft=fa?privateFA(institution,JSON.parse(readFileSync(process.env.EDU_TEST_FA_DIR+'/'+fa+'.json','utf8'))):process.env.HYBRID_TEST==='1' && institution==='skillfinch'?pack('accounts',institution):
+ const draft=process.env.STUDIO_VIDEO_TEST==='1'?videoCourse(institution):fa?privateFA(institution,JSON.parse(readFileSync(process.env.EDU_TEST_FA_DIR+'/'+fa+'.json','utf8'))):process.env.HYBRID_TEST==='1' && institution==='skillfinch'?pack('accounts',institution):
  process.env.HYBRID_TEST==='1' && institution==='unipathway'?annual(institution):catalog[institution],space=uuid(),connector=uuid(),id=uuid(),token=randomBytes(32).toString('hex');
  classes+=draft.classes.length;
  await db.exec(`insert into course_studio.spaces values ('${space}','${tenant}','${institution}','omniqora',true);
@@ -61,6 +67,11 @@ for(const institution of institutions){
    if(url.includes('/user_roles'))return Response.json([{role:'admin'}]);
    assert.equal(url,'https://'+institution+'.invalid/rest/v1/rpc/'+(institution==='aviation'?'oq_aviation_stage_v1':'oq_stage_v1'));
    const event=JSON.parse(opt.body).p_event;
+   if(process.env.STUDIO_VIDEO_TEST==='1'){
+     assert.equal(event.content.classes.length,3);
+     assert.ok(event.content.classes[1].lab.startsWith("[AI:threshold]"));
+     assert(!JSON.stringify(event).includes("PRIVATE_VIDEO_DECISION"));
+   }
    if(fa)assert.ok(event.content.classes.length===32&&event.content.classes.every(x=>x.slides.length===8));
    assert(!JSON.stringify(event).includes('"answer":'));
    const r=await receive(event,opt.headers['x-oq-delivery']);

@@ -195,7 +195,7 @@ const { chromium } = require("playwright"),
         () => document.getElementById("lesson").options.length === 48,
       );
       assert.equal(errors.length, 0);
-      await page.locator("#sessionPanel summary").click();
+      await page.locator("#sessionPanel > summary").click();
       await page.fill(
         "#meeting",
         "https://teams.microsoft.com.invalid/meet/123",
@@ -262,7 +262,7 @@ const { chromium } = require("playwright"),
         "flashcard",
       );
       await page.click("#upload");
-      assert.match(await page.innerText("#status"), /six plain slides/);
+      assert.match(await page.innerText("#status"), /Interactive slides require a separate export/);
       if (!(await page.isVisible("#slideCount")))
         await page
           .getByText("Hybrid curriculum and syllabus revisions")

@@ -1,3 +1,5 @@
+import { captionRoute } from "./video/captions.mjs";
+import { library as videoLibrary } from "./video/library.mjs";
 import { teacherFile } from "./delivery/teacher.mjs";
 import { simulator } from "./delivery/simulator.mjs";
 import { sequencePackage } from "./portability/pack.mjs";
@@ -15,6 +17,9 @@ import { deck, handbook, assessment, player } from "./exports.js";
 import { schools, learner, validate } from "./web/course.js";
 
 const assets = {
+  "/video-studio.js": "web/video-studio.js",
+  "/evidence.js": "web/evidence.js",
+  "/ai-workshop.js": "web/ai-workshop.js",
   "/operations.js": "web/operations.js",
   "/inspect.js": "web/inspect.js",
   "/practice.js": "web/practice.js",
@@ -40,6 +45,8 @@ export function hosted(env, remote = fetch) {
   const cloud =
     env.RENDER_SERVICE_ID === "srv-dcm5fbpksfps73cqgvvg" &&
     !env.OQ_EDUCATION_SPACES;
+  const captions = captionRoute(env);
+  const tracks = videoLibrary(env.OQ_VIDEO_DB);
   const practice = rehearsal();
   const simulate = simulator();
   const grants = JSON.parse(env.STUDIO_GRANTS || "{}");
@@ -156,6 +163,11 @@ export function hosted(env, remote = fetch) {
       const body = JSON.parse(Buffer.concat(parts));
       const { org, i, course, format } = body;
       if (!orgs.includes(org)) return send({}, 403);
+      if (path === "/video-captions") return await captions(body, send);
+      if (path === "/video-library") {
+        if (!env.OQ_VIDEO_DB) return send({}, 503);
+        return send(tracks(org, user.id, body));
+      }
       if (path === "/operations") return send(simulate(org, user.id, body));
       if (path === "/question-bank")
         return send(
