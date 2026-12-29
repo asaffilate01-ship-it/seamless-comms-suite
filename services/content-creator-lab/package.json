@@ -10,7 +10,8 @@
     "node": ">=24.0.0"
   },
   "scripts": {
-    "test:delivery": "node delivery/desk-browser.mjs",
+    "test:delivery": "node delivery/desk-browser.mjs && node delivery/live-browser.mjs",
+    "test:aviation": "AIR_TEST=1 node education/cloud.test.mjs",
     "test:interoperability": "node portability/series-browser.mjs && node portability/lab-browser.mjs",
     "start": "node hosted.js",
     "start:delivery": "node delivery/private-service.mjs",
@@ -19,7 +20,7 @@
     "test:staff-browser": "node delivery/staff-browser.mjs",
     "test:video": "node --test video/studio.test.mjs && python3 video/test_intake.py && node video/browser.mjs",
     "test:video-storage": "STUDIO_VIDEO_TEST=1 node education/cloud.test.mjs",
-    "test": "node --test video/studio.test.mjs delivery/timetable.test.mjs delivery/intake.test.mjs delivery/readers.test.mjs delivery/preflight.test.mjs delivery/engagement.test.mjs delivery/system.test.mjs delivery/private.test.mjs delivery/operations.test.mjs portability/portable.test.mjs curriculum/library.test.mjs hosted.test.js device.test.js education/gateway.test.mjs",
+    "test": "node --test delivery/live.test.mjs curriculum/aviation.test.mjs curriculum/academic-review.test.mjs education/academic-plan.test.mjs video/studio.test.mjs delivery/timetable.test.mjs delivery/intake.test.mjs delivery/readers.test.mjs delivery/preflight.test.mjs delivery/engagement.test.mjs delivery/system.test.mjs delivery/private.test.mjs delivery/operations.test.mjs portability/portable.test.mjs curriculum/library.test.mjs hosted.test.js device.test.js education/gateway.test.mjs",
     "test:storage": "node education/storage.test.mjs && node education/cloud.test.mjs",
     "test:browser": "node devices.cjs && node portability/browser.mjs"
   },

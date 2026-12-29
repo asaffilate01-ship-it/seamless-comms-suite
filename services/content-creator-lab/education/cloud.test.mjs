@@ -1,3 +1,4 @@
+import {airCourse,airPlans,airReview,airBank} from '../curriculum/aviation.mjs';
 import {draft as videoDraft} from "../web/evidence.js";
 import {labs,workshopLesson} from "../web/ai-workshop.js";
 function videoCourse(org) {
@@ -41,7 +42,8 @@ for(const institution of institutions){
  const schema=institution==='aviation'?'oq_aviation_inbox':'oq_inbox';
  const receiveName=institution==='aviation'?'oq_aviation_stage_v1':'oq_stage_v1';
  const fa=process.env.EDU_TEST_FA_DIR && ({skillfinch:'SkillFinch',unipathway:'UniPathway'})[institution];
- const draft=process.env.STUDIO_VIDEO_TEST==='1'?videoCourse(institution):fa?privateFA(institution,JSON.parse(readFileSync(process.env.EDU_TEST_FA_DIR+'/'+fa+'.json','utf8'))):process.env.HYBRID_TEST==='1' && institution==='skillfinch'?pack('accounts',institution):
+ const air=process.env.AIR_TEST==='1'?airPlans[institutions.indexOf(institution)%airPlans.length][0]:null;
+ const draft=air?airCourse(institution,air):process.env.STUDIO_VIDEO_TEST==='1'?videoCourse(institution):fa?privateFA(institution,JSON.parse(readFileSync(process.env.EDU_TEST_FA_DIR+'/'+fa+'.json','utf8'))):process.env.HYBRID_TEST==='1' && institution==='skillfinch'?pack('accounts',institution):
  process.env.HYBRID_TEST==='1' && institution==='unipathway'?annual(institution):catalog[institution],space=uuid(),connector=uuid(),id=uuid(),token=randomBytes(32).toString('hex');
  classes+=draft.classes.length;
  await db.exec(`insert into course_studio.spaces values ('${space}','${tenant}','${institution}','omniqora',true);
@@ -71,6 +73,10 @@ for(const institution of institutions){
      assert.equal(event.content.classes.length,3);
      assert.ok(event.content.classes[1].lab.startsWith("[AI:threshold]"));
      assert(!JSON.stringify(event).includes("PRIVATE_VIDEO_DECISION"));
+   }
+   if(air){
+    assert.equal(event.content.classes.length,5);
+    for(const q of airBank(institution,air))assert(!JSON.stringify(event.content).includes(q.prompt));
    }
    if(fa)assert.ok(event.content.classes.length===draft.classes.length&&event.content.classes.every(x=>x.slides.length===draft.count));
    assert(!JSON.stringify(event).includes('"answer":'));
@@ -138,20 +144,21 @@ for(const institution of institutions){
   await db.exec("rollback");
   actor=reviewer;
  }
- const tasks=Object.fromEntries([...draft.classes.map((_,i)=>'lesson'+i),'assessment','delivery','rights','access'].map((k,i)=>[k,{kind:i<draft.classes.length?'outcome':k,lesson:i+1,prompt:'Independently check '+k,model:'Private explanation '+k,reference:'Guide page '+i}]));
+ const tasks=air?airReview(institution,air):Object.fromEntries([...draft.classes.map((_,i)=>'lesson'+i),'assessment','delivery','rights','access'].map((k,i)=>[k,{kind:i<draft.classes.length?'outcome':k,lesson:i+1,prompt:'Independently check '+k,model:'Private explanation '+k,reference:'Guide page '+i}]));
  const install=(subject,items)=>db.query(`insert into course_studio.academic_plan select space,course,revision,encode(sha256(convert_to(staff::text,'UTF8')),'hex'),repeat('a',64),repeat('b',64),$2,$3,$4,now()+interval '1 day',$5 from course_studio.revisions where course=$1`,[id,subject,moderator,reviewer,JSON.stringify(items)]);
  await assert.rejects(install(owner,tasks));
- await assert.rejects(install(solver,{...tasks,lesson0:undefined}));
+ const first=Object.keys(tasks)[0];
+ await assert.rejects(install(solver,{...tasks,[first]:undefined}));
  await install(solver,tasks);
  actor=solver;
  assert.equal((await call('read',one)).status,403);
  const report=async()=>await (await call('review',one)).json();
  assert((await report()).tasks.every(t=>t.model===null));
  const step=(task,step,evidence='Independent check recorded')=>call('review_step',{...one,task,step,evidence,citation:'Guide page 8'});
- assert.equal((await step('lesson0','compare')).status,403);
- assert.equal((await step('lesson0','accept')).status,403);
+ assert.equal((await step(first,'compare')).status,403);
+ assert.equal((await step(first,'accept')).status,403);
  for(const k in tasks)assert.equal((await step(k,'blind')).status,200);
- assert.equal((await step('lesson0','blind','Different result')).status,409);
+ assert.equal((await step(first,'blind','Different result')).status,409);
  assert((await report()).tasks.every(t=>t.model));
  for(const k in tasks)assert.equal((await step(k,'compare')).status,200);
  actor=moderator;

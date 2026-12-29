@@ -839,3 +839,30 @@ test("SkillFinch timed moves and cancellation use fresh release evidence, dedica
  e.revoked=true;save(e);
  assert.equal((await send({...read,session:next})).status,403);
 });
+
+for(const org of institutions)test(org+" live access follows authenticated role, current slot, cleared content and withdrawal",async t=>{
+ const f=setup(t,org),{e,save,course}=evidence(t,f)
+ const {call,act}=f
+ save(e)
+ await act('author','draft')
+ await act('reviewer','review',{rights:'R',accuracy:'A',assessment:'B',accessibility:'C',mapping:'D'})
+ await act('registrar','enrol',{route:'private',consent:'Yes',eligibility:'Yes',supportReview:'Yes',tutorCheck:'Yes'})
+ await act('finance','budget',{currency:org==='traindirekt'?'EUR':org==='unipathway'?'PKR':'GBP',minor:100,authority:'test',provider:'test',offer:'test',period:'2026'})
+ await act('tutor','session',{lesson:1,start:Date.now()-1000,room:'desk',mode:'live'})
+ const post=(role,action,revision,x={})=>call(role,'/live','POST',{action,revision,...x})
+ assert.equal((await post('tutor','start',0)).status,200)
+ assert.equal((await post('learner','move',1,{position:1})).status,409)
+ assert.equal((await call('finance','/live')).status,409)
+ const page=await (await call('learner','/live')).json()
+ assert.equal(page.body,course.classes[0].content.slides[0].body)
+ assert.deepEqual(Object.keys(page).sort(),['active','body','lesson','position','revision','title','total'])
+ assert.equal((await post('learner','signal',1,{value:'repeat'})).status,200)
+ assert.equal((await (await post('tutor','heartbeat',1)).json()).counts.repeat,1)
+ const conflicts=await Promise.all([1,2].map(position=>post('tutor','move',1,{position})))
+ assert.deepEqual(conflicts.map(x=>x.status).sort(),[200,409])
+ f.restart()
+ assert.equal((await (await call('learner','/live')).json()).revision,2)
+ save({...e,revoked:true})
+ assert.equal((await call('learner','/live')).status,403)
+ assert.equal((await post('tutor','heartbeat',2)).status,409)
+})

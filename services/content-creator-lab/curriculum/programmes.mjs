@@ -1,3 +1,4 @@
+import {airPlans,airCourse} from '../curriculum/aviation.mjs';
 import { createHash } from "node:crypto";
 import { annual, units } from "./year.mjs";
 import { validate, schools } from "../web/course.js";
@@ -336,6 +337,7 @@ export function faBank(org, source) {
   });
 }
 export function specialCourse(org, id, source) {
+  if(airPlans.some(([key])=>key===id))return airCourse(org,id);
   if (id === "fa2627") return privateFA(org, source);
   if (id === "year") return annual(org);
 }

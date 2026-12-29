@@ -1,3 +1,4 @@
+import {airPlans,airCourse} from './curriculum/aviation.mjs';
 import { workstation } from "./video/cut.mjs";
 import {edition,textbook} from "./video/editions.mjs";
 import {discoverRoute} from "./video/discovery.mjs";
@@ -181,7 +182,7 @@ export function hosted(env, remote = fetch) {
       if (path === "/operations") return send(simulate(org, user.id, body));
       if (path === "/question-bank")
         return send(
-          await questionArchive(bankFor(org)),
+          await questionArchive(bankFor(org,body.plan ?? "")),
           200,
           "application/octet-stream",
         );
@@ -224,7 +225,7 @@ export function hosted(env, remote = fetch) {
       if (path === "/pilots")
         return send(
           [
-            ...plans,
+            ...plans, ...airPlans,
             [
               "year",
               "Applied digital skills · 48 weeks",
@@ -235,7 +236,7 @@ export function hosted(env, remote = fetch) {
             .map(([id, title]) => ({ id, title })),
         );
       if (path === "/pilot")
-        return send(body.id === "year" ? annual(org) : pack(body.id, org));
+        return send(airPlans.some(([id])=>id===body.id) ? airCourse(org,body.id) : body.id === "year" ? annual(org) : pack(body.id, org));
       if (path === "/template") return send(catalog[org]);
       if (path !== "/file") return send({}, 404);
       const c = validate(course, true);
