@@ -10,7 +10,7 @@ export async function deliver(institution,space,rpc,targets,remote=fetch,expecte
   if (!binding || binding.institution!==institution || !uuid.test(binding.subject) ||
       !/^[0-9a-f]{64}$/.test(binding.token)) return 'unbound';
   const run = (action,event) => rpc('omni_course_v1',{
-    p_space:space,p_subject:binding.subject,p_action:action,p_data:{institution,event}
+    p_space:space,p_subject:binding.subject,p_action:'moderated_'+action,p_data:{institution,event}
   });
   const rows=await run('pending');
   if (!rows.length) return 'idle';
@@ -54,7 +54,7 @@ export async function service(request,{compass,rpc,targets,remote=fetch}) {
       raw+=decoder.decode(value,{stream:true});
     }
     const {institution,action,data}=JSON.parse(raw+decoder.decode());
-    if(!institutions.includes(institution)||!['list','save','approve','read'].includes(action))return reply({},403);
+    if(!institutions.includes(institution)||!['list','save','approve','read','review','review_step','live'].includes(action))return reply({},403);
     const space=await rpc('omni_course_space_v1',{p_institution:institution});
     if(!uuid.test(space))return reply({},403);
     const args={institution};
@@ -62,13 +62,14 @@ export async function service(request,{compass,rpc,targets,remote=fetch}) {
       if(!uuid.test(data?.id)||!Number.isSafeInteger(data.revision)||data.revision<0)return reply({},400);
       Object.assign(args,{id:data.id,revision:data.revision});
     }
+    if(action==='review_step')Object.assign(args,{task:data.task,step:data.step,evidence:data.evidence,citation:data.citation});
     if(action==='save'){
       const draft=validate(data.draft,true);
       if(draft.school!==schools[institution]||
           draft.classes.some((c,i)=>c.ids.length!==1||c.ids[0]!==i))return reply({},400);
       Object.assign(args,{draft,learner:project(draft,institution)});
     }
-    const result=await rpc('omni_course_v1',{p_space:space,p_subject:user.id,p_action:action,p_data:args});
+    const result=await rpc('omni_course_v1',{p_space:space,p_subject:user.id,p_action:action==='approve'?'moderated_approve':action,p_data:args});
     if(action==='approve'||action==='list'){
       // Commit approval before network delivery. Reopening a library retries the oldest outstanding event.
       const delivery=await deliver(institution,space,rpc,targets,remote,action==='approve'?result.id:null).catch(()=>'pending');

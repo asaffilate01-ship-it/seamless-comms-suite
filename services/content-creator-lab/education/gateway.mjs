@@ -56,7 +56,7 @@ export async function gateway(request, env = process.env, remote = fetch) {
         return reply({}, 403);
       subject = mapping.receiver;
     } else {
-      if (!["list", "read", "save", "approve"].includes(action))
+      if (!["list", "read", "save", "approve", "review", "review_step", "live"].includes(action))
         return reply({}, 403);
       const origin = new URL(env.COMPASS_URL);
       if (origin.protocol !== "https:") return reply({}, 403);
@@ -110,6 +110,7 @@ export async function gateway(request, env = process.env, remote = fetch) {
       revision: data?.revision,
       event: data?.event,
     };
+    if(action==="review_step") Object.assign(args,{task:data.task,step:data.step,evidence:data.evidence,citation:data.citation});
     if (action === "save") {
       args.draft = data.draft;
       args.learner = project(data.draft, institution);
@@ -125,7 +126,7 @@ export async function gateway(request, env = process.env, remote = fetch) {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          p_action: action,
+          p_action: connector || action==="approve" ? "moderated_"+action : action,
           p_subject: subject,
           p_space: mapping.space,
           p_data: args,

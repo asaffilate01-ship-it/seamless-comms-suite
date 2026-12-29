@@ -1,0 +1,233 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Course · Presenter and recorder</title><style>*{box-sizing:border-box}body{margin:0;background:#f4f5fa;color:#1d2143;font:16px/1.55 system-ui}header,footer,.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header,footer{padding:17px 5%}header{background:#161933;color:white}header span{color:#9392e1}header strong{margin-right:auto}main{max-width:1430px;margin:auto;padding:18px 4%}section,#replay,#capture{border:1px solid #dfe1ef;background:white;border-radius:18px;padding:22px;margin:12px 0}#gate{max-width:580px;margin:6vh auto;padding:clamp(20px,5vw,48px);border-top:6px solid #5544c4}button,input,textarea,select{font:inherit;max-width:100%;background:white;border:1px solid #c6c8df;border-radius:10px;color:#26234b;padding:10px 14px}button{font-weight:650;cursor:pointer;font-size:15px;min-height:44px}button:hover{background:#e7e7ff;color:#1d1e4b}button:disabled{opacity:.55;cursor:default}.primary,.selected{background:#5141bc;color:white;border:1px solid #5141bc}input:not([type=checkbox]),textarea,select,audio{display:block;width:100%;margin:8px 0 14px}textarea{min-height:85px}#mode{width:auto;margin:0}#layout{display:grid;grid-template-columns:minmax(0,2.25fr) minmax(310px,1fr);gap:20px;margin-top:18px}.bar{margin:12px 0}#stage{border-radius:20px;padding:clamp(20px,4vw,58px);min-height:48vh;background:#1b1c48;color:white;overflow-wrap:anywhere}#stage:fullscreen{overflow:auto;padding:7vw;border-radius:0}#stage:fullscreen p{font-size:clamp(22px,2.35vw,52px)}#stage small{color:#86e6de}small{font-weight:750;letter-spacing:.09em;color:#4c41a1}h1,h2{line-height:1.12;letter-spacing:-.035em;margin:.6em 0}h1{font-size:clamp(32px,3.5vw,60px)}#body{font-size:clamp(19px,1.6vw,29px);white-space:pre-line}#panel{margin:0;max-height:78vh;overflow:auto}#choices button{display:block;opacity:1;width:100%;text-align:left;margin-top:8px}aside,#captions:not(:empty){background:#cff7f0;color:#163a43;padding:16px;margin:14px 0;border-radius:12px}#captions{font-size:20px}.hint,footer{font-size:14px;color:#525b78}#notice,#banner:not(:empty){padding:12px 16px;border-radius:12px;background:#e3e4fb;margin-bottom:14px}#notice{position:sticky;top:0;z-index:5}#banner.rec,#notice,.danger{color:#891737;background:#ffe4e6}.row{border-top:1px solid #dfe1ef;padding:14px 0;overflow-wrap:anywhere}.row p{white-space:pre-line;margin:6px 0}.row button{margin:4px 5px 0 0}#layout.project{grid-template-columns:1fr}#layout.project #panel{max-height:none}#layout.project #stage{min-height:60vh}#layout.project #body{font-size:clamp(24px,2.7vw,50px)}[hidden]{display:none!important}:focus-visible{outline:4px solid #e08022;outline-offset:3px}
+@media(max-width:850px){#layout{grid-template-columns:minmax(0,1fr)}#panel{max-height:none}header{font-size:14px}#stage{min-height:32vh}.bar{gap:6px}main{padding:12px}section{padding:15px}}
+
+canvas{display:block;width:100%;background:#151b3c;border-radius:15px}canvas:fullscreen{object-fit:contain;height:100%}main{max-width:1400px}video{width:100%;max-height:70vh}#layout{grid-template-columns:minmax(0,3fr) minmax(295px,1fr)}#panel{max-height:none}#buttonBar{position:sticky;top:0;padding:8px 0;background:#f4f5fa;z-index:1}#liveText{white-space:pre-wrap}#cover{padding:0;margin:0;background:#101336}a{font-weight:650;color:#493aad}summary{cursor:pointer}#screen{border-radius:0}label{font-weight:580}#qaStatus{font-size:14px} @media(max-width:850px){#layout{grid-template-columns:minmax(0,1fr)}} button,select,input:not([type=checkbox]){min-height:52px;font:inherit}button{margin:3px;touch-action:manipulation}button[aria-pressed=true]{background:#ffce69;color:#16254b}#tools{margin-top:16px}#tools input,#tools select,#tools output,#tools meter{display:block;min-width:0;width:100%;margin:6px 0 14px}#tools output{line-height:1.5}#stage{aspect-ratio:16/9;min-height:0}.board #layout{display:block}.board #layout>div{max-width:min(100%,calc((100vh - 160px)*1.777));margin:auto}.board header,.board footer,.board section,.board #panel,.board details,.board #buttonBar,.board #chapter,.board #notice{display:none}.board main{padding:3px}.board .bar{gap:3px;justify-content:center}.board button{min-height:52px;font-size:16px;padding:8px}.board #touch{margin-top:4px}#stage:fullscreen{object-fit:contain}#privateNote{white-space:pre-wrap;overflow-wrap:anywhere}#stage{touch-action:manipulation}</style>
+<header><strong>◈ &nbsp; Omniqora <span>/</span> Course presenter</strong><span id="time" role=status>Ready · Local session</span></header>
+<main><div id=notice hidden role=alert></div>
+<div class=bar id=buttonBar><button id=popup class=primary>Open audience window</button><button id=full>Full screen</button><button id=record>Record</button><button disabled id=pause>Pause</button><button disabled id=stop>Finish &amp; save</button><a hidden id=download>Save video</a></div>
+<div id=layout><div><canvas width=1600 height=900 id=stage aria-label="Teaching slide"></canvas>
+<div class=bar><button id=prev>← Previous</button><button id=next class=primary>Next →</button><button id=reveal>Reveal reasoning</button><button id=return hidden>Return to slide</button><b id=position></b></div>
+<div class=bar id=touch>
+<button id=ink aria-pressed=false>Pen</button><button id=undo>Undo stroke</button><button id=clear>Clear ink</button><button id=board>Board mode</button><button id=blank>Privacy screen</button>
+</div>
+<select aria-label="Choose chapter" id=chapter></select>
+<details><summary>Accessible slide text</summary><p id=liveText></p></details>
+<section><small>AFTER CLASS</small><h2>Review your recording</h2><p id=empty>Finish the recording to preview the lesson here. Save the file before closing the tab. This page does not upload or distribute recordings.</p><video id=player controls playsinline hidden></video><div id=timeline></div><a id=index hidden>Save lesson timeline</a></section>
+</div>
+<section id=panel><small>TEACHING DESK</small><h2>Presenter notes</h2><p id=privateNote></p>
+<p>For remote or hybrid teaching, share only the audience window in your meeting. Allow pop-ups. In person, move it to the projector. Use ← and → here to navigate.</p>
+<label>Delivery mode<select id=mode><option>Hybrid</option><option>In class</option><option>Remote meeting</option></select></label>
+<label><input type=checkbox id=consent> I’ve notified the class and checked recording permissions.</label>
+<p class=hint>Records the slide canvas and your selected microphone. Nearby voices may be audible. Meeting audio, private chat, cameras and other windows are excluded unless picked up by the microphone. Read out or summarise remote questions. Use headphones to prevent feedback.</p>
+<label>Question for everyone<textarea id=q maxlength=180 placeholder="Paraphrase a question from class or chat"></textarea></label>
+<label>Answer<textarea id=a maxlength=270 placeholder="Add the answer or speak it live"></textarea></label>
+<button id=publish>Display Q&amp;A</button><p class=hint>Remove identifying details before displaying. The audience and local video will see this card.</p>
+</section></div></main>
+<section id=tools>
+<h2>Classroom tools</h2>
+<p>Windows touch display • Project only the audience window in Teams. On a single shared display select Board mode first. Keep tutor notes and responses private.</p>
+<button id=devices>Check headset</button><select id=mic aria-label="Recording microphone"><option value="">Default microphone</option></select>
+<button id=testMic>Start mic test</button><meter id=level min=0 max=1 value=0 aria-label="Microphone level"></meter>
+<output id=hardware role=status></output>
+<p>Local exercises • Simulated data only. Use the numbered slide or a practice activity.</p>
+<select id=lab aria-label="Choose a practice activity"><option value="tech">Tech lab • network model</option><option value="language">Language lab • listen and respond</option><option value="trading">Trading floor • paper ledger</option><option value="air">Aviation • passenger service</option><option value="ledger">Accounting • reconciliation</option></select>
+<div id=workbench></div>
+<output id=result role=status></output>
+<button id=shareLab>Show result to class</button>
+</section>
+<footer>Private teaching · Local presenter · Share the audience window only</footer>
+<script>
+const slides=__APPROVED_SLIDES__,by=id=>document.getElementById(id),canvas=by('stage'),ctx=canvas.getContext('2d')
+let audience,pos=0,revealed=false,qa=null,recorder,stream,chunks=[],ticks=[],start=0,pauseAt=0,paused=0,url,clock,unSaved=false
+const warn=m=>{by('notice').textContent=m;by('notice').hidden=!m}
+function text(str,x,y,size,col,bold=false){ctx.font=(bold?'650 ':'400 ')+size+'px system-ui';ctx.fillStyle=col;ctx.fillText(str,x,y,1450)}
+function split(str,size){
+ ctx.font=size+'px system-ui'
+ const out=[]
+ for(let p of str.split('\n')){
+  let line=''
+  for(let word of p.split(' ')){
+   if(line&&ctx.measureText(line+' '+word).width>1420){out.push(line);line=''}
+   line+=(line?' ':'')+word
+  }
+  out.push(line)
+ }
+ return out
+}
+const elapsed=()=>Math.max(0,((pauseAt||performance.now())-start-paused)/1000)
+let veil=false,ink=false,strokes=[],writing=null,testing=null
+function mirror(){
+ if(audience&&!audience.closed)try{audience.document.getElementById('screen')?.getContext('2d').drawImage(canvas,0,0)}catch{audience=null}
+}
+function paint(points){
+ if(!points.length)return
+ ctx.save();ctx.beginPath();ctx.strokeStyle='#ffcf56';ctx.lineWidth=6;ctx.lineCap='round'
+ ctx.moveTo(...points[0]);for(const pt of points.slice(1))ctx.lineTo(...pt);ctx.stroke();ctx.restore()
+}
+function touchPoint(e){
+ const b=canvas.getBoundingClientRect(),scale=Math.min(b.width/1600,b.height/900)
+ return [(e.clientX-b.left-(b.width-1600*scale)/2)/scale,(e.clientY-b.top-(b.height-900*scale)/2)/scale]
+}
+by('ink').onclick=()=>{ink=!ink;canvas.style.touchAction=ink?'none':'auto';by('ink').setAttribute('aria-pressed',String(ink))}
+canvas.onpointerdown=e=>{
+ if(!ink||veil||writing!==null||!e.isPrimary)return
+ canvas.setPointerCapture(e.pointerId);writing=e.pointerId;strokes.push([touchPoint(e)])
+}
+canvas.onpointermove=e=>{
+ if(e.pointerId!==writing||!strokes.length)return
+ const a=strokes.at(-1);a.push(touchPoint(e));paint(a.slice(-2));mirror()
+}
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>{writing=null}
+by('undo').onclick=()=>{writing=null;strokes.pop();render()}
+by('clear').onclick=()=>{writing=null;strokes=[];render()}
+by('blank').onclick=()=>{veil=!veil;by('blank').textContent=veil?'Resume screen':'Privacy screen';render()}
+by('board').onclick=()=>{const active=document.body.classList.toggle('board');by('board').textContent=active?'Exit board':'Board mode';scrollTo(0,0)}
+const constraints=()=>({audio:{echoCancellation:true,noiseSuppression:true,...(by('mic').value?{deviceId:{exact:by('mic').value}}:{})},video:false})
+function stopTesting(){if(testing){testing();testing=null}by('level').value=0;by('testMic').textContent='Start mic test'}
+by('devices').onclick=async()=>{
+ let trial
+ try{
+ trial=await navigator.mediaDevices.getUserMedia({audio:true})
+ const devices=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='audioinput')
+ by('mic').replaceChildren(new Option('Default microphone',''),...devices.map((x,n)=>new Option(x.label||'Mic '+(n+1),x.deviceId)))
+ by('hardware').textContent='Choose the headset mic here and separately in Teams.'
+ }catch{by('hardware').textContent='Microphone unavailable. Verify Windows and browser permissions.'}
+ finally{trial?.getTracks().forEach(t=>t.stop())}
+}
+by('testMic').onclick=async()=>{
+ if(testing){stopTesting();return}
+ let audio,ac
+ try{
+ audio=await navigator.mediaDevices.getUserMedia(constraints());ac=new AudioContext();await ac.resume()
+ const ana=ac.createAnalyser(),buf=new Uint8Array(512);ac.createMediaStreamSource(audio).connect(ana)
+ const timer=setInterval(()=>{ana.getByteTimeDomainData(buf);by('level').value=Math.max(...buf.map(n=>Math.abs(n-128)))/128},80)
+ const limit=setTimeout(stopTesting,15000)
+ testing=()=>{clearInterval(timer);clearTimeout(limit);audio.getTracks().forEach(t=>t.stop());ac.close()}
+ by('hardware').textContent='Speak for up to 15 seconds. Check that the level moves. Nothing is saved.'
+ by('testMic').textContent='Stop mic test'
+ }catch{audio?.getTracks().forEach(t=>t.stop());ac?.close();by('hardware').textContent='Check microphone permissions.'}
+}
+by('mic').onchange=stopTesting
+const make=(tag,text='')=>{const x=document.createElement(tag);x.textContent=text;return x}
+let result=''
+function activity(){
+ const box=by('workbench'),lab=by('lab').value
+ box.replaceChildren();result='';by('result').textContent=''
+ const show=s=>{result=s;by('result').textContent=s}
+ const field=(label,val,type='number')=>{const p=make('label',label),x=make('input');x.type=type;x.value=val;x.maxLength=160;p.append(x);box.append(p);return x}
+ const button=(s,fn)=>{const b=make('button',s);b.onclick=()=>{try{fn()}catch{show('Check your input or device support.')}};box.append(b)}
+ const read=(x,min=0,max=10000)=>{let n=x.valueAsNumber;if(!Number.isSafeInteger(n)||n<min||n>max)throw Error();return n}
+ if(lab==='tech'){
+ box.append(make('p','Estimate transfer time in seconds. Model decimal megabytes, a constant link and fixed overhead.'))
+ const mb=field('File size in MB',75),rate=field('Link in megabits per second',20),loss=field('Overhead percentage',20),guess=field('Prediction in seconds',30)
+ button('Run model',()=>{const size=read(mb,1),speed=read(rate,1)*(1-read(loss,0,95)/100),time=size*8/speed
+ show('Useful rate '+speed.toFixed(2)+' Mbps. '+size+' MB × 8 ÷ useful rate = '+time.toFixed(2)+' s. Prediction differs by '+Math.abs(read(guess)-time).toFixed(2)+' s. Try doubling the link rate.')})
+ }else if(lab==='language'){
+ const lang=make('select');lang.setAttribute('aria-label','Target language')
+ const samples={'en-GB':'Could you confirm the departure time?','de-DE':'Könnten Sie die Abflugzeit bestätigen?','ur-PK':'کیا آپ روانگی کے وقت کی تصدیق کر سکتے ہیں؟','fr-FR':'Pouvez-vous confirmer l’heure de départ ?','ar-SA':'هل يمكنك تأكيد وقت المغادرة؟'}
+ for(const k of Object.keys(samples))lang.add(new Option(k,k))
+ box.append(lang);const line=field('Teacher phrase • no personal information',samples['en-GB'],'text'),reply=field('Typed response','','text')
+ lang.onchange=()=>{line.value=samples[lang.value];reply.value='';show('')}
+ button('Play local voice',()=>{const v=speechSynthesis.getVoices().find(x=>x.localService&&x.lang.toLowerCase().split('-')[0]===lang.value.slice(0,2))
+ if(!v)return show('No matching local voice. Read the phrase aloud or enable a Windows voice.')
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(line.value);u.voice=v;u.lang=lang.value;u.rate=.85;speechSynthesis.speak(u)})
+ button('Check dictation',()=>{const norm=x=>x.normalize('NFC').trim().toLocaleLowerCase(lang.value).replace(/[\p{P}\s]+/gu,' ')
+ if(!line.value.trim()||!reply.value.trim())throw Error()
+ show(norm(line.value).trim()===norm(reply.value).trim()?'Text matches. Repeat aloud and ask a partner to assess clarity.':'Compare the words with the tutor and listen again. Pronunciation requires human feedback.')})
+ }else if(lab==='trading'){
+ box.append(make('p','Fictional asset • 10,000 practice credits. No orders leave this device. No borrowing, short selling or fees.'))
+ let cash=1000000,units=0,log=[]
+ const qty=field('Whole units',10),price=field('Price in hundredths of a credit',1250)
+ const trade=dir=>{const n=dir*read(qty,1),p=read(price,1,1000000)
+ if(cash<n*p||units+n<0)return show('Rejected. Insufficient practice credits or units.')
+ cash-=n*p;units+=n;if(n)log.push((dir>0?'Buy ':'Sell ')+Math.abs(n)+' at '+(p/100))
+ show('Paper trading only. Cash '+(cash/100).toFixed(2)+' • units '+units+' • total value '+((cash+units*p)/100).toFixed(2)+' • change '+((cash+units*p-1000000)/100).toFixed(2)+'. '+log.slice(-3).join(' / '))}
+ button('Paper buy',()=>trade(1));button('Paper sell',()=>trade(-1));button('Revalue',()=>trade(0));button('Reset ledger',activity);trade(0)
+ }else if(lab==='air'){
+ box.append(make('p','Fictional gate exercise. Compare the passenger list and baggage records. This is not an operational clearance tool.'))
+ const booked=field('Checked in',148),boarded=field('Recorded at gate',145),tags=field('Bag tags',139),scans=field('Scans',138)
+ button('Reconcile',()=>{const a=read(booked)-read(boarded),b=read(tags)-read(scans);show('Passenger count difference '+a+'. Bag record difference '+b+'. '+(a||b?'Flag discrepancies for the responsible supervisor.':'Counts agree. Matching identities and authorisation still require a separate check.')+' Draft a passenger update without personal details.')})
+ }else{
+ const bank=field('Positive statement balance',4850),dep=field('Deposit in transit',400),pay=field('Outstanding payments',300),ledger=field('Adjusted ledger',4900)
+ button('Reconcile bank',()=>{const a=read(bank)+read(dep)-read(pay);show('Expected ledger '+a+'. Difference from the adjusted book balance '+(a-read(ledger))+'. Trace unmatched records before posting.')})
+ }
+}
+by('lab').onchange=activity;activity()
+by('shareLab').onclick=()=>{if(result){strokes=[];qa={question:by('lab').selectedOptions[0].textContent,answer:result};render()}}
+
+function render(){
+ const s=slides[pos],title=qa?'Class discussion':s.title
+ const body=qa?qa.question+'\n\n'+(qa.answer||'Discuss with your group.'):s.body+(s.options?'\n\n'+s.options.map((x,i)=>'ABC'[i]+'   '+x).join('\n'):'')+(revealed?'\n\n'+s.answer:'')
+ ctx.fillStyle='#171b41';ctx.fillRect(0,0,1600,900);ctx.fillStyle='#8fe7d8';ctx.fillRect(72,75,10,75)
+ text('Course     /     '+s.area+'      •      '+s.lesson,110,122,30,'#8fe7d8',true)
+ text(title,72,235,58,'white',true)
+ let size=44,lines=split(body,size)
+ while(lines.length*size*1.31>505&&size>20)lines=split(body,--size)
+ lines.forEach((line,n)=>text(line,74,316+n*size*1.31,size,'#f4f6ff'))
+ ctx.fillStyle='#474e79';ctx.fillRect(72,815,1456,3);ctx.fillStyle='#92e7d8';ctx.fillRect(72,815,(pos+1)/slides.length*1456,3)
+ text('OMNIQORA    /    '+by('mode').value.toUpperCase(),72,865,23,'#bdc5ef',true)
+ text((pos+1)+' / '+slides.length,1368,865,24,'#bdc5ef',true)
+ by('privateNote').textContent=s.note||'Invite learners to answer independently before the debrief.'
+ for(const stroke of strokes)paint(stroke)
+ if(veil){ctx.fillStyle='#171b41';ctx.fillRect(0,0,1600,900);text('Discussion break',82,440,58,'white',true)}
+ mirror()
+ by('liveText').textContent=veil?'Discussion break':title+'\n'+body;by('position').textContent=(pos+1)+' / '+slides.length
+ by('reveal').disabled=!s.answer||!!qa;by('reveal').textContent=revealed?'Hide reasoning':'Reveal reasoning'
+ by('prev').disabled=!pos;by('next').disabled=pos===(slides.length-1);by('return').hidden=!qa;by('chapter').value=slides.findIndex(x=>x.ch===s.ch)
+ if(recorder?.state==='recording')ticks.push({time:+elapsed().toFixed(2),slide:pos+1,title:veil?'Discussion break':title,body:veil?'':body})
+}
+function move(n){strokes=[];writing=null;pos=Math.min((slides.length-1),Math.max(0,n));qa=null;revealed=false;render()}
+slides.forEach((s,j)=>{if(!j||s.ch!==slides[j-1].ch)by('chapter').add(new Option(s.ch+' · '+s.lesson,j))})
+by('chapter').onchange=e=>move(+e.target.value);by('prev').onclick=()=>move(pos-1);by('next').onclick=()=>move(pos+1)
+by('reveal').onclick=()=>{strokes=[];revealed=!revealed;render()};by('mode').onchange=render;window.addEventListener('pagehide',()=>{stopTesting();audience?.close()})
+by('full').onclick=()=>{document.body.classList.add('board');by('board').textContent='Exit board';document.documentElement.requestFullscreen?.().catch(()=>warn('Use F11 for full screen.'))}
+by('publish').onclick=()=>{if(!by('q').value.trim())return warn('Enter a question before sharing.');strokes=[];qa={question:by('q').value.trim(),answer:by('a').value.trim()};warn('');render()}
+by('return').onclick=()=>{strokes=[];qa=null;render()}
+by('popup').onclick=()=>{
+ if(audience&&!audience.closed)audience.close();audience=window.open('','_blank','width=1280,height=720')
+ if(!audience)return warn('Allow the audience pop-up and try again.')
+ audience.opener=null;let d=audience.document;d.title='Course · Audience';d.body.style='margin:0;background:#171b41;overflow:hidden'
+ const c=d.createElement('canvas');c.id='screen';c.width=1600;c.height=900;c.style='width:100vw;height:100vh;object-fit:contain'
+ d.body.replaceChildren(c);render()
+}
+onkeydown=e=>{if(e.target.closest('textarea,select,input,video'))return;if(e.key==='ArrowRight')move(pos+1);if(e.key==='ArrowLeft')move(pos-1)}
+const fmt=t=>new Date(t*1000).toISOString().slice(11,19)
+function controls(live){by('record').disabled=live;by('pause').disabled=!live;by('stop').disabled=!live;by('pause').textContent='Pause';by('consent').disabled=live}
+function ended(){
+ clearInterval(clock);stream?.getTracks().forEach(t=>t.stop());controls(false);by('time').textContent='Finished · Save before closing'
+ const blob=new Blob(chunks,{type:recorder.mimeType});chunks=[]
+ if(!blob.size)return warn('No audio or video was captured. Run a short test before teaching.')
+ if(url)URL.revokeObjectURL(url)
+ unSaved=true;url=URL.createObjectURL(blob)
+ const a=by('download');a.href=url;a.download='Course-'+new Date().toISOString().replaceAll(':','-').slice(0,19)+(blob.type.includes('mp4')?'.mp4':'.webm')
+ a.hidden=false;a.onclick=()=>{unSaved=false}
+ by('player').src=url;by('player').hidden=false;by('empty').hidden=true
+ by('timeline').replaceChildren()
+ for(const t of ticks){const b=document.createElement('button');b.textContent=fmt(t.time)+' · '+t.title;b.onclick=()=>{by('player').currentTime=t.time;by('player').play()};by('timeline').append(b)}
+ const ix=by('index');if(ix.href)URL.revokeObjectURL(ix.href)
+ ix.href=URL.createObjectURL(new Blob([JSON.stringify(ticks,null,2)],{type:'application/json'}));ix.download='Course-timeline.json';ix.hidden=false
+ warn('Preview your video, then use Save video. Check audio, captions and permissions before sharing.')
+}
+by('record').onclick=async()=>{
+ if(!by('consent').checked)return warn('Confirm the recording notice and permissions first.')
+ if(unSaved&&!confirm('The last video has not been saved. Continue anyway?'))return
+ if(!window.MediaRecorder||!canvas.captureStream||!navigator.mediaDevices?.getUserMedia)return warn('Use a current desktop browser with microphone and screen recording support.')
+ by('record').disabled=true
+ try{
+  by('player').pause()
+  stopTesting();stream=await navigator.mediaDevices.getUserMedia(constraints())
+  const video=canvas.captureStream(10);stream.addTrack(video.getVideoTracks()[0])
+  const mimeType=['video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t))
+  recorder=new MediaRecorder(stream,mimeType?{mimeType,videoBitsPerSecond:650000,audioBitsPerSecond:64000}:{})
+  chunks=[];ticks=[];paused=pauseAt=0;recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+  recorder.onstop=ended;recorder.onerror=()=>warn('Recording error. Check the saved file.')
+  stream.getAudioTracks()[0].onended=()=>{if(recorder.state!=='inactive')recorder.stop()}
+  start=performance.now();recorder.start(3000);controls(true);warn('');by('time').textContent='● Recording';render()
+  clock=setInterval(()=>{by('time').textContent=(pauseAt?'Paused · ':'● Recording · ')+fmt(elapsed());ctx.drawImage(canvas,0,0)},500)
+ }catch(e){stream?.getTracks().forEach(t=>t.stop());controls(false);warn(e.message)}
+}
+by('pause').onclick=()=>{if(recorder.state==='recording'){pauseAt=performance.now();recorder.pause();by('pause').textContent='Resume'}else{paused+=performance.now()-pauseAt;pauseAt=0;recorder.resume();by('pause').textContent='Pause';render()}}
+by('stop').onclick=()=>{if(recorder.state!=='inactive'){by('stop').disabled=true;recorder.stop()}}
+onbeforeunload=e=>{if((recorder&&recorder.state!=='inactive')||unSaved){e.preventDefault();e.returnValue=''}}
+render()
+</script></html>

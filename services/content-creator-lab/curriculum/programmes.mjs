@@ -292,10 +292,19 @@ const questions = [
     "Investigate drivers before attributing cause.",
   ],
 ];
+const faV2 = {
+  skillfinch: "c90bf39cb6352d7d500f8bf02f8c3e1109beaebe4a7cc7fb75c6a49c63893bb5",
+  unipathway: "577f165f88feddab3ece94a4ec29f6d4ecf33a00307a61011c2c4b3f6f36faa6",
+};
+const fingerprint = x => createHash("sha256").update(JSON.stringify(x)).digest("hex");
 export function privateFA(org, source) {
   if (!["skillfinch", "unipathway"].includes(org))
     throw Error("Wrong institution");
   const c = validate(source, true);
+  if(c.version===org+"-fa-2627.v2-draft"){
+    if(fingerprint(c)!==faV2[org])throw Error("Recheck FA teaching edition");
+    return c;
+  }
   if (
     c.school !== schools[org] ||
     ![org + "-01", org + "-fa-2627"].includes(c.code) ||
@@ -314,6 +323,11 @@ export function privateFA(org, source) {
 }
 export function faBank(org, source) {
   const c = privateFA(org, source);
+  if(c.version===org+"-fa-2627.v2-draft"){
+    if(!Array.isArray(source.checks)||fingerprint(source.checks)!=="0ae1bb3889d31842e45dfc6d4aac531029f22bc1911d4e8d113c70b2752ba84c")
+      throw Error("Supply the verified FA check bank separately");
+    return source.checks.map(({lesson,...item})=>({...item,outcome:c.outcomes[lesson]}));
+  }
   return questions.map(([prompt, right, b, d, why], i) => {
     const options = [b, d],
       key = i % 3;

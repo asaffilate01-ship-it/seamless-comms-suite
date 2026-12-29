@@ -1,3 +1,4 @@
+import {reviewDesk,deck,embed} from "./academic.js";
 import { studio } from "./video-studio.js";
 import {editionPanel} from "./editions.js";
 import {production} from "./production.js";
@@ -141,13 +142,17 @@ function localDraft() {
     "File mode. Cloud storage and LMS transfer are not enabled for this institution.";
   $("cloudActions").hidden = true;
   $("revisions").replaceChildren();
+  desk.clear();
 }
 async function cloud(action, data = {}) {
   return api("api/education/v1", { institution: org, action, data });
 }
+const desk=reviewDesk($("reviewDesk"),cloud,safe);
 async function library() {
+  desk.clear();
   const rows = await cloud("list");
   $("revisions").replaceChildren();
+  desk.clear();
   for (const row of rows) {
     const b = document.createElement("button");
     b.textContent = row.title + " · Revision " + row.revision;
@@ -175,7 +180,10 @@ async function library() {
       render();
       $("cloudState").textContent = "Opened revision " + current.revision;
     });
-    $("revisions").append(b);
+    const auditButton=document.createElement("button");
+    auditButton.textContent="Review · "+row.title;
+    auditButton.onclick=safe(()=>desk.open(row));
+    $("revisions").append(b,auditButton);
   }
 }
 $("sync").onclick = safe(library);
@@ -667,3 +675,24 @@ $("questionBank").onclick = safe(async () => {
   )
     download(await api("question-bank", {}, true), "staff-practice-qti3.zip");
 });
+
+for(const id of ["liveExport","roomExport"])$(id).onclick=safe(async()=>{
+ if(!current||dirty||JSON.stringify(validate(c,true))!==cloudSnapshot)throw Error("Open an unchanged approved revision.")
+ const selected={...current}, school=org
+ const approved=await cloud("live",selected)
+ if(org!==school||current?.id!==selected.id||current?.revision!==selected.revision||approved.revision!==selected.revision)throw Error("Reopen the selected revision.")
+ const course=validate(approved.draft,true)
+ if(course.code!==school+"-01"||JSON.stringify(course)!==cloudSnapshot)throw Error("This edition changed. Reopen it.")
+ const slides=deck(course),live=id==="liveExport"
+ let data
+ if(live){
+   const source=await fetch("/classroom.html",{cache:"no-store"})
+   if(!source.ok)throw Error("Classroom template unavailable")
+   data=embed(await source.text(),slides)
+ }else data=JSON.stringify(slides.map(({note,...slide})=>slide))
+ const a=document.createElement("a")
+ a.href=URL.createObjectURL(new Blob([data],{type:live?"text/html":"application/json"}))
+ a.download=live?school+"-presenter.html":"deck.json";a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ say("Staff file created. Keep the file private and share only the audience window.")
+})
