@@ -61,7 +61,7 @@ function AuthPage() {
 
   const google = async () => {
     const res = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
+      redirect_uri: new URL("/auth", window.location.origin).href,
     });
     if (res.error) toast.error(res.error.message ?? "Google sign-in failed");
     else if (!res.redirected) navigate(launch ? { to: "/app/connected-operations", hash: launch } : { to: "/app" });
