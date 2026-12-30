@@ -8,9 +8,11 @@ import {buildSet,digest} from '../portability/standards.mjs'
 import assert from 'node:assert/strict'
 export async function prepare(dir,institution,version,expected){
  assert(['skillfinch','unipathway','traindirekt'].includes(institution))
- assert(/^AAT-R2-\d{1,2}-U\d{1,2}$/.test(version))
+ assert(/^AAT-R[23]-\d{1,2}-U\d{1,2}$/.test(version))
  const catalogue=readFileSync(join(dir,'catalogue.json'))
  assert.equal(digest(catalogue),expected,'Check the separate catalogue fingerprint')
+ // Bind R3 to the private review catalogue with practice papers separated.
+ if(version.startsWith('AAT-R3-'))assert.equal(expected,'bd36237e6b770b350114539e1d5801bf39fdb0cdef7af3d82001a493b86f5c02','Unrecognised AAT R3 catalogue')
  const matches=JSON.parse(catalogue).filter(r=>r.org===institution&&r.version===version)
  assert.equal(matches.length,1)
  const row=matches[0],root=join(dir,institution,version)
