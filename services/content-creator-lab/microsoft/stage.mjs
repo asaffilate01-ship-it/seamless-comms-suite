@@ -7,7 +7,7 @@ import {digest} from '../portability/standards.mjs'
 import assert from 'node:assert/strict'
 
 // Fingerprint of the private, offline review edition. No course content in Git.
-const pinned='893d9be71af0facba634f0a6cd874cc9663fce7e473ca87bc4f7deeab675714d'
+const pinned='8aba923ba2630e4fffc90eeab216d7e6e8265c2b748319e185cc0b414a8024f7'
 export function prepare(root,org,exam){
  assert(['skillfinch','unipathway','traindirekt'].includes(org))
  assert(typeof exam==='string'&&/^(?:[A-Z]{2}|62)-\d{3}$/.test(exam))
