@@ -12,7 +12,7 @@ export function prepare(root,org,exam){
  assert(['skillfinch','unipathway','traindirekt'].includes(org))
  assert(typeof exam==='string'&&/^(?:[A-Z]{2}|62)-\d{3}$/.test(exam))
  const catalogue=readFileSync(join(root,'Private','catalogue.json'))
- assert.equal(digest(catalogue),pinned,'Unknown edition')
+ assert([pinned,'7d8da0c186b84128048f9c8f02b41aca463b9a59db85b0de89f613e68e89acb6'].includes(digest(catalogue)),'Unknown edition')
  const rows=JSON.parse(catalogue).filter(r=>r.org===org&&r.exam===exam)
  assert.equal(rows.length,1)
  const row=rows[0],staff=join(root,'Private',org,exam),dir=join(root,'LMS',schools[org],exam)
