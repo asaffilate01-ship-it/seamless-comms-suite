@@ -1,3 +1,4 @@
+import { Directories } from "./Directories";
 import { Prospects } from "./Prospects";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
@@ -613,7 +614,7 @@ function BrandWorkspace({
 
   return (
     <Tabs value={tab} onValueChange={setTab} className="space-y-5">
-      <TabsList className={scope.productKey === "omniqora" ? "grid h-auto w-full grid-cols-2 gap-1 p-1.5 md:grid-cols-4" : "grid h-auto w-full grid-cols-3 gap-1 p-1.5 sm:w-auto sm:max-w-xl"}>
+      <TabsList className={scope.productKey === "omniqora" ? "grid h-auto w-full grid-cols-2 gap-1 p-1.5 md:grid-cols-5" : "grid h-auto w-full grid-cols-3 gap-1 p-1.5 sm:w-auto sm:max-w-xl"}>
         <TabsTrigger value="brand" className="gap-2 px-2 py-2" aria-label="Brand and sources">
           <BookOpen className="hidden h-4 w-4 sm:block" />
           <span className="sm:hidden">Brand</span>
@@ -630,7 +631,16 @@ function BrandWorkspace({
           <span className="hidden sm:inline">Review & handoff</span>
         </TabsTrigger>
         {scope.productKey === "omniqora" && <TabsTrigger value="prospects" className="py-2">Prospects</TabsTrigger>}
+        {scope.productKey === "omniqora" && <TabsTrigger value="directories" className="py-2">Directories</TabsTrigger>}
       </TabsList>
+      {scope.productKey === "omniqora" && (
+        <TabsContent value="directories">
+          {brand ? (
+            <Directories key={[scope.tenantId, brand.id, brand.revision, data.access.canReview].join(":")}
+              brand={brand} review={data.access.canReview} />
+          ) : <Button onClick={() => setTab("brand")}>Save a brand first</Button>}
+        </TabsContent>
+      )}
       {scope.productKey === "omniqora" && (
         <TabsContent value="prospects">
           {brand && campaign ? (
