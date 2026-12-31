@@ -70,7 +70,23 @@ Verification uses synthetic recordings, mocked collection and caption responses,
 
 ## Cut workstation
 
-After Compass sign-in select a school, Video studio and AI labs, then Omniqora Cut. The authenticated /cut-workstation POST serves a fixed source archive with no media or user files. Deploy video/cut and the two Python intake scripts alongside hosted.js. Do not run the Python editor on the public web server. Review workstation dependencies before installation.
+Sign in to Omniqora with MFA, select a school and open **Video studio and AI labs → Omniqora Cut**. Confirm the displayed school key. Use separate protected Windows profiles per institution. The local key catches plan mismatches but grants no rights. Keep staff material out of learner exports.
+
+### Windows x64 offline kit
+
+The authenticated `POST /cut-windows` accepts only the selected `org` after the same identity, MFA and grant checks as the editor. For an approved rollout, mount the original **Omniqora-Cut-Windows-x64.zip** read-only outside the repository and web root. Set `OQ_CUT_WINDOWS_ZIP` to its absolute file path on the Studio service. Never use an extracted folder, a used workstation, public URL or browser-supplied path. No installer, project, credential or evidence belongs in Git. No database changes are needed.
+
+The handler checks the byte count and SHA-256 pinned in `web/cut.js` before sending a private attachment. Concurrent transfers share one verified 86 MiB buffer. Allow memory for that buffer and an HTTP response of 90,142,760 bytes through any proxy. A missing or mismatched file returns 503 without a filesystem path. Unset the variable and restart the service to disable new downloads. For a future release, inspect every ZIP entry and retest before updating the pin. Never regenerate it from an operator-supplied file at runtime.
+
+On HTTPS or localhost, staff can also verify an existing ZIP in their browser without uploading it. Extract all files, install full Python 3.12 x64, open START-HERE.html, run Run-Checks.cmd and launch Start-Here.cmd. Press Enter for the synthetic rehearsal. Complete checks/Windows-checklist.html on each physical PC, including touch and stereo output. For authorised recordings, restart with the selected school key. Use only trusted local files without learner or client data. The default launcher disables remote downloads.
+
+### Regression checks
+
+From the lab folder, use Node 24 and installed service dependencies with Playwright Chromium. Run `node --test hosted.test.js` and `npm run test:video` with no kit for the unavailable state. Repeat with `OQ_TEST_CUT_WINDOWS_ZIP` set to the absolute original ZIP path to exercise the real transfer, downloaded hash and offline copy check. Set `CHROME_PATH` if using a locally installed Chromium. Tests use synthetic identities on loopback. They cannot certify Windows hardware, live accounts or hosting.
+
+### Source and chapter plans
+
+The separate authenticated `POST /cut-workstation` still serves a fixed source archive with no media or user files. Deploy video/cut and the two Python intake scripts alongside hosted.js. Do not run the Python editor on the public web server. Review workstation dependencies before installation.
 
 Import authorised evidence and choose a track. Chapter proposals compare frequent terms in two-minute windows. Shared phrases count identical normalised cues of at least 16 characters. This is a review aid. Names and suggested titles may contain private words. Edit them before saving. The private oq-cut-1 plan carries the school key, final cue time and proposed start times and titles, without raw tracks. Check that the recording matches. Import in the local editor, adjust boundaries, then export or sample images. The final boundary comes from the recording. The workstation cannot grant school permissions. Only import permitted evidence through the normal picker. See Study-guide.txt. Local media must be shorter than 24 hours, while evidence size and cue limits still apply.
 

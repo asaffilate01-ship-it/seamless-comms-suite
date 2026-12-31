@@ -1,5 +1,6 @@
 import {activityPack,buildSet} from './portability/standards.mjs'
 import {airPlans,airCourse} from './curriculum/aviation.mjs';
+import { windowsDownload } from "./video/windows-kit.mjs";
 import { workstation } from "./video/cut.mjs";
 import {edition,textbook} from "./video/editions.mjs";
 import {discoverRoute} from "./video/discovery.mjs";
@@ -64,6 +65,7 @@ export function hosted(env, remote = fetch) {
     cached={url,key,until:Date.now()+60000};
     return cached;
   }
+  const sendWindowsKit = windowsDownload(env.OQ_CUT_WINDOWS_ZIP);
   const captions = captionRoute(env);
   const discover = discoverRoute(env);
   const tracks = videoLibrary(env.OQ_VIDEO_DB);
@@ -203,6 +205,10 @@ export function hosted(env, remote = fetch) {
       const body = JSON.parse(Buffer.concat(parts));
       const { org, i, course, format } = body;
       if (!orgs.includes(org)) return send({}, 403);
+      if (path === "/cut-windows") {
+        if (Object.keys(body).length !== 1) return send({}, 400);
+        return await sendWindowsKit(res, send);
+      }
       if (path === "/cut-workstation") return send(await workstation(), 200, "application/octet-stream");
       if (path === "/video-discover") return await discover(body, send);
       if (path === "/video-captions") return await captions(body, send);

@@ -47,7 +47,52 @@ export function overlap(track,others) {
     return count;
   });
 }
+// Pin the immutable, synthetic-only release shared with the private download handler.
+export const windowsKit = Object.freeze({
+  name: "Omniqora-Cut-Windows-x64.zip",
+  size: 90142760,
+  sha256: "78daf05bbcb1a65a2d04b67e65ab62658e215fc3eeae58be5aa6673453c9fdba",
+});
+
+async function verifyWindowsKit(file) {
+  if (!globalThis.crypto?.subtle) throw Error("Open the studio over HTTPS to verify this kit.");
+  const mismatch = "This ZIP does not match the approved Windows kit. Do not run it.";
+  if (file.size !== windowsKit.size) throw Error(mismatch);
+  const hash = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+  const hex = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
+  if (hex !== windowsKit.sha256) throw Error(mismatch);
+}
+
 export function cutPanel({get,api,safe,download,permission,sources,org}) {
+  get("cut-school").textContent = org;
+  get("cut-windows").onclick = safe(async () => {
+    const status = get("cut-result");
+    status.textContent = "Retrieving the Windows kit and checking its SHA-256 digest…";
+    try {
+      const file = await api("cut-windows", {}, true);
+      await verifyWindowsKit(file);
+      if (!status.isConnected) return;
+      download(file, windowsKit.name);
+      status.textContent = "ZIP verified. Check your downloads, extract all files and open START-HERE.html.";
+    } catch (error) {
+      status.textContent = error instanceof TypeError
+        ? "Download interrupted. Check your connection and retry."
+        : error.message;
+    }
+  });
+  get("cut-verify").onchange = safe(async ({target}) => {
+    const file = target.files[0];
+    target.value = "";
+    if (!file) return;
+    const status = get("cut-verified");
+    status.textContent = "Checking this ZIP locally…";
+    try {
+      await verifyWindowsKit(file);
+      status.textContent = "SHA-256 matches the Windows kit. Complete the checklist on the actual PC.";
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  });
   get("cut-tool").onclick=safe(async()=>{
     download(await api("cut-workstation",{},true),"Omniqora-Cut.zip");
   });
