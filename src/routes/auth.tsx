@@ -159,6 +159,7 @@ function AuthPage() {
     setNotice("");
     try {
       const res = await lovable.auth.signInWithOAuth("google", {
+        extraParams: { prompt: "select_account" },
         redirect_uri: new URL("/auth", window.location.origin).href,
       });
       if (res.error) throw res.error;

@@ -61,15 +61,20 @@ export function FirstSave({school,onSaved}:{school?:string;onSaved?:()=>void}={}
   const [rows,setRows]=useState<Draft[]>([])
   const [busy,setBusy]=useState(false)
   const [message,say]=useState('')
+  const [author,setAuthor]=useState<{id:string;email:string}>()
   const stopped=useRef(false)
   useEffect(()=>()=>{stopped.current=true},[])
   async function run(){
-    if(busy||!rows.length)return
+    if(busy||!rows.length||!author)return
     setBusy(true);stopped.current=false
     let n=0
     say('Checking verified course access…')
     try{
-      await submitBatch(rows,currentSession,()=>stopped.current,(done,matched)=>{
+      await submitBatch(rows,async()=>{
+        const session=await currentSession()
+        if(session.id!==author.id)throw Error()
+        return session
+      },()=>stopped.current,(done,matched)=>{
         if(done===1&&!stopped.current)onSaved?.()
         n=done
         say(done+' of '+rows.length+' confirmed · '+(done-matched)+' saved · '+matched+' already identical')
@@ -84,13 +89,19 @@ export function FirstSave({school,onSaved}:{school?:string;onSaved?:()=>void}={}
     <input type="file" aria-label="Institution draft batch" className="max-w-full" accept=".json" disabled={busy} onChange={async e=>{
       const f=e.target.files?.[0];e.target.value=''
       if(!f)return
-      setRows([]);setBusy(true);say('Checking edition…')
+      setRows([]);setAuthor(undefined);setBusy(true);say('Checking edition…')
       try{
         const checked=await inspectBatch(f)
         if(school&&checked[0].institution!==school){
           say('This file belongs to another school. Choose the matching batch.')
           return
         }
+        const {data,error}=await supabase.auth.getSession()
+        if(error||!data.session?.user.email){
+          say('Sign in as a course author and choose the file again.')
+          return
+        }
+        setAuthor({id:data.session.user.id,email:data.session.user.email})
         setRows(checked)
         say('Verified local edition for '+checked[0].institution+'. Confirm the school before saving.')
       }
@@ -98,6 +109,8 @@ export function FirstSave({school,onSaved}:{school?:string;onSaved?:()=>void}={}
       finally{setBusy(false)}
     }}/>
     {rows.length>0&&<div className="mt-3 flex flex-wrap gap-3">
+      <p className="w-full break-words text-sm">Author account · {author?.email} · {rows[0].data.draft.school as string}</p>
+      {String(rows[0].data.draft.version).startsWith('PK15-')&&<p className="w-full text-sm">Pakistan Academy R15 · English review blocks only. Keep earlier tutorials separate. Confirm programme, language and syllabus before allocation.</p>}
       <button className="min-h-11 rounded-lg bg-primary px-4 text-primary-foreground" disabled={busy} type="button" onClick={()=>void run()}>Save {rows.length} private drafts · {rows[0].institution}</button>
       {busy?<button type="button" onClick={()=>{stopped.current=true}}>Stop after current request</button>:<button type="button" onClick={()=>{setRows([]);say('')}}>Clear</button>}
     </div>}
