@@ -59,7 +59,7 @@ function Factor({user}:{user:string}) {
     <p className="mb-3 text-sm text-muted-foreground">Platform administration requires a verified session and a separate role assignment.</p>
     {error&&<p role="alert" className="mb-2 text-sm">{error}</p>}
     {!open?<Button disabled={busy} onClick={()=>void run("check")}>Check verification</Button>
-     :verified?<p role="status">This session has passed two-step verification.</p>
+     :verified?<p role="status">This session has passed two-step verification. <a href="/app/education" className="underline">Open Course Studio</a></p>
      :!factor?<Button disabled={busy} onClick={()=>void run("enrol")}>Set up authenticator</Button>
      :<form className="max-w-sm space-y-3" onSubmit={e=>{e.preventDefault();if(/^\d{6}$/.test(code))void run("verify")}}>
        {qr&&<><p>Scan privately with your authenticator app. Keep this code confidential.</p><img className="w-52 max-w-full bg-white p-3" src={qr} alt="Authenticator enrolment QR code"/></>}

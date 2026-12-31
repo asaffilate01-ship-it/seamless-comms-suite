@@ -34,7 +34,7 @@ function Education() {
       ) : t.tenantId ? (
         <Schools key={t.tenantId} tenantId={t.tenantId} />
       ) : (
-        <p role="alert">Choose an authorised workspace to continue.</p>
+        <p role="status">Workspace records require separate membership. <a href="/app" className="underline">Check workspace access</a></p>
       )}
     </AppShell>
   );

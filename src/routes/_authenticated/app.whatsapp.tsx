@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import { getOrCreateMyTenant } from "@/lib/tenant.functions";
+import { getMyWorkspace } from "@/lib/tenant.functions";
 import {
   checkWhatsAppMapping,
   setChannelMode,
@@ -81,7 +81,7 @@ function WhatsAppPage() {
   const [sending, setSending] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const bootstrap = useServerFn(getOrCreateMyTenant);
+  const bootstrap = useServerFn(getMyWorkspace);
   const fetchChannels = useServerFn(listChannels);
   const fetchConvos = useServerFn(listConversations);
   const fetchMsgs = useServerFn(listMessages);
@@ -108,6 +108,7 @@ function WhatsAppPage() {
       }
       try {
         const t = await bootstrap();
+        if (!t) return;
         if (cancel) return;
         setTenantId(t.tenantId);
         setManage(["owner","admin"].includes(t.role));
@@ -197,6 +198,10 @@ function WhatsAppPage() {
       </AppShell>
     );
   }
+
+  if (!tenantId) return <AppShell title="Connect" subtitle="Workspace access">
+    <Card className="p-6">A linked workspace is required to access team messages. <a className="underline" href="/app">Check workspace access</a></Card>
+  </AppShell>;
 
   if(canManage&&tenantId&&pilotProduct!==null)return <Suspense fallback={<p role="status">Loading test workspace…</p>}><PilotHub key={tenantId} tenantId={tenantId} initial={pilotProduct}/></Suspense>
   return (

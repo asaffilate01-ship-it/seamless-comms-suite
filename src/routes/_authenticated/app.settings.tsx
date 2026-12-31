@@ -98,7 +98,7 @@ function Settings() {
               </p>
             ) : !detail ? (
               <p role="status" className="mt-4 text-sm text-muted-foreground">
-                No configured workspace is available. Sign in with an authorised account.
+                No linked workspace found. <a className="underline" href="/app">Check workspace access</a>
               </p>
             ) : (
               <div className="mt-4 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
