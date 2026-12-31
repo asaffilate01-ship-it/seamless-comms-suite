@@ -1,3 +1,4 @@
+import {NarratedBrief} from "@/modules/creative/NarratedBrief";
 import {SocialDesk} from "@/modules/creative/SocialDesk";
 import {VideoHandoff} from "@/modules/creative/VideoHandoff";
 import {createFileRoute} from "@tanstack/react-router";
@@ -8,7 +9,7 @@ import {Card,CardContent} from "@/components/ui/card";
 import {Badge} from "@/components/ui/badge";
 import {Button} from "@/components/ui/button";
 import {useTenant} from "@/hooks/useTenant";
-import {getCreativeWorkspace} from "@/modules/creative/functions";
+import {createCreativeBrief,getCreativeWorkspace} from "@/modules/creative/functions";
 import {Image,FileText,Languages,Palette,RefreshCw} from "lucide-react";
 
 export const Route=createFileRoute("/_authenticated/app/creative-studio")({
@@ -19,6 +20,7 @@ function CreativeStudio(){
  const t=useTenant(),tenantId=t.tenantId??"";const getFn=useServerFn(getCreativeWorkspace);
  const q=useQuery({queryKey:["creative-studio",tenantId],queryFn:()=>getFn({data:{tenantId,productKey:null}}),enabled:!!tenantId,retry:false});
  const d=q.data;
+ const saveBrief=useServerFn(createCreativeBrief);
  return <AppShell title="Voxentri Creative Studio" subtitle="Shared brand kits, briefs, governed AI assets, localisation, variants and approvals."
  actions={<Button size="sm" variant="outline" onClick={()=>q.refetch()}><RefreshCw className="mr-2 h-4 w-4"/>Refresh</Button>}>
   {tenantId&&d&&<a className="mb-4 inline-block text-sm font-medium text-primary underline" href="/app/education">Review private course allocations in Education</a>}
@@ -28,6 +30,11 @@ function CreativeStudio(){
    <Metric icon={Image} label="Assets" value={d?.assets?.length??0}/>
    <Metric icon={Languages} label="Localisation" value={d?.localisationJobs?.length??0}/>
   </div>
+  {tenantId&&q.isSuccess&&<NarratedBrief key={'voice-'+tenantId} tenantId={tenantId} kits={d?.brandKits??[]} save={async data=>{
+    const saved=await saveBrief({data});
+    await q.refetch();
+    return saved.id;
+  }}/>}
   {tenantId&&q.isSuccess&&<SocialDesk key={tenantId} tenantId={tenantId} briefs={d?.briefs??[]} kits={d?.brandKits??[]}/>}
   {tenantId&&q.isSuccess&&<VideoHandoff key={tenantId} tenantId={tenantId} briefs={d?.briefs??[]}/>}
   {q.isError&&<p role="alert">Creative workspace unavailable. Check membership and refresh.</p>}

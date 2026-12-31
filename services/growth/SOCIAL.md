@@ -25,3 +25,7 @@ Apply the social operations migration after the review migration in a disposable
 - Reservation is permanent even if acknowledgement is lost. A reservation alone is not a receipt. Reconcile unresolved reservations with the native platform. Do not resubmit or bypass the reservation. Disconnect stops future claims. Revoking provider access is separate. Do not assume the system can cancel an already transmitted request. Do not also publish manually for a slot being handled by the bridge.
 
 Automated checks use synthetic fixtures and do not prove live platform permissions. Run node --test verification/social-bridge.test.mjs verification/social-desk.test.mjs. Before enabling, confirm provider versions, account ownership, role revocation, rights controls, moderation, retention, incident response, native behaviour, full CI and quotas in staging.
+
+## Narrated brief handoff
+
+Creative Studio supports an interactive three-scene export for an approved kit. Keep the returned JSON securely. The database retains the core brief, while the per-scene narration, pacing, production notes and aspect ratio travel in the local export. Use the Voxentri narrated renderer and add captions.vtt to the existing three-file upload for audio proofs. Review the actual audio, voice permissions and approximate caption timings. Changes to the embedded audio change the approved video digest. The independent review and delivery requirements still apply. The weekly planner does not create voice settings by itself.

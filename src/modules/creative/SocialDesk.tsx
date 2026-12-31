@@ -58,6 +58,8 @@ type Proof = {
   video: string;
   imageUrl: string;
   videoUrl: string;
+  trackUrl?: string;
+  voiceLines?: string[];
 };
 const field =
   "mt-1 block w-full min-w-0 rounded-md border bg-background p-2 min-h-11";
@@ -201,6 +203,7 @@ export function SocialDesk({
       if (proof) {
         URL.revokeObjectURL(proof.imageUrl);
         URL.revokeObjectURL(proof.videoUrl);
+        if (proof.trackUrl) URL.revokeObjectURL(proof.trackUrl);
       }
     },
     [proof],
@@ -241,7 +244,23 @@ export function SocialDesk({
         m.video !== (await digest(vid))
       )
         throw Error();
+      const track = list.find((f) => f.name === "captions.vtt");
+      if (
+        m.audio &&
+        (!track ||
+          track.size > 30000 ||
+          m.audio.captions !== (await digest(track)) ||
+          !Array.isArray(m.audio.script) ||
+          m.audio.script.length !== 3 ||
+          !m.audio.script.every((s: unknown) => typeof s === "string"))
+      )
+        throw Error();
       media({
+        trackUrl:
+          m.audio && track
+            ? URL.createObjectURL(new Blob([track], { type: "text/vtt" }))
+            : undefined,
+        voiceLines: m.audio?.script,
         brief: m.brief,
         cover: m.cover,
         video: m.video,
@@ -250,7 +269,7 @@ export function SocialDesk({
       });
     } catch {
       say(
-        "Select the matching Voxentri proof.json, cover.png and proof.mp4 together.",
+        "Select the matching Voxentri proof.json, cover.png, proof.mp4 and any captions.vtt together.",
       );
     } finally {
       lock(false);
@@ -584,11 +603,12 @@ export function SocialDesk({
           />
         </label>
         <label className="block">
-          Voxentri media · select proof.json, cover.png and proof.mp4 together
+          Voxentri media · select proof.json, cover.png, proof.mp4 and any
+          captions.vtt together
           <input
             multiple
             type="file"
-            accept=".png,.mp4,.json"
+            accept=".png,.mp4,.json,.vtt"
             className={field}
             onChange={(e) => void open(e.target.files)}
           />
@@ -602,10 +622,36 @@ export function SocialDesk({
             />
             <video
               className="max-h-96 w-full"
-              aria-label="Silent video proof"
+              aria-label="Video proof for moderation"
+              key={proof.videoUrl}
               controls
+              playsInline
               src={proof.videoUrl}
-            />
+            >
+              {proof.trackUrl && (
+                <track
+                  kind="captions"
+                  srcLang="en"
+                  label="English"
+                  src={proof.trackUrl}
+                  default
+                />
+              )}
+            </video>
+            {proof.voiceLines && (
+              <div className="col-span-2 space-y-2">
+                <strong>Narration transcript</strong>
+                {proof.voiceLines.map((line, i) => (
+                  <p key={i}>
+                    {i + 1}. {line}
+                  </p>
+                ))}
+                <p>
+                  Listen to the entire video. Check pronunciation, timing,
+                  captions and permission to use the voice.
+                </p>
+              </div>
+            )}
           </div>
         )}
         <label className="block">
@@ -773,7 +819,7 @@ export function SocialDesk({
                 onChange={(e) => check(e.target.checked)}
               />{" "}
               I checked the complete copy, matching media or conversation,
-              rights, consent and disclosures.
+              audio, voice rights, captions, consent and disclosures.
             </label>
           </>
         )}
