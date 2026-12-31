@@ -41,6 +41,15 @@ begin
  from growth_listings.events e where e.job=q.id)) order by q.host)
  from growth_listings.jobs q where q.tenant=_tenant and q.brand=_brand),'[]'::jsonb);
  end if;
+ -- Validate each destination in this transaction. A duplicate or invalid field rolls back the batch.
+ if _op='batch' then
+   if jsonb_typeof(_data->'hosts') is distinct from 'array' or jsonb_array_length(_data->'hosts') not between 2 and 20
+   then raise exception 'Select two to twenty destinations';end if;
+   for h in select value from jsonb_array_elements_text(_data->'hosts') loop
+     perform public.growth_directory(_tenant,_brand,_revision,'draft',(_data-'hosts')||jsonb_build_object('host',h));
+   end loop;
+   return jsonb_build_object('drafts',jsonb_array_length(_data->'hosts'));
+ end if;
  if _op='draft' then
  h:=lower(btrim(_data->>'host')); m:=lower(btrim(_data->>'mailbox')); p:=_data->'profile';
  if _data-array['host','mailbox','profile']::text[]<>'{}'::jsonb or h is null or h!~'^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*\.[a-z]{2,24}$'

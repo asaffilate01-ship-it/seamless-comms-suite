@@ -105,7 +105,11 @@ function Desk({ brand }: { brand: StudioBrand }) {
   const lock = useRef(false),
     init = useRef(false);
   const choices = domains.filter((h) => !area || candidates[h]?.includes(area));
-  const duplicate = jobs?.some((j) => j.host === clean(host));
+  const [batch, setBatch] = useState<string[]>([]);
+  const names = [...batch, ...(clean(host) ? [clean(host)] : [])];
+  const duplicate =
+    jobs?.some((j) => names.includes(j.host)) ||
+    new Set(names).size !== names.length;
   async function run(op: string, data: Record<string, unknown> = {}) {
     if (lock.current) return;
     lock.current = true;
@@ -131,12 +135,15 @@ function Desk({ brand }: { brand: StudioBrand }) {
       const next = await send("list", {});
       if (!Array.isArray(next)) throw Error();
       setJobs(next as Job[]);
-      if (op === "draft") setHost("");
+      if (op === "draft" || op === "batch") {
+        setHost("");
+        setBatch([]);
+      }
       setNotice(
         op === "list"
           ? "Listings refreshed."
-          : op === "draft"
-            ? "Draft saved. Nothing has been sent."
+          : op === "draft" || op === "batch"
+            ? "Saved for review. Nothing has been sent."
             : "Status saved. Check the listing history for details.",
       );
     } catch {
@@ -185,8 +192,9 @@ function Desk({ brand }: { brand: StudioBrand }) {
             className={card}
             onSubmit={(e) => {
               e.preventDefault();
-              void run("draft", {
-                host: clean(host),
+              if (!names.length) return;
+              void run(names.length > 1 ? "batch" : "draft", {
+                ...(names.length > 1 ? { hosts: names } : { host: names[0] }),
                 mailbox: mailbox.trim().toLowerCase(),
                 profile: {
                   ...profile,
@@ -279,7 +287,7 @@ function Desk({ brand }: { brand: StudioBrand }) {
               Directory domain
               <input
                 className={input}
-                required
+                required={!batch.length}
                 value={host}
                 list="directory-domains"
                 placeholder="Type or choose a domain"
@@ -293,12 +301,45 @@ function Desk({ brand }: { brand: StudioBrand }) {
             </datalist>
             <p className="text-sm">
               {duplicate
-                ? "Already in this brand’s queue. See its history."
+                ? "Directory already selected or in the queue. Check its history."
                 : choices.length +
                   " candidate domains. Check local eligibility, privacy and free access before approval."}
             </p>
-            <button className={primary} disabled={busy || duplicate}>
-              Save draft
+            <button
+              className={action}
+              type="button"
+              disabled={busy || !clean(host) || duplicate || batch.length >= 20}
+              onClick={() => {
+                setBatch(names);
+                setHost("");
+              }}
+            >
+              Add another directory
+            </button>
+            {batch.length > 0 && (
+              <div className="space-y-1">
+                <p>Selected for review · {batch.length} of 20</p>
+                {batch.map((h) => (
+                  <button
+                    type="button"
+                    className={
+                      action + " mr-1 max-w-full [overflow-wrap:anywhere]"
+                    }
+                    key={h}
+                    onClick={() => setBatch(batch.filter((v) => v !== h))}
+                  >
+                    Remove {h}
+                  </button>
+                ))}
+              </div>
+            )}
+            <button
+              className={primary}
+              disabled={busy || duplicate || !names.length || names.length > 20}
+            >
+              {names.length > 1
+                ? "Save " + names.length + " drafts"
+                : "Save draft"}
             </button>
           </form>
           <div className="min-w-0 space-y-3">
@@ -361,6 +402,7 @@ function Desk({ brand }: { brand: StudioBrand }) {
                     className={action}
                     disabled={busy}
                     onClick={() => {
+                      setBatch([]);
                       setProfile(j.profile);
                       setMailbox(j.mailbox);
                       setHost("");

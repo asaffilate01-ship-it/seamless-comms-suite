@@ -152,6 +152,23 @@ test("One submission, private email, verified status, replay and manual publicat
   await cmd("live", { ...evidence, url: "https://directory.example/company" });
   assert.equal((await cmd("list"))[0].history.length, 6);
 });
+test("Batch creation is atomic and never authorises a submission", async () => {
+  const batch = (hosts) => cmd("batch", { hosts, mailbox, profile });
+  const before = (await cmd("list")).length;
+  await assert.rejects(batch(["one.example", host]));
+  await assert.rejects(batch(["one.example", "ONE.example"]));
+  await assert.rejects(batch(["one.example", "invalid"]));
+  await assert.rejects(
+    batch(Array.from({ length: 21 }, (_, i) => "d" + i + ".example")),
+  );
+  assert.equal((await cmd("list")).length, before);
+  assert.equal((await batch(["one.example", "two.example"])).drafts, 2);
+  assert.equal(
+    (await cmd("list")).filter((j) => j.state === "draft" && !j.automatic)
+      .length,
+    2,
+  );
+});
 test("Expiry, cancellation, removed permissions, stale brand and unknown receipt", async () => {
   for (const mode of [
     "expired",
