@@ -26,8 +26,9 @@ function fixture(role){
  const db={from(t){
   if(t==='tenant_members')return {select(){return this},eq(){return this},maybeSingle:()=>({data:{role}})}
   return {select(fields,options){
+   assert(!['connector_health_checks','education_institutions','bi_powerbi_connections','whatsapp_channels'].includes(t))
    queries.push([fields,options])
-   return {eq(k,v){queries.at(-1).push(k,v);return t==='tenant_products'?{count:2}:t==='connector_health_checks'?{count:0,error:{code:'42P01'}}:{count:0}}}
+   return {eq(k,v){queries.at(-1).push(k,v);return t==='tenant_products'?{count:2}:t==='bi_powerbi_runs'?{count:0,error:{code:'42P01'}}:{count:0}}}
   }}
  }}
  return {queries,context:{userId:'user',supabase:db}}
@@ -40,11 +41,12 @@ test("viewer cannot run launch checks",async()=>{
 test("only tenant-scoped HEAD counts and unavailable results remain distinct from zero",async()=>{
  const {queries,context}=fixture('owner')
  const rows=await launchInventory(context,'a')
- assert.equal(queries.length,10)
+ assert.equal(queries.length,15)
  for(const q of queries)assert.deepEqual(q,['tenant_id',{count:'exact',head:true},'tenant_id','a'])
+ for(const {path} of rows)assert(read('src/routeTree.gen.ts').includes("'"+path+"'"),path)
  assert.equal(rows[0].count,2)
  assert.equal(rows[1].count,0)
- assert.equal(rows.find(x=>x.label==='Connector checks').count,null)
+ assert.equal(rows.find(x=>x.label==='Analytics runs').count,null)
 })
 
 test("public products use the inbox and workspace, never tenant provisioning",()=>{

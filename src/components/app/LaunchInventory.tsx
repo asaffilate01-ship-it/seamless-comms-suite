@@ -32,7 +32,7 @@ export function LaunchInventory({ tenantId }: { tenantId: string }) {
         <div>
           <h2 className="font-semibold">Launch checks</h2>
           <p className="text-sm text-muted-foreground">
-            Check assigned products, communications and team setup.
+            Review tenant records. Counts alone cannot confirm a live connection.
           </p>
         </div>
         <button
@@ -46,6 +46,9 @@ export function LaunchInventory({ tenantId }: { tenantId: string }) {
       <p role="status" className="mt-2 text-sm">
         {status}
       </p>
+      <a href="/app/integrations" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">
+        Check education receivers and product connections
+      </a>
       {rows.length > 0 && (
         <div className="mt-3 grid gap-x-6 md:grid-cols-2">
           {rows.map((r) => (
