@@ -35,6 +35,6 @@ test("operator health notes cannot activate, authenticate or verify provider bin
  assert.doesNotMatch(block,/last_verified_at\s*:/);
  assert.doesNotMatch(hub,/Mark healthy/);
  assert.doesNotMatch(hub,/recordConnectorHealth/);
- assert.match(hub,/status:"unverified"/);
+ assert.match(hub,/status:\s*"unverified"/);
  assert.match(hub,/Third-party accounts and setup links/);
 });

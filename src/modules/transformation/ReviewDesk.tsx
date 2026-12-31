@@ -14,11 +14,13 @@ export function ReviewDesk({
   open,
   write,
   finance,
+  costs,
 }: {
   rows: Item[];
   open: (kind: string) => void;
   write: boolean;
   finance: boolean;
+  costs: boolean;
 }) {
   const [index, select] = useState(0),
     [gaps, filter] = useState(false);
@@ -27,7 +29,12 @@ export function ReviewDesk({
   const incomplete = (r: Item) =>
     !String(r.data.owner ?? "").trim() || !String(r.data.evidence_ref ?? "").trim();
   const visible = gaps ? items.filter(incomplete) : items;
-  const permitted = ["business_financials", "receivable"].includes(kind) ? finance : write;
+  const permitted =
+    kind === "cost_item"
+      ? costs
+      : ["business_financials", "receivable"].includes(kind)
+        ? finance
+        : write;
   return (
     <section className="oqt-card">
       <h2>M&A, audit and accounts</h2>

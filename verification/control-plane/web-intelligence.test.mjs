@@ -61,7 +61,7 @@ test("Scrapling restricts endpoints, robots, JS and redirects", () => {
 });
 
 test("tenant UI is integrated without creating new product data surfaces", () => {
-  assert.match(hub, /<WebIntelligencePanel tenantId=\{tenantId\} productKey=\{productKey\}/);
+  assert.match(hub, /<WebIntelligencePanel\s+tenantId=\{tenantId\}\s+productKey=\{productKey\}/);
   assert.match(panel, /q\.data\.entitled/);
   assert.match(panel, /untrusted source/);
   assert.match(panel, /Propose source for independent review/);
