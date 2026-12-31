@@ -1,0 +1,10 @@
+/private/
+/bank/
+__pycache__/
+*.pyc
+*.onnx
+*.bin
+*.wav
+*.ogg
+*.sqlite*
+.venv/

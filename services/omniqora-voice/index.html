@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>Omniqora Voice</title
+  ><link rel="stylesheet" href="/desk.css" />
+  <script defer src="/app.js"></script>
+  <header>
+    <div><b>◉ &nbsp; OMNIQORA</b> / Voice</div>
+    <small>PRIVATE REHEARSAL</small>
+  </header>
+  <main>
+    <div class="top">
+      <div>
+        <h1>Reception desk</h1>
+        <p>Use fictional enquiries only. No live communications or bookings.</p>
+      </div>
+      <label>Business<select id="brand"></select></label>
+    </div>
+    <p id="status" role="status">Opening local session…</p>
+    <div class="grid">
+      <section>
+        <small id="team">CALL REHEARSAL</small>
+        <h2 id="tone">Receptionist</h2>
+        <details>
+          <summary>Receptionist preferences</summary>
+          <label
+            >Delivery<select id="style">
+              <option value="tailored">Business default</option>
+              <option value="warm">Warm and friendly</option>
+              <option value="patient">Patient and slower</option>
+              <option value="concise">Brisk and direct</option>
+            </select></label
+          >
+          <label
+            >Reviewed telephone greeting<select id="greeting"></select
+          ></label>
+          <p>
+            Choose the starting language below before saving. Only approved,
+            language-matched phone greetings can be assigned.
+          </p>
+          <div class="row">
+            <button id="save">Save preferences</button
+            ><button class="soft" id="greet">Play saved greeting</button>
+          </div>
+        </details>
+        <div class="row">
+          <label
+            >Starting language<select id="language">
+              <option value="en">English</option>
+              <option value="ur">اردو</option>
+              <option value="de">Deutsch</option>
+              <option value="es">Español</option>
+              <option value="fr">Français</option>
+              <option value="ar">العربية</option>
+              <option value="hi">हिन्दी</option>
+            </select></label
+          >
+          <label
+            >Time preference<select id="pref">
+              <option value="unspecified">Unspecified</option>
+              <option value="morning">Morning</option>
+              <option value="afternoon">Afternoon</option>
+              <option value="evening">Evening</option>
+            </select></label
+          >
+        </div>
+        <div id="thread" role="log"></div>
+        <form id="call">
+          <label
+            >Caller<input
+              dir="auto"
+              id="speech"
+              placeholder="Please call me back"
+              required
+              maxlength="350"
+              autocomplete="off"
+          /></label>
+          <div class="row">
+            <button>Send test turn</button
+            ><button class="soft" type="button" id="mic">Start mic</button
+            ><button class="soft" type="button" id="stop">Interrupt</button
+            ><button class="soft" type="button" id="clear">Reset</button>
+          </div>
+        </form>
+        <p id="asr"></p>
+        <label
+          ><input id="speak" type="checkbox" /> Read replies using an installed
+          device voice</label
+        >
+      </section>
+      <section>
+        <small>STAFF HANDOFF</small>
+        <h2 id="count">Requests</h2>
+        <p>
+          Claim a simulated handoff, callback or appointment. Close it after
+          your rehearsal.
+        </p>
+        <div id="queue"></div>
+      </section>
+    </div>
+    <section>
+      <small>PRONUNCIATION REVIEW</small>
+      <h2 id="alerts">Voice library</h2>
+      <div class="row">
+        <label
+          >Destination<select id="channel">
+            <option value="phone">Telephone</option>
+            <option value="whatsapp">WhatsApp audio</option>
+            <option value="marketing">Marketing video</option>
+            <option value="education">Education</option>
+          </select></label
+        ><label>Recording<select id="take"></select></label>
+      </div>
+      <blockquote id="line" dir="auto"></blockquote>
+      <div class="row">
+        <button id="play">Listen</button
+        ><button id="export" class="soft">Export private proof</button
+        ><button id="notify" class="soft">Enable local alerts</button>
+      </div>
+      <details>
+        <summary>Review this pronunciation</summary>
+        <p>
+          Listen first. Confirm every word, brand pronunciation, accent and
+          pace. Decisions apply to this recording and destination only. Posting
+          stays disabled.
+        </p>
+        <div class="row">
+          <label>Reviewer alias<input id="name" maxlength="35" /></label
+          ><label
+            >Session reviewer code<input
+              type="password"
+              autocomplete="off"
+              id="code"
+          /></label>
+        </div>
+        <div class="row">
+          <button id="approve">Approve pronunciation</button
+          ><button id="revise" class="soft">Needs revision</button>
+        </div>
+      </details>
+      <p id="result" role="status"></p>
+    </section>
+  </main>
+</html>
