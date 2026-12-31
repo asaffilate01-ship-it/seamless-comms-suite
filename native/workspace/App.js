@@ -11,10 +11,11 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import workflows from "./workflows.json";
 import pages from "./pages.json";
 const origin = "https://omniqora.itechlounge.co.uk";
 async function open(path) {
-  if (!pages.some((row) => row[2] === path)) return;
+  if (path !== "/" && path !== "/pricing" && !pages.some((row) => row[2] === path)) return;
   try {
     await Linking.openURL(origin + path);
   } catch {
@@ -22,6 +23,9 @@ async function open(path) {
   }
 }
 export default function App() {
+  const [tour, choose] = useState(0);
+  const [language, languageTo] = useState("en");
+  const workflow = workflows[tour];
   const [search, set] = useState(""),
     [health, report] = useState(""),
     [busy, wait] = useState(false);
@@ -77,7 +81,8 @@ export default function App() {
                   OmniQora
                 </Text>
                 <Text style={s.copy}>
-                  Workspace links open in your browser. Sign in there to access your company.
+                  Explore workflows here. Your organisation’s records open in your signed-in
+                  browser.
                 </Text>
                 <Pressable
                   accessibilityRole="button"
@@ -95,6 +100,72 @@ export default function App() {
                   </Text>
                 )}
               </View>
+              {!search && (
+                <View style={s.preview}>
+                  <Text accessibilityRole="header" style={s.title}>
+                    Workflow preview
+                  </Text>
+                  <View style={s.wrap}>
+                    {["en", "de", "tr", "ar", "fr"].map((code) => (
+                      <Pressable
+                        key={code}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: language === code }}
+                        onPress={() => languageTo(code)}
+                        style={[s.option, language === code && s.active]}
+                      >
+                        <Text style={language === code ? s.on : s.ink}>{code.toUpperCase()}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                  <View style={s.wrap}>
+                    {workflows.map((row, i) => (
+                      <Pressable
+                        key={row.path}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: tour === i }}
+                        style={[s.option, tour === i && s.active]}
+                        onPress={() => choose(i)}
+                      >
+                        <Text style={tour === i ? s.on : s.ink}>{row.labels[language]}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                  <View accessibilityLiveRegion="polite">
+                    {workflow.steps[language].map((step, i) => (
+                      <Text
+                        key={step}
+                        style={[s.step, { textAlign: language === "ar" ? "right" : "left" }]}
+                      >
+                        {i + 1} {step}
+                      </Text>
+                    ))}
+                  </View>
+                  <Pressable
+                    style={[s.option, s.active]}
+                    accessibilityRole="link"
+                    onPress={() => open(workflow.path)}
+                  >
+                    <Text style={s.on}>Open {workflow.labels[language]} ↗</Text>
+                  </Pressable>
+                  <View style={s.wrap}>
+                    {[
+                      ["Website", "/"],
+                      ["Pricing", "/pricing"],
+                      ["Workspace", "/app"],
+                    ].map(([label, path]) => (
+                      <Pressable
+                        key={path}
+                        accessibilityRole="link"
+                        style={s.option}
+                        onPress={() => open(path)}
+                      >
+                        <Text style={s.ink}>{label}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              )}
               <TextInput
                 accessibilityLabel="Search divisions"
                 placeholder="Search divisions"
@@ -122,7 +193,22 @@ export default function App() {
   );
 }
 const s = StyleSheet.create({
-  header: { backgroundColor: "#181940", borderRadius: 22, padding: 22 },
+  wrap: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginVertical: 8 },
+  preview: { backgroundColor: "white", padding: 16, borderRadius: 20, marginTop: 12 },
+  option: {
+    minHeight: 46,
+    minWidth: 44,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    backgroundColor: "#edf1ff",
+  },
+  active: { backgroundColor: "#223a99" },
+  on: { color: "white", fontWeight: "600" },
+  ink: { color: "#182954", fontWeight: "600" },
+  step: { color: "#102046", marginVertical: 9, fontSize: 16 },
+  header: { backgroundColor: "#0a1633", borderRadius: 22, padding: 22 },
   logo: { fontSize: 30, fontWeight: "700", color: "white" },
   copy: { color: "#e1e4ff", fontSize: 16, marginTop: 10 },
   control: { minHeight: 48, justifyContent: "center" },

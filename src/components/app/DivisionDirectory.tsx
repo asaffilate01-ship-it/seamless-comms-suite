@@ -20,7 +20,7 @@ export function DivisionDirectory() {
         </button>
       </div>
       <div id="division-links" className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-        {divisions.slice(0, expanded ? undefined : 8).map(([title, subtitle, to]) => (
+        {divisions.slice(0, expanded ? undefined : 12).map(([title, subtitle, to]) => (
           <Link
             key={to}
             to={to}

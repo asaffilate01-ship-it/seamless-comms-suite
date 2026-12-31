@@ -1,3 +1,4 @@
+import {SocialDesk} from "@/modules/creative/SocialDesk";
 import {VideoHandoff} from "@/modules/creative/VideoHandoff";
 import {createFileRoute} from "@tanstack/react-router";
 import {useQuery} from "@tanstack/react-query";
@@ -27,6 +28,7 @@ function CreativeStudio(){
    <Metric icon={Image} label="Assets" value={d?.assets?.length??0}/>
    <Metric icon={Languages} label="Localisation" value={d?.localisationJobs?.length??0}/>
   </div>
+  {tenantId&&q.isSuccess&&<SocialDesk key={tenantId} tenantId={tenantId} briefs={d?.briefs??[]} kits={d?.brandKits??[]}/>}
   {tenantId&&q.isSuccess&&<VideoHandoff key={tenantId} tenantId={tenantId} briefs={d?.briefs??[]}/>}
   {q.isError&&<p role="alert">Creative workspace unavailable. Check membership and refresh.</p>}
   <div className="mt-6 grid gap-6 xl:grid-cols-2">

@@ -1,5 +1,10 @@
 [
   [
+    "Growth",
+    "Prospects, directories and campaigns",
+    "/app/growth"
+  ],
+  [
     "My day",
     "Priorities and activity",
     "/app/daily-brief"
@@ -148,11 +153,6 @@
     "Omniqora Contact",
     "Workspace",
     "/app/contact-centre"
-  ],
-  [
-    "Omniqora Growth",
-    "Workspace",
-    "/app/growth"
   ],
   [
     "Growth Lab",

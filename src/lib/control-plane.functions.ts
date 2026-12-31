@@ -39,6 +39,7 @@ export type ControlPlaneCatalogue = {
     country_code?: string | null;
     category: string;
   }>;
+  addonCatalogueAvailable?: boolean;
   ecosystemAddons: Array<{
     addon_key: string;
     host_product_key: string;
@@ -157,6 +158,7 @@ export type TenantControlPlane = {
     last_error?: string | null;
     created_at: string;
   }>;
+  addonCatalogueAvailable?: boolean;
   ecosystemAddons: Array<{
     addon_key: string;
     host_product_key: string;
@@ -182,9 +184,12 @@ export const getControlPlaneCatalogue = createServerFn({ method: "GET" })
         .order("name"),
     ]);
     if (core.error) throw new Error(core.error.message);
-    if (addons.error) throw new Error(addons.error.message);
+    // Optional add-ons are installed independently from the core Factory.
+    if (addons.error && !["42P01","PGRST205"].includes(addons.error.code))
+      throw new Error("Add-on catalogue unavailable");
     return {
       ...(core.data as unknown as Omit<ControlPlaneCatalogue, "ecosystemAddons">),
+      addonCatalogueAvailable: !addons.error,
       ecosystemAddons: addons.data ?? [],
     } as ControlPlaneCatalogue;
   });
@@ -212,9 +217,12 @@ export const getTenantControlPlane = createServerFn({ method: "POST" })
         .order("addon_key"),
     ]);
     if (core.error) throw new Error(core.error.message);
-    if (addons.error) throw new Error(addons.error.message);
+    // Optional add-ons are installed independently from the core Factory.
+    if (addons.error && !["42P01","PGRST205"].includes(addons.error.code))
+      throw new Error("Add-on catalogue unavailable");
     return {
       ...(core.data as unknown as Omit<TenantControlPlane, "ecosystemAddons">),
+      addonCatalogueAvailable: !addons.error,
       ecosystemAddons: addons.data ?? [],
     } as TenantControlPlane;
   });

@@ -20,6 +20,7 @@ import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as ImpressumRouteImport } from './routes/impressum'
 import { Route as PlatformRouteImport } from './routes/platform'
 import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as PromoRouteImport } from './routes/promo'
 import { Route as ScreensPlayerRouteImport } from './routes/screens-player'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as WebsiteRouteImport } from './routes/website'
@@ -175,6 +176,11 @@ const PlatformRoute = PlatformRouteImport.update({
 const PricingRoute = PricingRouteImport.update({
   id: '/pricing',
   path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PromoRoute = PromoRouteImport.update({
+  id: '/promo',
+  path: '/promo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ScreensPlayerRoute = ScreensPlayerRouteImport.update({
@@ -769,6 +775,7 @@ export interface FileRoutesByFullPath {
   '/impressum': typeof ImpressumRoute
   '/platform': typeof PlatformRoute
   '/pricing': typeof PricingRoute
+  '/promo': typeof PromoRoute
   '/screens-player': typeof ScreensPlayerRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/website': typeof WebsiteRoute
@@ -883,6 +890,7 @@ export interface FileRoutesByTo {
   '/impressum': typeof ImpressumRoute
   '/platform': typeof PlatformRoute
   '/pricing': typeof PricingRoute
+  '/promo': typeof PromoRoute
   '/screens-player': typeof ScreensPlayerRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/website': typeof WebsiteRoute
@@ -997,6 +1005,7 @@ export interface FileRoutesById {
   '/impressum': typeof ImpressumRoute
   '/platform': typeof PlatformRoute
   '/pricing': typeof PricingRoute
+  '/promo': typeof PromoRoute
   '/screens-player': typeof ScreensPlayerRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/website': typeof WebsiteRoute
@@ -1113,6 +1122,7 @@ export interface FileRouteTypes {
     | '/impressum'
     | '/platform'
     | '/pricing'
+    | '/promo'
     | '/screens-player'
     | '/sitemap.xml'
     | '/website'
@@ -1227,6 +1237,7 @@ export interface FileRouteTypes {
     | '/impressum'
     | '/platform'
     | '/pricing'
+    | '/promo'
     | '/screens-player'
     | '/sitemap.xml'
     | '/website'
@@ -1340,6 +1351,7 @@ export interface FileRouteTypes {
     | '/impressum'
     | '/platform'
     | '/pricing'
+    | '/promo'
     | '/screens-player'
     | '/sitemap.xml'
     | '/website'
@@ -1456,6 +1468,7 @@ export interface RootRouteChildren {
   ImpressumRoute: typeof ImpressumRoute
   PlatformRoute: typeof PlatformRoute
   PricingRoute: typeof PricingRoute
+  PromoRoute: typeof PromoRoute
   ScreensPlayerRoute: typeof ScreensPlayerRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   WebsiteRoute: typeof WebsiteRoute
@@ -1575,6 +1588,13 @@ declare module '@tanstack/react-router' {
       path: '/pricing'
       fullPath: '/pricing'
       preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/promo': {
+      id: '/promo'
+      path: '/promo'
+      fullPath: '/promo'
+      preLoaderRoute: typeof PromoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/screens-player': {
@@ -2478,6 +2498,7 @@ const rootRouteChildren: RootRouteChildren = {
   ImpressumRoute: ImpressumRoute,
   PlatformRoute: PlatformRoute,
   PricingRoute: PricingRoute,
+  PromoRoute: PromoRoute,
   ScreensPlayerRoute: ScreensPlayerRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   WebsiteRoute: WebsiteRoute,

@@ -15,7 +15,6 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { I18nProvider, useI18nSafe } from "../lib/i18n";
 import { PromoLangProvider } from "../lib/promo-lang";
 import { CookieConsentProvider } from "../lib/cookie-consent";
-import { SiteGate } from "../lib/site-gate";
 
 
 function NotFoundComponent() {
@@ -152,9 +151,7 @@ function RootComponent() {
         <CookieConsentProvider>
           <I18nProvider>
             <LanguageFader>
-              <SiteGate>
                 <Outlet />
-              </SiteGate>
             </LanguageFader>
           </I18nProvider>
         </CookieConsentProvider>

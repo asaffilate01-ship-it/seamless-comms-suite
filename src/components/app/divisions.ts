@@ -1,5 +1,6 @@
 // Shared by web, installed PWA and the native directory. Destinations keep their own access checks.
 export const divisions = [
+  ["Growth", "Prospects, directories and campaigns", "/app/growth"],
   ["My day", "Priorities and activity", "/app/daily-brief"],
   ["M&A and audit", "Business360 · diligence, evidence and transition", "/app/transformation"],
   ["Accounts", "Finance connections and reconciliations", "/app/finance-connectors"],

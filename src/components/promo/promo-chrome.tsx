@@ -66,12 +66,12 @@ export function PromoHeader() {
       dir={dir}
       className="sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-xl"
     >
-      <div className="mx-auto flex h-24 max-w-7xl items-center justify-between gap-4 px-5 sm:px-6">
+      <div className="mx-auto flex h-20 max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-6">
         <Link to="/" className="flex items-center" onClick={() => scrollTo("top")}>
-          <OmniqoraLogo slogan={`${c.hero.titleA} ${c.hero.titleB}`} size="md" />
+          <OmniqoraLogo slogan={`${c.hero.titleA} ${c.hero.titleB}`} size="sm" showSlogan={false} />
         </Link>
 
-        <nav aria-label="Primary navigation" className="hidden items-center gap-4 xl:flex">
+        <nav aria-label="Primary navigation" className="hidden items-center gap-3 xl:flex">
           {desktopNav.map((s) => (
             <button
               key={s.id}
@@ -88,7 +88,7 @@ export function PromoHeader() {
           <div className="hidden sm:block">
             <PromoLanguageSelect />
           </div>
-          <Link to="/auth" className="hidden min-h-11 items-center whitespace-nowrap rounded-md px-2 text-sm font-semibold text-foreground hover:bg-surface-2 focus-visible:outline-ring sm:inline-flex">
+          <Link to="/auth" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-md px-2 text-sm font-semibold text-foreground hover:bg-surface-2 focus-visible:outline-ring sm:inline-flex">
             {signIn}
           </Link>
           <button
@@ -114,9 +114,6 @@ export function PromoHeader() {
       {open && (
         <div id="omniqora-mobile-navigation" className="max-h-[calc(100dvh-6rem)] overflow-y-auto border-t border-border bg-background px-5 py-4 xl:hidden">
           <div className="grid gap-1">
-            <Link to="/auth" onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-3 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground sm:hidden">
-              <KeyRound aria-hidden="true" className="h-4 w-4" />{signIn}
-            </Link>
             <button type="button" onClick={() => { setOpen(false); scrollTo("solutions"); }} className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm hover:bg-surface-2">
               <Boxes aria-hidden="true" className="h-4 w-4 text-primary" />{solutionLabel}
             </button>
