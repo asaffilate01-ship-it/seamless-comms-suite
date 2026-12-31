@@ -30,7 +30,7 @@ Deploy the single POST endpoint /api/platform/growth?directory=OP. Use the suppl
 [{
   "tenant":"tenant UUID","brand":"brand UUID","pilot":false,
   "customer":"dedicated Stripe customer ID",
-  "mail":[{"host":"directory.example","mailbox":"marketing@business.example","alias":"unique@inbound.example","sender":"Alerts <alerts@directory.example>"}],
+  "mail":[{"startsAt":"UTC start ISO timestamp","endsAt":"UTC end ISO timestamp","host":"directory.example","mailbox":"marketing@business.example","alias":"unique@inbound.example","sender":"Alerts <alerts@directory.example>"}],
   "partners":[{"enabled":false,"host":"directory.example","origin":"https://api.directory.example","apiToken":"vault value","eventKey":"different vault value"}]
 }]
 ```
@@ -42,3 +42,9 @@ For mail, use a separate receiving subdomain and an exact, unique alias per list
 For Stripe use an isolated merchant and dedicated customer with growth_tenant metadata matching its UUID. Set GROWTH_STRIPE_ACCOUNT, GROWTH_STRIPE_KEY, GROWTH_STRIPE_PRICE and GROWTH_RETURN_URL. Configure one licensed recurring GBP price and a restricted customer portal. Test mode is the default. Require separate commercial approval before setting GROWTH_STRIPE_MODE to live. Owners use checkout or portal. Refresh status after returning. Dispatch reads the provider subscription directly each time. No webhook or redirect can grant access. Require Stripe duplicate subscription prevention. Reconcile disputed invoices and extraordinary access changes manually. Adyen requires a separate adapter. Test redirect, cancellation, failed renewal, role loss and revocation with the actual sandbox before launch.
 
 Set domain, nationwideSlug and trustpilotId on the server tenant entry only after confirming ownership. Configure GROWTH_TRUSTPILOT_KEY for the official Business Units lookup. The profiles operation checks a fixed Nationwide Pages public path for an exact website link and compares the Trustpilot lookup with the pinned business ID. Enable only where permitted. A match does not attest privacy, perform registration or modify publication state. Review the public page yourself.
+
+### Scheduled operation
+
+Run `node services/growth/directory-runner.mjs` in a trusted server environment for a configuration count without network activity. Set a five-minute schedule on an existing worker with the same secret bindings and append `--dispatch` only after checking permissions. No schedule is installed by the command. It processes one claim per enabled destination per invocation. Exit 2 means no destinations, blocked configuration or an outcome requiring review. Never reset a sending or uncertain record to approved on a timer.
+
+For each forwarded notification route, use a fresh private recipient alias and explicit startsAt and endsAt ISO UTC timestamps no more than 24 hours apart. Undated, expired and shared aliases are disabled, including older configurations. The server window and the reviewer’s listing watch must both be open. Disable the forwarding rule at source when finished. This does not grant inbox login or complete account verification.

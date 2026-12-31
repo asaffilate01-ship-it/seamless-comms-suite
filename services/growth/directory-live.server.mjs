@@ -34,6 +34,29 @@ async function raw(request) {
   }
 }
 
+// Reject duplicate aliases across tenants, including expired routes. Never
+// recycle a recipient alias while it remains in the configuration.
+export function activeMailRoutes(routes, now = Date.now()) {
+  return routes.filter((r) => {
+    const start = Date.parse(r.startsAt),
+      end = Date.parse(r.endsAt);
+    return (
+      start <= now &&
+      now < end &&
+      end - start <= 86400000 &&
+      typeof r.alias === "string" &&
+      /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r.alias) &&
+      routes.filter((x) => x.alias?.toLowerCase() === r.alias.toLowerCase())
+        .length === 1 &&
+      r.sender &&
+      r.tenant &&
+      r.brand &&
+      r.host &&
+      /^marketing@[^@\s]+\.[^@\s]+$/.test(r.mailbox)
+    );
+  });
+}
+
 export function notice(body, headers, key, routes, now = Date.now()) {
   const id = headers.get("svix-id"),
     ts = headers.get("svix-timestamp");
@@ -71,6 +94,11 @@ export function notice(body, headers, key, routes, now = Date.now()) {
   if (matches.length !== 1 || !Number.isFinite(Date.parse(e.created_at)))
     return;
   const { tenant, brand, host, mailbox } = matches[0];
+  if (
+    matches[0].startsAt &&
+    Date.parse(e.created_at) < Date.parse(matches[0].startsAt)
+  )
+    return;
   return {
     _tenant: tenant,
     _brand: brand,
@@ -224,8 +252,10 @@ export async function directoryRequest(
       op = query.get("directory");
     const configs = JSON.parse(env.GROWTH_DIRECTORY_CONFIG || "[]");
     requireValue(Array.isArray(configs) && configs.length);
-    const routes = configs.flatMap((c) =>
-      (c.mail || []).map((r) => ({ ...r, tenant: c.tenant, brand: c.brand })),
+    const routes = activeMailRoutes(
+      configs.flatMap((c) =>
+        (c.mail || []).map((r) => ({ ...r, tenant: c.tenant, brand: c.brand })),
+      ),
     );
     const body = await raw(request);
     async function rpc(name, data, token) {
@@ -263,7 +293,9 @@ export async function directoryRequest(
     requireValue(matches.length === 1);
     const c = matches[0];
     if (worker) {
-      const partner = c.partners?.find((p) => p.host === query.get("host"));
+      const partners = c.partners?.filter((p) => p.host === query.get("host"));
+      requireValue(partners?.length === 1);
+      const partner = partners[0];
       requireValue(partner && partner.enabled === true);
       const gateway = directoryPartner(
         {
