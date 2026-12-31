@@ -14,7 +14,10 @@ test("native directory and workspace groups cover the same registered pages", ()
     assert.ok(routes.includes("'" + path + "'") || routes.includes('"' + path + '"'), path);
 });
 test("login resume accepts internal workspace destinations without queries or fragments", () => {
+  for (const [, , path] of pages) assert.equal(workspacePath(path), path);
   for (const path of [
+    "/landlord/other",
+    "/landlord?org=test",
     "//host",
     "/app/../admin",
     "/app/a?b",
