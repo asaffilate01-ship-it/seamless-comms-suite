@@ -46,6 +46,19 @@ export function PricingSection({
     setCurrency(detectCurrency());
   }, []);
 
+  const [users,setUsers] = useState("2");
+  const [channels,setChannels] = useState("2");
+  const [finder, invalid, view] = {
+    en: ["First plan that fits your team and channels", "Enter whole numbers of 1 or more.", "See plan"],
+    de: ["Kleinster Tarif für Ihr Team und Ihre Kanäle", "Ganze Zahlen ab 1 eingeben.", "Tarif ansehen"],
+    fr: ["Première offre adaptée à votre équipe et à vos canaux", "Saisissez des entiers positifs.", "Voir l’offre"],
+    tr: ["Ekibiniz ve kanallarınız için en küçük plan", "1 veya daha büyük tam sayılar girin.", "Planı gör"],
+    ar: ["أول خطة تناسب فريقك وقنواتك", "أدخل أعدادًا صحيحة تبدأ من 1.", "عرض الخطة"],
+  }[lang];
+  const match = [users,channels].every(value => /^\d+$/.test(value) && Number(value)>0 && Number.isSafeInteger(Number(value)))
+    ? plans.find(plan => (plan.users === null || plan.users >= Number(users)) && (plan.channels === null || plan.channels >= Number(channels)))
+    : undefined;
+
   const chooseCurrency = (code: CurrencyCode) => {
     setCurrency(code);
     try {
@@ -74,7 +87,7 @@ export function PricingSection({
                   onClick={() => chooseCurrency(cur.code)}
                   aria-pressed={active}
                   className={[
-                    "rounded-full px-3 py-1.5 text-[11px] font-semibold tracking-wide transition-all",
+                    "min-h-11 rounded-full px-3 py-1.5 text-xs font-semibold tracking-wide transition-all",
                     active
                       ? "bg-primary text-primary-foreground shadow-sm"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -87,6 +100,22 @@ export function PricingSection({
           </div>
         </div>
 
+        <div className="mx-auto mt-8 grid max-w-4xl items-center gap-5 rounded-2xl bg-[#eaf4f1] p-5 text-[#0b2138] md:grid-cols-[1fr_1.35fr] sm:p-7">
+          <div className="grid grid-cols-2 gap-3">
+            <label className="text-sm font-semibold">{copy.users}
+              <input className="mt-2 block min-h-12 w-full rounded-lg border border-[#869b9e] bg-white px-3 text-lg" inputMode="numeric" value={users} onChange={event=>setUsers(event.target.value)}/>
+            </label>
+            <label className="text-sm font-semibold">{copy.channels}
+              <input className="mt-2 block min-h-12 w-full rounded-lg border border-[#869b9e] bg-white px-3 text-lg" inputMode="numeric" value={channels} onChange={event=>setChannels(event.target.value)}/>
+            </label>
+          </div>
+          <div>
+            <div role="status" aria-atomic="true" className="text-sm">
+              {match ? <>{finder}<strong className="mt-1 block text-xl">{copy.plans[match.key].name} · {formatPrice(match.price[currency],currency,copy.custom)} {match.price[currency]!==null && copy.perMonth}</strong></> : invalid}
+            </div>
+            {match && <a href={"#plan-"+match.key} className="inline-flex min-h-11 items-center gap-2 font-semibold text-[#163fb4] hover:underline">{view}<ArrowRight size={17}/></a>}
+          </div>
+        </div>
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {plans.map((plan) => {
             const p = copy.plans[plan.key];
@@ -94,6 +123,9 @@ export function PricingSection({
             return (
               <article
                 key={plan.key}
+                id={"plan-"+plan.key}
+                tabIndex={-1}
+                style={{scrollMarginTop:"110px"}}
                 className={[
                   "relative flex flex-col rounded-2xl border bg-card p-6 shadow-elegant transition-all duration-300 hover:-translate-y-1 hover:shadow-premium",
                   plan.highlight ? "border-primary/60 ring-1 ring-primary/25" : "border-border/70 hover:border-primary/35",
@@ -107,8 +139,8 @@ export function PricingSection({
                 )}
                 <h3 className="font-display text-lg font-semibold text-foreground">{p.name}</h3>
                 <p className="mt-1 text-xs text-muted-foreground">{p.fit}</p>
-                <div className="mt-5 flex items-baseline gap-1.5">
-                  <span className="font-display text-3xl font-semibold text-foreground">
+                <div className="mt-5 flex flex-wrap items-baseline gap-1.5">
+                  <span className="font-display text-2xl font-semibold text-foreground [overflow-wrap:anywhere]">
                     {formatPrice(plan.price[currency], currency, copy.custom)}
                   </span>
                   {!isEnterprise && <span className="text-xs text-muted-foreground">{copy.perMonth}</span>}
@@ -131,11 +163,11 @@ export function PricingSection({
                 </ul>
                 <a
                   href={isEnterprise
-                    ? "mailto:hallo@omniqora.com?subject=Omniqora%20Enterprise%20enquiry"
+                    ? "mailto:hello@itechlounge.co.uk?subject=Omniqora%20Enterprise%20enquiry"
                     : "/auth"}
                   onClick={onCta ? (event) => { event.preventDefault(); onCta(); } : undefined}
                   className={[
-                    "mt-6 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl text-xs font-semibold transition",
+                    "mt-6 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-xs font-semibold transition",
                     plan.highlight
                       ? "bg-gradient-primary text-primary-foreground shadow-glow hover:opacity-95"
                       : "border border-border text-foreground hover:border-primary/40 hover:text-primary",
