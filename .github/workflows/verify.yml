@@ -50,7 +50,7 @@ jobs:
       - name: Workspace links, connector scope and delivery health
         run: |
           node native/workspace/generate.mjs --check
-          node --test verification/ui/division-links.test.mjs src/modules/education/education-health.test.mjs
+          node --test verification/ui/division-links.test.mjs src/modules/education/education-health.test.mjs src/modules/education/studio-access.test.mjs
           node --test verification/whatsapp/mealdeck-authority.test.mjs
       - name: Responsive workspace navigation contracts
         run: node --experimental-strip-types --test verification/ui/workspace-navigation.test.ts
