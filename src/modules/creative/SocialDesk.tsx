@@ -4,7 +4,27 @@ import { supabase } from "@/integrations/supabase/client";
 import { captions, networks, replySuggestion } from "./social-copy";
 import type { BriefRow } from "./voxentri";
 
+type Profile = { id: string; kit: string; channel: string; remote: string };
+type Thread = {
+  profile: string;
+  ref: string;
+  topic: string;
+  state: string | null;
+};
+type Ops = {
+  profiles: Profile[];
+  threads: Thread[];
+  admin: boolean;
+  suggestions: {
+    profile: string;
+    topic: string;
+    caption: string;
+    uses: number;
+  }[];
+  dispatches: { id: string; receipt: string | null }[];
+};
 type Item = {
+  profile?: string;
   id: string;
   kind: string;
   brand: string;
@@ -113,6 +133,47 @@ export function SocialDesk({
     refetchIntervalInBackground: true,
     retry: false,
   });
+  const [kitId, pickKit] = useState(""),
+    [remote, setRemote] = useState(""),
+    [target, setTarget] = useState("Facebook");
+  const [manual, setManual] = useState(""),
+    [manualRef, setManualRef] = useState("");
+  async function operations(action: string, input: object = {}) {
+    const { data, error } = await (supabase.rpc as any)("social_ops", {
+      _tenant: tenantId,
+      _action: action,
+      _input: input,
+    });
+    if (error || !data?.profiles) throw Error();
+    return data as Ops;
+  }
+  const feed = useQuery({
+    queryKey: ["social-ops", tenantId],
+    queryFn: () => operations("list"),
+    retry: false,
+    refetchInterval: 60000,
+  });
+  const inbox = feed.isError ? undefined : feed.data;
+  const profiles = inbox?.profiles ?? [];
+  const currentKit = kits.find(
+    (k) => k.id === kitId && k.status === "approved",
+  );
+  async function change(action: string, input: object) {
+    lock(true);
+    say("");
+    try {
+      await operations(action, input);
+      await feed.refetch();
+      setRemote("");
+      setManualRef("");
+      check(false);
+      say("Workspace updated. No platform action taken.");
+    } catch {
+      say("Check account details, duplicates and access.");
+    } finally {
+      lock(false);
+    }
+  }
   const alerts = q.isError ? [] : (q.data?.alerts ?? []);
   const total = alerts.reduce((n, a) => n + a.waiting, 0);
   useEffect(() => {
@@ -208,7 +269,7 @@ export function SocialDesk({
       });
       reset();
       say("Review queue updated. Nothing was sent.");
-      await q.refetch();
+      await Promise.all([q.refetch(), feed.refetch()]);
     } catch {
       say(
         "Could not save. Refresh and check permissions, daily limits, source status and brand rules.",
@@ -245,7 +306,7 @@ export function SocialDesk({
       </div>
       <p>
         One post per brand and network per London day. Approval records a
-        decision only. Publishing is manual.
+        decision only. External delivery requires a separate action.
       </p>
       {q.isError && (
         <p role="alert">
@@ -300,6 +361,216 @@ export function SocialDesk({
         )}
       </div>
       <fieldset disabled={busy || q.isError} className="min-w-0 space-y-4">
+        <details className="min-w-0 rounded-lg border p-3">
+          <summary className="min-h-11 cursor-pointer font-semibold">
+            Accounts, weekly plan and inbox · {inbox?.threads.length ?? 0} open
+          </summary>
+          {feed.isError && (
+            <p role="alert">
+              Inbox unavailable. Check the operations migration and access.
+            </p>
+          )}
+          <div className="grid min-w-0 gap-3 md:grid-cols-2">
+            <label className="min-w-0">
+              Approved brand
+              <select
+                className={field}
+                value={kitId}
+                onChange={(e) => pickKit(e.target.value)}
+              >
+                <option value="">Select a brand</option>
+                {kits
+                  .filter((k) => k.status === "approved")
+                  .map((k) => (
+                    <option value={k.id} key={k.id}>
+                      {k.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            {inbox?.admin && (
+              <>
+                <label>
+                  Platform
+                  <select
+                    className={field}
+                    value={target}
+                    onChange={(e) => setTarget(e.target.value)}
+                  >
+                    {networks.map((n) => (
+                      <option key={n}>{n}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Public account ID · never enter credentials
+                  <input
+                    className={field}
+                    value={remote}
+                    onChange={(e) => setRemote(e.target.value)}
+                  />
+                </label>
+                <button
+                  className={btn}
+                  disabled={!currentKit || !remote}
+                  onClick={() =>
+                    change("register", { kit: kitId, channel: target, remote })
+                  }
+                >
+                  Register account reference
+                </button>
+              </>
+            )}
+          </div>
+          <p className="my-2 text-muted-foreground">
+            References do not grant access. The server must verify the provider
+            identity separately.
+          </p>
+          {profiles.map((p) => (
+            <div
+              key={p.id}
+              className="flex flex-wrap items-center justify-between gap-2 border-t py-2"
+            >
+              <span>
+                {kits.find((k) => k.id === p.kit)?.name} · {p.channel} ·{" "}
+                {p.remote}
+                <br />
+                Profile {p.id}
+              </span>
+              {inbox?.admin && (
+                <button
+                  className={btn}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        "Disconnect this reference and block further delivery?",
+                      )
+                    )
+                      void change("disable", { profile: p.id });
+                  }}
+                >
+                  Disconnect
+                </button>
+              )}
+            </div>
+          ))}
+          {currentKit && day && (
+            <div className="my-4">
+              <h3 className="font-semibold">
+                Next seven days · suggested briefs from {day}
+              </h3>
+              <p>
+                One ready brief per day. Review this plan before preparing the
+                media.
+              </p>
+              {Array.from({ length: 7 }, (_, i) => {
+                const b = ready.filter((b) => b.brand_kit_id === kitId)[i];
+                const d = new Date(day + "T12:00:00Z");
+                d.setUTCDate(d.getUTCDate() + i);
+                return (
+                  <p key={i} className="border-b py-2">
+                    {d.toISOString().slice(0, 10)} ·{" "}
+                    {b?.objective || "Brief needed"}
+                  </p>
+                );
+              })}
+            </div>
+          )}
+          <h3 className="mt-4 font-semibold">Public comments</h3>
+          <div className="my-3 grid min-w-0 gap-2 md:grid-cols-3">
+            <label className="min-w-0">
+              Account
+              <select
+                className={field}
+                value={manual}
+                onChange={(e) => setManual(e.target.value)}
+              >
+                <option value="">Select account</option>
+                {profiles.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.channel} · {p.remote}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Comment ID
+              <input
+                className={field}
+                value={manualRef}
+                onChange={(e) => setManualRef(e.target.value)}
+              />
+            </label>
+            <button
+              className={btn}
+              disabled={!manual || !manualRef}
+              onClick={() =>
+                change("ingest", {
+                  profile: manual,
+                  events: [{ ref: manualRef, topic: "escalate" }],
+                })
+              }
+            >
+              Add for manual review
+            </button>
+          </div>
+          {inbox?.threads.map((t) => {
+            const p = profiles.find((p) => p.id === t.profile);
+            if (!p) return null;
+            const b = ready.find((b) => b.brand_kit_id === p.kit);
+            const learned = inbox.suggestions.find(
+              (v) => v.profile === p.id && v.topic === t.topic,
+            );
+            return (
+              <article
+                className="space-y-2 border-t py-3"
+                key={t.profile + t.ref}
+              >
+                <strong>
+                  {p.channel} · {p.remote} · {t.ref}
+                </strong>
+                <p>
+                  {t.topic === "escalate"
+                    ? "Manual review in the original inbox required"
+                    : t.topic}{" "}
+                  · {t.state ?? "Unanswered"}
+                </p>
+                {learned && (
+                  <p>
+                    Suggested wording approved {learned.uses} times. Check the
+                    conversation first.
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  {b && !t.state && t.topic !== "escalate" && (
+                    <button
+                      className={btn}
+                      onClick={() => {
+                        reset();
+                        respond(true);
+                        choose(b.id);
+                        network(p.channel);
+                        thread(t.ref);
+                        write(learned?.caption ?? replySuggestion(t.topic));
+                        say("Check the conversation before requesting review.");
+                      }}
+                    >
+                      Prepare reviewed reply
+                    </button>
+                  )}
+                  <button
+                    className={btn}
+                    onClick={() =>
+                      change("close", { profile: p.id, ref: t.ref })
+                    }
+                  >
+                    Close locally
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </details>
         <label className="block">
           Review date
           <input
@@ -513,6 +784,22 @@ export function SocialDesk({
               {i.stale ? "Source changed" : i.state}
             </strong>
             <p className="whitespace-pre-wrap">{i.caption}</p>
+            <p className="text-xs">
+              Review {i.id} ·{" "}
+              {i.profile
+                ? (profiles.find((p) => p.id === i.profile)?.remote ??
+                  "Unavailable account")
+                : "Manual only"}
+            </p>
+            {inbox?.dispatches
+              .filter((x) => x.id === i.id)
+              .map((x) => (
+                <p key={x.id}>
+                  {x.receipt
+                    ? "Recorded receipt " + x.receipt
+                    : "Reserved · check provider before any further action"}
+                </p>
+              ))}
             {i.reason && <p>{i.reason}</p>}
             {!matches(i) && i.state !== "returned" && (
               <p>Load matching media for brief {i.brief}.</p>

@@ -46,6 +46,18 @@ test("moderation with actual migration and isolated creative fixtures", async ()
         "utf8",
       ),
     );
+    await db.exec(
+      await readFile(
+        new URL(
+          "../supabase/migrations/20261231142000_social_operations.sql",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    );
+    const ops = async (action = "list", input = {}, t = tenant) =>
+      (await db.query("select social_ops($1,$2,$3) as x", [t, action, input]))
+        .rows[0].x;
     const as = (id) => db.exec(`set role authenticated;set test.actor='${id}'`);
     const run = async (action = "list", data = {}, t = tenant) =>
       (
@@ -60,6 +72,25 @@ test("moderation with actual migration and isolated creative fixtures", async ()
     await db.exec("set test.access='no'");
     await assert.rejects(run());
     await db.exec("set test.access='yes'");
+    const pin = { kit, channel: "Facebook", remote: "1234" };
+    await as(other);
+    await assert.rejects(ops("register", pin));
+    await as(author);
+    const profile = (await ops("register", pin)).profiles[0].id;
+    await assert.rejects(ops("list", {}, other));
+    await assert.rejects(ops("register", pin));
+    const events = [{ ref: "test_ref", topic: "hello" }];
+    await ops("ingest", { profile, events });
+    assert.equal((await ops("ingest", { profile, events })).threads.length, 1);
+    assert.equal(
+      (
+        await ops("ingest", {
+          profile,
+          events: [{ ref: "test_ref", topic: "thanks" }],
+        })
+      ).threads[0].topic,
+      "escalate",
+    );
     const post = {
       brief,
       kind: "post",
@@ -100,6 +131,71 @@ test("moderation with actual migration and isolated creative fixtures", async ()
       (await run("approve", decide)).items.every((i) => i.state === "approved"),
     );
     await assert.rejects(run("approve", decide));
+    const postId = saved.items.find((x) => x.channel === "Facebook").id;
+    const claim = {
+      ...pin,
+      id: postId,
+      caption: post.items[0].caption,
+      kind: "post",
+      cover: post.cover,
+      video: post.video,
+    };
+    await assert.rejects(ops("reserve", { ...claim, remote: "9999" }));
+    await assert.rejects(ops("reserve", { ...claim, caption: "changed" }));
+    await as(author);
+    await assert.rejects(ops("reserve", claim));
+    await as(admin);
+    assert.equal((await ops("reserve", claim)).reserved, postId);
+    await assert.rejects(ops("reserve", claim));
+    await assert.rejects(run("withdraw", { id: postId }));
+    await ops("receipt", { id: postId, receipt: "abc123" });
+    await assert.rejects(ops("receipt", { id: postId, receipt: "other" }));
+    for (const ref of ["one", "two", "three"]) {
+      await as(author);
+      await ops("ingest", { profile, events: [{ ref, topic: "thanks" }] });
+      const sent = await run("submit", {
+        brief,
+        kind: "reply",
+        ref,
+        items: [
+          {
+            channel: "Facebook",
+            caption: replySuggestion("thanks") + " Disclosure",
+          },
+        ],
+      });
+      await as(admin);
+      await run("approve", {
+        ids: [sent.items.find((i) => i.thread_ref === ref).id],
+        rightsChecked: true,
+      });
+    }
+    // A mandatory disclosure means raw boilerplate is never a valid shortcut.
+    assert.equal((await ops()).suggestions.length, 0);
+    await db.exec(
+      "reset role;update creative_brand_kits set required_disclaimers='{}'",
+    );
+    for (const ref of ["first", "second", "third"]) {
+      await as(author);
+      await ops("ingest", { profile, events: [{ ref, topic: "thanks" }] });
+      const sent = await run("submit", {
+        brief,
+        kind: "reply",
+        ref,
+        items: [{ channel: "Facebook", caption: replySuggestion("thanks") }],
+      });
+      await as(admin);
+      await run("approve", {
+        ids: [sent.items.find((i) => i.thread_ref === ref).id],
+        rightsChecked: true,
+      });
+      assert.equal((await ops()).suggestions.length, ref === "third" ? 1 : 0);
+    }
+    await db.exec(
+      "reset role;update creative_brand_kits set required_disclaimers='{Disclosure}'",
+    );
+    await as(admin);
+    assert.equal((await ops()).suggestions.length, 0);
     const reply = {
       brief,
       kind: "reply",
@@ -115,7 +211,7 @@ test("moderation with actual migration and isolated creative fixtures", async ()
     const result = await run("submit", reply);
     await assert.rejects(run("submit", reply));
     await as(author);
-    const ids = [result.items.find((x) => x.kind === "reply").id];
+    const ids = [result.items.find((x) => x.thread_ref === "comment_41").id];
     await run("return", { ids, reason: "Different response needed" });
     await db.exec(
       "reset role;update creative_brand_kits set banned_terms='{changed}'",
