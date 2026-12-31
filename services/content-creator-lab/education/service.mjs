@@ -68,13 +68,31 @@ export async function service(request,{identity,rpc,targets,remote=fetch}) {
       }));
       return reply({subject:user.id, institutions:grants.filter(Boolean)});
     }
-    if(!institutions.includes(institution)||!['list','save','approve','read','review','review_step','live'].includes(action))return reply({},403);
+    if(!institutions.includes(institution)||!['inventory','review_status','list','save','approve','read','review','review_step','live'].includes(action))return reply({},403);
     const space=await rpc('omni_course_space_v1',{p_institution:institution});
     if(!uuid.test(space))return reply({},403);
     const args={institution};
+    // These staff reads must never enter the library's delivery retry path.
+    const context={p_space:space,p_subject:user.id};
+    if(action==='inventory'){
+      const items=await rpc('omni_course_v1',{...context,p_action:'list',p_data:args});
+      if(!Array.isArray(items))return reply({},502);
+      const rows=items.map(({id,revision,title})=>{
+        if(typeof id!=='string'||!uuid.test(id)||!Number.isSafeInteger(revision)||revision<1||typeof title!=='string')throw Error();
+        return {id,revision,title};
+      });
+      return reply({subject:user.id,institution,rows});
+    }
     if(action!=='list'){
       if(!uuid.test(data?.id)||!Number.isSafeInteger(data.revision)||data.revision<0)return reply({},400);
       Object.assign(args,{id:data.id,revision:data.revision});
+    }
+    if(action==='review_status'){
+      if(typeof args.id!=='string'||args.revision<1)return reply({},400);
+      const {status,remaining,interop}=await rpc('omni_course_v1',{...context,p_action:'review',p_data:args});
+      if(!['unmapped','held','expired','approved','awaiting approval','review'].includes(status)
+        ||typeof interop!=='boolean'||(status!=='unmapped'&&(!Number.isSafeInteger(remaining)||remaining<0)))return reply({},502);
+      return reply({subject:user.id,...args,status,interop,remaining:status==='unmapped'?null:remaining});
     }
     if(action==='review_step')Object.assign(args,{task:data.task,step:data.step,evidence:data.evidence,citation:data.citation});
     if(action==='save'){

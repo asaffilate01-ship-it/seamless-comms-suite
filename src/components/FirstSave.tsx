@@ -57,7 +57,7 @@ async function currentSession(){
   if(error||!data.session)throw Error()
   return {id:data.session.user.id,token:data.session.access_token}
 }
-export function FirstSave(){
+export function FirstSave({school,onSaved}:{school?:string;onSaved?:()=>void}={}){
   const [rows,setRows]=useState<Draft[]>([])
   const [busy,setBusy]=useState(false)
   const [message,say]=useState('')
@@ -70,6 +70,7 @@ export function FirstSave(){
     say('Checking verified course access…')
     try{
       await submitBatch(rows,currentSession,()=>stopped.current,(done,matched)=>{
+        if(done===1&&!stopped.current)onSaved?.()
         n=done
         say(done+' of '+rows.length+' confirmed · '+(done-matched)+' saved · '+matched+' already identical')
       })
@@ -84,7 +85,15 @@ export function FirstSave(){
       const f=e.target.files?.[0];e.target.value=''
       if(!f)return
       setRows([]);setBusy(true);say('Checking edition…')
-      try{setRows(await inspectBatch(f));say('Verified local edition. Check the institution before saving.')}
+      try{
+        const checked=await inspectBatch(f)
+        if(school&&checked[0].institution!==school){
+          say('This file belongs to another school. Choose the matching batch.')
+          return
+        }
+        setRows(checked)
+        say('Verified local edition for '+checked[0].institution+'. Confirm the school before saving.')
+      }
       catch{say('Unrecognised batch. Use the original institution JSON file.')}
       finally{setBusy(false)}
     }}/>
@@ -93,6 +102,6 @@ export function FirstSave(){
       {busy?<button type="button" onClick={()=>{stopped.current=true}}>Stop after current request</button>:<button type="button" onClick={()=>{setRows([]);say('')}}>Clear</button>}
     </div>}
     <p role="status" className="mt-2 break-words text-sm">{message}</p>
-    <PrivateArchive session={currentSession}/>
+    {!school&&<PrivateArchive session={currentSession}/>}
   </details>
 }
