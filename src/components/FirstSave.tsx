@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '@/integrations/supabase/client'
 
+import { batches } from './editions'
+import { PrivateArchive } from './PrivateArchive'
 const editions:Record<string,string> = {"skillfinch":"ec1b2a413c1460469df895d55306f920106911f8595b1e5dfbe173a7d77a8113","unipathway":"cf2b0a98368fc48d4446fff749700c9ed34956e04b7f037c4d1560aefaea0106","traindirekt":"c5bbfa6e40e412d918f25e14f3cacb6b032db4eda7fd26779f9624813578ff12"}
 type Draft = {institution:string;action:'save';data:{id:string;revision:number;draft:Record<string,unknown>}}
 export async function inspectBatch(file:File) {
   if(file.size>26000000) throw Error()
   const bytes=await file.arrayBuffer()
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('')
-  const org=Object.keys(editions).find(k=>editions[k]===hash)
+  const org=batches[hash]||Object.keys(editions).find(k=>editions[k]===hash)
   if(!org)throw Error()
   const rows:Draft[]=JSON.parse(new TextDecoder().decode(bytes))
   if(!rows.length||!rows.every(r=>r.institution===org&&r.action==='save'&&r.data.revision===0&&r.data.draft.code===org+'-01'))throw Error()
@@ -91,5 +93,6 @@ export function FirstSave(){
       {busy?<button type="button" onClick={()=>{stopped.current=true}}>Stop after current request</button>:<button type="button" onClick={()=>{setRows([]);say('')}}>Clear</button>}
     </div>}
     <p role="status" className="mt-2 break-words text-sm">{message}</p>
+    <PrivateArchive session={currentSession}/>
   </details>
 }
