@@ -19,28 +19,48 @@ export function studio(root, org, api, safe, download, apply) {
  <label>Or choose VTT, SRT or processed media JSON files<input type="file" multiple data-k="files" accept=".vtt,.srt,.json"></label>
  <p>Use matching track names without personal identifiers. Choose up to 12 sources. Each file must be under 4 MB. For local speech and frame extraction use the staff intake tool.</p>
  <div data-k="sources"></div>
- <details><summary>Omniqora Cut · prepare local clips</summary>
- <h3>Windows x64 workstation</h3>
- <p>Use Python 3.12 x64 on a protected PC. The kit includes offline dependencies, a 30-second stereo demo, editable plans and a workstation checklist.</p>
- <button class="primary" type="button" data-k="cut-windows">Download Windows kit · 86 MiB</button>
- <p data-k="cut-result" role="status"></p>
- <ol>
- <li>Extract the ZIP. Open START-HERE.html and run Run-Checks.cmd.</li>
- <li>Launch Start-Here.cmd and press Enter for rehearsal. Check picture and sound on this PC before using recordings.</li>
- <li>For approved work, restart in the correct protected Windows profile and enter the school key <strong data-k="cut-school"></strong>. Keep project copies private.</li>
- </ol>
+ <details class="cut-desk"><summary>Omniqora Cut · prepare local clips</summary>
+ <div class="cut-hero">
+   <div class="cut-intro">
+     <span class="cut-kicker">Private workstation &nbsp; / &nbsp; Windows x64</span>
+     <h3>Omniqora Cut</h3>
+     <p>Turn a recording into lesson clips, chapter plans and study frames. Your footage stays on the PC.</p>
+     <button type="button" data-k="cut-windows"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Download Windows kit</button>
+     <span class="cut-spec">86 MiB ZIP &nbsp; · &nbsp; Requires Python 3.12 x64</span>
+     <progress data-k="cut-meter" aria-label="Windows kit download" hidden></progress>
+     <p data-k="cut-result" role="status"></p>
+   </div>
+   <div class="cut-monitor">
+     <div class="cut-legend"><strong>Stereo rehearsal</strong><span>00:30</span></div>
+     <div class="cut-wave" aria-hidden="true"><i></i><i></i><i></i></div>
+     <div class="cut-markers" role="group" aria-label="Inspect demo cue">
+       <button type="button" data-k="cut-left" aria-pressed="true">00:00 <b>Left</b></button>
+       <button type="button" data-k="cut-right" aria-pressed="false">00:10 <b>Right</b></button>
+       <button type="button" data-k="cut-both" aria-pressed="false">00:20 <b>Both</b></button>
+     </div>
+     <p data-k="cut-cue" aria-live="polite">In the demo, listen for pulses in the left ear only during the first 10 seconds.</p>
+   </div>
+ </div>
+ <div class="cut-setup">
+   <div><span class="cut-kicker">01 &nbsp; Install</span><h4>Extract all files</h4>Open <code>START-HERE.html</code>. Run <code>Run-Checks.cmd</code> and confirm all 20 checks pass.</div>
+   <div><span class="cut-kicker">02 &nbsp; Rehearse</span><h4>Check the hardware</h4>Run <code>Start-Here.cmd</code> and press Enter. Use the demo and Windows checklist to test picture and sound.</div>
+   <div><span class="cut-kicker">03 &nbsp; Edit</span><h4 data-k="cut-name"></h4>Restart in this school’s protected Windows profile. Enter the key below.
+     <div class="cut-key"><strong data-k="cut-school"></strong><button type="button" data-k="cut-copy">Copy key</button></div><span data-k="cut-copied" role="status"></span>
+   </div>
+ </div>
  <details><summary>Already have the Windows ZIP?</summary>
- <label>Verify a copy on this device. The ZIP stays on this computer.
+ <label>Check an existing copy on this device without uploading it.
  <input type="file" data-k="cut-verify" accept=".zip"></label>
  <p role="status" data-k="cut-verified"></p></details>
- <button type="button" data-k="cut-tool">Download editor source only</button>
- <p>The source launcher installs dependencies online. It omits the demo and offline setup.</p>
- <h3>Prepare a private chapter plan</h3>
- <p>Choose an authorised track above. Review the titles, then import the plan alongside the matching recording in Cut. The recording sets the final end time.</p>
+ <div class="cut-plan"><h3>Prepare a private chapter plan</h3>
+ <p>Use an authorised track from above. Check the titles and timings before importing your plan into Cut with the matching recording. The last clip ends when the recording ends.</p>
  <label>Recording for chapter suggestions<select data-k="cut-track"></select></label>
  <button type="button" data-k="cut-plan">Suggest chapters</button>
  <div data-k="cut-preview" aria-live="polite"></div>
- <p>Use the workstation study guide for optional speech and screen recognition. Bring the resulting JSON files back through the track picker above. Keep staff evidence private.</p></details>
+ <p>For speech and screen recognition, use the workstation study guide. Import the resulting JSON through the track picker. Keep staff evidence private.</p></div>
+ <div class="cut-source"><button type="button" data-k="cut-tool">Download editor source only</button>
+ <span>For technical staff. This version installs packages online and omits the demo.</span></div>
+ </details>
  <label>Find an exact phrase in selected tracks<input type="search" maxlength="120" data-k="query"></label>
  <button data-k="find">Find timestamps</button><div data-k="hits" aria-live="polite"></div>
  <details><summary>My institution library</summary><p>Optional server storage. Save only authorised extracts. Changes to the current selection do not delete stored copies.</p>
@@ -146,6 +166,7 @@ export function studio(root, org, api, safe, download, apply) {
     );
   };
   const refreshCut = cutPanel({get,api,safe,download,permission,sources,org});
+  refreshCut();
   function list() {
     refreshCut();
     get("hits").replaceChildren();

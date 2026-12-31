@@ -59,7 +59,7 @@ const check = ({ data, error }) => {
     );
   return data;
 };
-async function api(path, data = {}, blob = false) {
+async function api(path, data = {}, blob = false, transfer) {
   const token = check(await client.auth.getSession()).session?.access_token;
   const res = await fetch("/" + path, {
     method: "POST",
@@ -81,6 +81,28 @@ async function api(path, data = {}, blob = false) {
           ? "Access denied. Verify MFA and your institution grant."
           : "Unable to open this request. Check course fields or sign in again.",
     );
+  if (transfer && res.body) {
+    const reader = res.body.getReader();
+    const chunks = [];
+    let bytes = 0;
+    try {
+      for (;;) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        bytes += value.byteLength;
+        if (bytes > transfer.size) {
+          await reader.cancel();
+          throw Error("Unexpected download size. Retry or contact the administrator.");
+        }
+        chunks.push(value);
+        transfer.progress(bytes);
+      }
+      if (bytes !== transfer.size) throw Error("Download incomplete. Check your connection and retry.");
+      return new Blob(chunks, {type:"application/zip"});
+    } finally {
+      reader.releaseLock();
+    }
+  }
   return blob ? res.blob() : res.json();
 }
 $("credentials").onsubmit = safe(async (e) => {

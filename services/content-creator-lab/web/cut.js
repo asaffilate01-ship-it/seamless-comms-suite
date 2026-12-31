@@ -1,3 +1,4 @@
+import { schools } from "./course.js";
 // No transcript text in the plan. Staff review every suggested boundary.
 const stop = new Set(("with that this from here your have then what going like just " +
  "about there into some which when will they want would other also these more " +
@@ -65,11 +66,44 @@ async function verifyWindowsKit(file) {
 
 export function cutPanel({get,api,safe,download,permission,sources,org}) {
   get("cut-school").textContent = org;
+  get("cut-name").textContent = schools[org];
+  get("cut-copy").onclick = async () => {
+    const status = get("cut-copied");
+    try {
+      await navigator.clipboard.writeText(org);
+      status.textContent = "School key copied.";
+    } catch {
+      status.textContent = "Select the school key above and copy it manually.";
+    }
+  };
+  const cues = {
+    left: get("cut-cue").textContent,
+    right: "At 10 seconds the picture turns amber. Listen for pulses in the right ear only.",
+    both: "At 20 seconds the picture turns lavender. Check that the pulses reach both ears together.",
+  };
+  for (const key of Object.keys(cues)) {
+    get("cut-" + key).onclick = () => {
+      for (const other of Object.keys(cues))
+        get("cut-" + other).setAttribute("aria-pressed", String(other === key));
+      get("cut-cue").textContent = cues[key];
+    };
+  }
   get("cut-windows").onclick = safe(async () => {
     const status = get("cut-result");
-    status.textContent = "Retrieving the Windows kit and checking its SHA-256 digest…";
+    const meter = get("cut-meter");
+    meter.hidden = false;
+    meter.removeAttribute("value");
+    meter.max = windowsKit.size;
+    status.textContent = "Checking access and preparing the private download…";
     try {
-      const file = await api("cut-windows", {}, true);
+      const file = await api("cut-windows", {}, true, {
+        size: windowsKit.size,
+        progress(bytes) {
+          meter.value = bytes;
+          status.textContent = "Downloading " + Math.floor(bytes * 100 / windowsKit.size) + "%";
+        },
+      });
+      status.textContent = "Checking the ZIP against the approved release…";
       await verifyWindowsKit(file);
       if (!status.isConnected) return;
       download(file, windowsKit.name);
@@ -78,6 +112,8 @@ export function cutPanel({get,api,safe,download,permission,sources,org}) {
       status.textContent = error instanceof TypeError
         ? "Download interrupted. Check your connection and retry."
         : error.message;
+    } finally {
+      meter.hidden = true;
     }
   });
   get("cut-verify").onchange = safe(async ({target}) => {
@@ -129,6 +165,9 @@ export function cutPanel({get,api,safe,download,permission,sources,org}) {
   });
   return ()=>{
     get("cut-preview").replaceChildren();
-    get("cut-track").replaceChildren(...sources.map((s,i)=>new Option(s.label,i)));
+    const track = get("cut-track");
+    track.replaceChildren(...sources.map((s,i)=>new Option(s.label,i)));
+    if (!sources.length) track.add(new Option("Add an authorised track above", ""));
+    track.disabled = get("cut-plan").disabled = !sources.length;
   };
 }
