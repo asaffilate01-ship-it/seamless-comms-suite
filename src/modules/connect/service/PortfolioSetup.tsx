@@ -1,3 +1,4 @@
+import { VoiceDesk } from "./VoiceDesk";
 import answers from "../voice-answers.json";
 import { useState } from "react";
 import { checkExample, orderedProducts, planFor } from "./portfolio";
@@ -50,6 +51,7 @@ export function PortfolioSetup({
             </p>
           )}
           <p className="break-words">{plan.next}</p>
+          <VoiceDesk key={key} brand={({motoresq:"MotoResQ",skillfinch:"SkillFinch",unipathways:"UniPathway",mealdeck:"MealDeck"} as Record<string,string>)[key] ?? plan.owner} />
           {!onHold && (
             <p className="text-xs text-muted-foreground">
               Check the portfolio, app, WhatsApp Business Account ID, Phone Number ID and approved
