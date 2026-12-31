@@ -3,11 +3,11 @@ import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { readMigrationFiles } from "drizzle-orm/migrator";
 import { drizzle } from "drizzle-orm/postgres-js";
-import { migrate } from "drizzle-orm/postgres-js/migrator";
 
 const options = {
   migrationsFolder: fileURLToPath(new URL("../../drizzle/migrations/", import.meta.url)),
 };
+const tracked = "b748df666e736ebb9e723b7ff6d8f768fc5fa9d368c3747545a6bd03a9e06af9";
 const reviewed = "63a31eb3e5a9ab2c6e49959a57b7ceb76315fa87e1fe402dbad2eefe98c20d4f";
 const project = "mqbmbzsadypjzirbfhja";
 
@@ -47,14 +47,19 @@ export function connection(raw) {
     onnotice: () => {},
   };
 }
-export function inventory() {
-  const entries = readMigrationFiles(options).map((m) => [m.hash, m.folderMillis]);
+function verifiedFiles() {
+  const files = readMigrationFiles(options);
+  const entries = files.map((m) => [m.hash, m.folderMillis]);
   requireCheck(
-    entries.length === 36 &&
-      createHash("sha256").update(JSON.stringify(entries)).digest("hex") === reviewed,
+    entries.length === 39 &&
+      createHash("sha256").update(JSON.stringify(entries)).digest("hex") === tracked &&
+      createHash("sha256").update(JSON.stringify(entries.slice(0, 36))).digest("hex") === reviewed,
     "The reviewed migration chain changed",
   );
-  return entries;
+  return files;
+}
+export function inventory() {
+  return verifiedFiles().map((m) => [m.hash, m.folderMillis]);
 }
 async function ledger(tx) {
   const rows = await tx.execute(
@@ -62,7 +67,7 @@ async function ledger(tx) {
   );
   const source = inventory();
   requireCheck(
-    [35, 36].includes(rows.length) &&
+    rows.length >= 35 && rows.length <= source.length &&
       rows.every(
         (r, i) => r.hash === source[i][0] && String(r.created_at) === String(source[i][1]),
       ),
@@ -109,7 +114,7 @@ export async function run(client, mode) {
       await tx.execute(sql`lock table drizzle.__drizzle_migrations in exclusive mode`);
     const count = await ledger(tx);
     await inert(tx);
-    if (count === 36) {
+    if (count >= 36) {
       await installed(tx);
       return "0035 already installed and empty. No change.";
     }
@@ -119,10 +124,12 @@ export async function run(client, mode) {
       and not exists(select from pg_proc where pronamespace='public'::regnamespace
         and proname='connect_service_append') as ok`);
     requireCheck(r.ok, "Untracked WhatsApp objects");
-    if (mode === "check") return "0034 verified. Only 0035 pending. Read only.";
+    if (mode === "check") return "0034 verified. Only 0035 is in scope. Read only.";
     // The pinned driver uses a savepoint for the nested Drizzle migrator.
     // Postconditions and ledger writes share the outer transaction.
-    await migrate(tx, options);
+    // The standard folder migrator would also install Growth. Pass the exact
+    // pinned prefix to the same Drizzle adapter and never replay later SQL.
+    await tx.dialect.migrate(verifiedFiles().slice(0, 36), tx.session, options);
     requireCheck((await ledger(tx)) === 36, "Missing 0035 ledger entry");
     await installed(tx);
     await inert(tx);
