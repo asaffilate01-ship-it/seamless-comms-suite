@@ -71,7 +71,9 @@ async function api(path, data = {}, blob = false) {
   });
   if (!res.ok)
     throw Error(
-      res.status === 503 && path === "video-library"
+      res.status === 503 && path === "cut-windows"
+        ? "The Windows kit is unavailable. Ask your administrator to check the private ZIP or verify an existing copy below."
+        : res.status === 503 && path === "video-library"
         ? "Private video storage is disabled. Use the staff evidence export."
         : res.status === 409
         ? "This revision has changed. Save a local copy and refresh before continuing."

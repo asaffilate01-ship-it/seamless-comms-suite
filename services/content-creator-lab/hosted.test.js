@@ -112,3 +112,80 @@ test("Production proxy enforces matching grant and scope before sending to Omniq
   assert.equal((await go('skillfinch')).status,200);
   assert.equal(sends,1);
 });
+
+import { createHash } from "node:crypto";
+import { mkdtemp, rm, truncate, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { windowsKit } from "./web/cut.js";
+
+async function kitFixture(t, path, cloud = false) {
+  const grants = { staff: ["skillfinch"] };
+  const app = hosted({
+    OQ_AUTH_URL: "https://example.invalid",
+    OQ_AUTH_PUBLIC_KEY: "sb_publishable_mock",
+    OQ_STUDIO_GRANTS: JSON.stringify(grants),
+    OQ_CUT_WINDOWS_ZIP: path,
+    ...(cloud ? { RENDER_SERVICE_ID: "srv-dcm5fbpksfps73cqgvvg" } : {}),
+  }, async (url, options) => {
+    if (url.endsWith("?mode=identity"))
+      return Response.json({provider:"omniqora",url:"https://example.invalid",key:"sb_publishable_mock"});
+    const sub = JSON.parse(Buffer.from(options.headers.authorization.split(".")[1], "base64url")).sub;
+    if (url.endsWith("/user"))
+      return Response.json({id:sub, factors:[{status:"verified",factor_type:"totp"}]});
+    if (url.endsWith("is_platform_admin")) return Response.json(sub === "staff");
+    return Response.json({subject: sub, institutions: grants[sub] || []});
+  });
+  await new Promise(done => app.listen(0, "127.0.0.1", done));
+  t.after(() => app.close());
+  const url = "http://127.0.0.1:" + app.address().port + "/cut-windows";
+  function request({org = "skillfinch", aal = "aal2", sub = "staff", extra = {}} = {}) {
+    const claims = Buffer.from(JSON.stringify({ sub, aal, exp: Date.now()/1000+60 })).toString("base64url");
+    return fetch(url, {
+      method:"POST",
+      headers:{"content-type":"application/json", ...(sub ? {authorization:"Bearer a."+claims+".b"} : {})},
+      body:JSON.stringify({org, ...extra}),
+    });
+  }
+  return {url, request};
+}
+
+for (const cloud of [false, true]) {
+  test("Windows kit requires MFA and scoped staff access before checking availability, proxy="+cloud, async t => {
+    const {url,request} = await kitFixture(t, undefined, cloud);
+    assert.equal((await fetch(url)).status,404);
+    assert.equal((await request({sub:null})).status,401);
+    assert.equal((await request({sub:"other"})).status,403);
+    assert.equal((await request({aal:"aal1"})).status,403);
+    assert.equal((await request({org:"unipathway"})).status,403);
+    assert.equal((await request({extra:{path:"ignored"}})).status,400);
+    assert.equal((await request()).status,503);
+  });
+}
+
+test("Windows kit rejects truncated and same-length substitutes without returning file data", async t => {
+  const dir = await mkdtemp(join(tmpdir(),"cut-test-"));
+  t.after(() => rm(dir,{recursive:true,force:true}));
+  const path = join(dir, "private-test.zip");
+  const {request} = await kitFixture(t,path);
+  await writeFile(path,"synthetic wrong release");
+  assert.equal((await request()).status,503);
+  await truncate(path,windowsKit.size);
+  const response = await request();
+  assert.equal(response.status,503);
+  assert.deepEqual(await response.json(),{error:"Windows kit unavailable"});
+  assert.equal(response.headers.has("content-disposition"),false);
+});
+
+test("Verified Windows ZIP is a private attachment", {skip:!process.env.OQ_TEST_CUT_WINDOWS_ZIP}, async t => {
+  const {request} = await kitFixture(t,process.env.OQ_TEST_CUT_WINDOWS_ZIP,true);
+  const response = await request();
+  assert.equal(response.status,200);
+  assert.equal(response.headers.get("cache-control"),"no-store, private");
+  assert.equal(response.headers.get("content-type"),"application/zip");
+  assert.equal(response.headers.get("content-disposition"),'attachment; filename="'+windowsKit.name+'"');
+  assert.equal(Number(response.headers.get("content-length")),windowsKit.size);
+  const hash = createHash("sha256");
+  for await (const chunk of response.body) hash.update(chunk);
+  assert.equal(hash.digest("hex"),windowsKit.sha256);
+});

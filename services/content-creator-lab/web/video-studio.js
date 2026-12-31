@@ -20,8 +20,23 @@ export function studio(root, org, api, safe, download, apply) {
  <p>Use matching track names without personal identifiers. Choose up to 12 sources. Each file must be under 4 MB. For local speech and frame extraction use the staff intake tool.</p>
  <div data-k="sources"></div>
  <details><summary>Omniqora Cut · prepare local clips</summary>
- <p>Download the workstation once. Open your permitted recording locally. Choose a track above, review the suggested chapter titles and import the saved plan into Cut. The last clip ends at the recording boundary.</p>
- <button type="button" data-k="cut-tool">Download Cut workstation</button>
+ <h3>Windows x64 workstation</h3>
+ <p>Use Python 3.12 x64 on a protected PC. The kit includes offline dependencies, a 30-second stereo demo, editable plans and a workstation checklist.</p>
+ <button class="primary" type="button" data-k="cut-windows">Download Windows kit · 86 MiB</button>
+ <p data-k="cut-result" role="status"></p>
+ <ol>
+ <li>Extract the ZIP. Open START-HERE.html and run Run-Checks.cmd.</li>
+ <li>Launch Start-Here.cmd and press Enter for rehearsal. Check picture and sound on this PC before using recordings.</li>
+ <li>For approved work, restart in the correct protected Windows profile and enter the school key <strong data-k="cut-school"></strong>. Keep project copies private.</li>
+ </ol>
+ <details><summary>Already have the Windows ZIP?</summary>
+ <label>Verify a copy on this device. The ZIP stays on this computer.
+ <input type="file" data-k="cut-verify" accept=".zip"></label>
+ <p role="status" data-k="cut-verified"></p></details>
+ <button type="button" data-k="cut-tool">Download editor source only</button>
+ <p>The source launcher installs dependencies online. It omits the demo and offline setup.</p>
+ <h3>Prepare a private chapter plan</h3>
+ <p>Choose an authorised track above. Review the titles, then import the plan alongside the matching recording in Cut. The recording sets the final end time.</p>
  <label>Recording for chapter suggestions<select data-k="cut-track"></select></label>
  <button type="button" data-k="cut-plan">Suggest chapters</button>
  <div data-k="cut-preview" aria-live="polite"></div>

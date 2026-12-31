@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { windowsKit } from "../web/cut.js";
 import { chromium } from "playwright";
 import { hosted } from "../hosted.js";
 import { once } from "node:events";
@@ -12,6 +14,7 @@ const app = hosted(
     OQ_AUTH_URL: "https://example.invalid",
     OQ_AUTH_PUBLIC_KEY: "sb_publishable_example",
     OQ_STUDIO_GRANTS: JSON.stringify({ staff: Object.keys(schools) }),
+    OQ_CUT_WINDOWS_ZIP: process.env.OQ_TEST_CUT_WINDOWS_ZIP,
     OQ_VIDEO_DB: join(dir, "tracks"),
   },
   async (path) =>
@@ -81,8 +84,52 @@ try {
     );
     await page.locator("#videoStudio summary").first().click();
     assert.equal(await h("title").inputValue(), "");
+    assert.equal(await h("cut-school").textContent(), org);
+    assert.equal(await h("cut-verified").textContent(), "");
     if(org==="skillfinch"){
       await h("cut-tool").locator("..").locator("summary").first().click();
+      const panel = h("cut-windows").locator("..");
+      for (const width of [360,390,768,1440]) {
+        await page.setViewportSize({width,height:850});
+        assert.ok(await panel.evaluate(el=>el.scrollWidth <= el.clientWidth+1), "Cut overflow at "+width);
+        await h("cut-windows").focus();
+        assert.ok(await h("cut-windows").evaluate(el=>document.activeElement===el));
+      }
+      await panel.getByText("Already have the Windows ZIP?", {exact:true}).click();
+      await page.route(origin + "/cut-windows", r=>r.fulfill({status:403,json:{}}));
+      await h("cut-windows").click();
+      await h("cut-result").getByText(/Access denied/).waitFor();
+      await page.unroute(origin + "/cut-windows");
+      await page.route(origin + "/cut-windows", r=>r.abort());
+      await h("cut-windows").click();
+      await h("cut-result").getByText(/interrupted/).waitFor();
+      await page.unroute(origin + "/cut-windows");
+      await h("cut-verify").setInputFiles({name:"other.zip",mimeType:"application/zip",buffer:Buffer.from("PK")});
+      await h("cut-verified").getByText(/does not match/).waitFor();
+      if (process.env.OQ_TEST_CUT_WINDOWS_ZIP) {
+        page.setDefaultTimeout(60000);
+        const [download] = await Promise.all([
+          page.waitForEvent("download"),
+          h("cut-windows").press("Enter"),
+        ]);
+        assert.equal(download.suggestedFilename(), org + "-" + windowsKit.name);
+        const digest = createHash("sha256");
+        for await (const chunk of await download.createReadStream()) digest.update(chunk);
+        assert.equal(digest.digest("hex"), windowsKit.sha256);
+        console.log("Windows kit downloaded and SHA-256 confirmed");
+        const requests = [];
+        const record = request => requests.push(new URL(request.url()).pathname);
+        page.on("request", record);
+        await h("cut-verify").setInputFiles(process.env.OQ_TEST_CUT_WINDOWS_ZIP);
+        await h("cut-verified").getByText(/SHA-256 matches/).waitFor();
+        page.off("request", record);
+        assert.deepEqual(requests, []);
+        console.log("Existing Windows kit verified without network requests");
+        page.setDefaultTimeout(5000);
+      } else {
+        await h("cut-windows").press("Enter");
+        await h("cut-result").getByText(/Windows kit is unavailable/).waitFor();
+      }
       const bytes=await save('[data-k="cut-tool"]');
       assert.equal(bytes.subarray(0,2).toString(),"PK");
       await h("permit").check();
@@ -256,7 +303,7 @@ try {
     "Studio UI, ten destinations, three offline labs, private evidence, quizzes, documents and SCORM passed",
   );
 } catch (e) {
-  console.error(errors, await page.locator("#status").textContent());
+  console.error(errors, await page.locator("#status").textContent().catch(() => "Studio page closed"));
   throw e;
 } finally {
   await browser.close();
