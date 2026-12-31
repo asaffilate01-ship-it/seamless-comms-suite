@@ -1,5 +1,6 @@
 const key = "omniqora.workspace.return";
 export function workspacePath(path: string) {
+  if (path === "/landlord") return path;
   return /^\/app(?:\/[a-z0-9-]+)?$/.test(path) ? path : "/app";
 }
 export function rememberWorkspace(path: string) {
