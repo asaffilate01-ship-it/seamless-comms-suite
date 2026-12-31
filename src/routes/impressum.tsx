@@ -8,7 +8,7 @@ export const Route = createFileRoute("/impressum")({
       {
         name: "description",
         content:
-          "Anbieterkennzeichnung für OmniQora — eine Handelsmarke der iTechLounge Ltd (UK) und der iTechLounge GmbH (Deutschland). Verfügbar in DE, EN, TR, AR und UK.",
+          "OmniQora wird ausschließlich von ItechLounge Ltd (UK) betrieben.",
       },
       { property: "og:title", content: "Impressum / Legal notice — OmniQora" },
       { property: "og:description", content: "Anbieterkennzeichnung und Unternehmensangaben zu OmniQora." },

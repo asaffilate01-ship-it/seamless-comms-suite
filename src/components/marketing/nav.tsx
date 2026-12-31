@@ -84,9 +84,9 @@ export function MarketingFooter() {
         <div>
           <h4 className="text-sm font-semibold">{t("footer.company")}</h4>
           <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-            <li>iTechLounge Ltd · UK</li>
-            <li>iTechLounge GmbH · Deutschland</li>
-            <li><a href="mailto:hallo@omniqora.com" className="hover:text-foreground">hallo@omniqora.com</a></li>
+            <li>ItechLounge Ltd · UK</li>
+
+            <li><a href="mailto:hello@itechlounge.co.uk" className="hover:text-foreground">hello@itechlounge.co.uk</a></li>
             <li><Link to="/impressum" className="hover:text-foreground">Impressum</Link></li>
             <li><Link to="/datenschutz" className="hover:text-foreground">Datenschutz</Link></li>
             <li><Link to="/agb" className="hover:text-foreground">AGB</Link></li>
