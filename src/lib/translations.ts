@@ -19,7 +19,7 @@ export const translations: Record<Lang, Record<string, unknown>> = {
     },
     footer: {
       tagline:
-        "Ihr Unternehmen, als ein Ganzes.",
+        "Ein Arbeitsbereich. Alle Teams.",
       product: "Produkt",
       features: "Funktionen",
       packs: "Workflow-Pakete",
@@ -32,12 +32,12 @@ export const translations: Record<Lang, Record<string, unknown>> = {
       subprocessors: "Unterauftragsverarbeiter",
       company: "Unternehmen",
       madeIn: "© 2026 OmniQora · International · EU & UK",
-      metaLine: "WhatsApp Business Platform · Cloud API · Autorisierter Meta-Weg",
+      metaLine: "Kommunikation · Teamarbeit · Automatisierung",
     },
     home: {
       badge: "International · Multi-Region-Hosting",
-      heroLine1: "WhatsApp wird",
-      heroLine2: "zum kontrollierten Geschäftsprozess.",
+      heroLine1: "OmniQora Connect",
+      heroLine2: "für Ihre Kundenkommunikation.",
       heroSub:
         "OmniQora verwandelt jedes Gespräch in einen Vorgang: Qualifizierung, Termin, Dokumentenanfrage, Angebot, Zahlung, Fremdleistung und Nachfassen. Eine Engine, drei Vertriebsflächen.",
       ctaDemo: "Interaktive Demo öffnen",
@@ -118,12 +118,12 @@ export const translations: Record<Lang, Record<string, unknown>> = {
         { name: "LoungeHosp", desc: "Reservierungen, Deposits, Gruppenbuchungen, Feedback-Loop." },
         { name: "LoungeAuto", desc: "Service-Intake, Ersatzwagen, Abhol-Benachrichtigungen." },
       ],
-      ctaTitle: "Geben Sie WhatsApp das Betriebssystem, das ihm gefehlt hat.",
+      ctaTitle: "Alle Gespräche an einem Ort.",
       ctaSub:
         "Sandbox-Mandant in Minuten. Produktivbetrieb aktiviert nach Business- und Kanalverifizierung.",
     },
     features: {
-      title: "Ein vollständiges Betriebssystem rund um WhatsApp.",
+      title: "Kommunikation und Abläufe für Ihr Team.",
       sub: "OmniQora ist kein Chat-Postfach. Es ist Vorgangssystem, Workflow-Engine, Governance-Schicht und Handelsplattform — mit WhatsApp als Kundenkanal.",
       badge: "Produkt",
       g1: "Betrieb",
@@ -279,7 +279,7 @@ export const translations: Record<Lang, Record<string, unknown>> = {
     },
     footer: {
       tagline:
-        "Your business, working as one.",
+        "One workspace. Every team.",
       product: "Product",
       features: "Features",
       packs: "Workflow packs",
@@ -292,12 +292,12 @@ export const translations: Record<Lang, Record<string, unknown>> = {
       subprocessors: "Subprocessors",
       company: "Company",
       madeIn: "© 2026 OmniQora · International · EU & UK",
-      metaLine: "WhatsApp Business Platform · Cloud API · Meta authorised route",
+      metaLine: "Communications · Collaboration · Automation",
     },
     home: {
       badge: "International · Multi-region hosting",
-      heroLine1: "WhatsApp becomes",
-      heroLine2: "a controlled business process.",
+      heroLine1: "OmniQora Connect",
+      heroLine2: "for customer communications.",
       heroSub:
         "OmniQora turns every conversation into a case: qualification, appointment, document request, quotation, payment, third-party fulfilment and follow-up. One engine, three commercial surfaces.",
       ctaDemo: "Open interactive demo",
@@ -378,12 +378,12 @@ export const translations: Record<Lang, Record<string, unknown>> = {
         { name: "LoungeHosp", desc: "Reservations, deposit collection, group booking, feedback loop." },
         { name: "LoungeAuto", desc: "Service intake, courtesy car requests, pickup notifications." },
       ],
-      ctaTitle: "Give WhatsApp the operating system it never had.",
+      ctaTitle: "Bring your conversations together.",
       ctaSub:
         "Spin up a sandbox tenant in minutes. Production messaging activates after business & channel verification.",
     },
     features: {
-      title: "A full operating system around WhatsApp.",
+      title: "Communications and workflows for your team.",
       sub: "OmniQora is not a chat inbox. It is a case system, a workflow engine, a governance layer and a commerce surface — using WhatsApp as the customer channel.",
       badge: "Product",
       g1: "Operations",

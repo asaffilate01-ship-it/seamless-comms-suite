@@ -1,3 +1,4 @@
+import products from "../../native/workspace/workflows.json";
 import {WorkflowTour} from "@/components/promo/WorkflowTour";
 import {takeWorkspace} from "@/components/app/return-path";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -28,12 +29,12 @@ import { capabilitiesContent } from "@/lib/capabilities-content";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "OmniQora — Your business, working as one" },
+      { title: "OmniQora — One workspace. Every team" },
       {
         name: "description",
         content: "OmniQora connects customer conversations, AI, business intelligence and operational services in one secure platform.",
       },
-      { property: "og:title", content: "OmniQora — Your business, working as one" },
+      { property: "og:title", content: "OmniQora — One workspace. Every team" },
       {
         property: "og:description",
         content: "Connected conversations, intelligence and business services for organisations in the UK, Europe and internationally.",
@@ -199,7 +200,7 @@ const mergedCopy: Record<PromoLang, {
   },
 };
 
-const serviceIcons = [MessagesSquare, BrainCircuit, ChartNoAxesCombined, Network, ShieldCheck, Building2];
+const serviceIcons = [ChartNoAxesCombined, Sparkles, MessagesSquare, Building2, ShieldCheck, ChartNoAxesCombined, Network, BrainCircuit];
 
 const capabilityIcons: Record<string, typeof Sparkles> = {
   intelligence: ChartNoAxesCombined,
@@ -218,6 +219,12 @@ function UnifiedHome() {
     // Providers may fall back to the configured site root. Let the SDK
     // consume the callback before navigating away from this public route.
     const params = new URLSearchParams(window.location.hash.slice(1));
+    // Keep recovery fragments on this origin and let the auth page subscribe
+    // to PASSWORD_RECOVERY before the SDK consumes the single-use link.
+    if (params.get("type") === "recovery" || params.has("error_code")) {
+      window.location.replace("/auth" + window.location.hash);
+      return;
+    }
     if (!params.has("access_token") || !params.has("refresh_token")) return;
     let active = true;
     const finish = async () => {
@@ -268,16 +275,16 @@ function Hero() {
   const copy = mergedCopy[lang];
   const open = {en:"Open workspace",de:"Arbeitsbereich öffnen",fr:"Ouvrir mon espace",tr:"Çalışma alanını aç",ar:"افتح مساحة العمل"}[lang];
   return (
-    <section id="top" className="border-b border-border bg-[#0a1633]">
+    <section id="top" className="border-b border-border bg-[#0c1635]">
       <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[1fr_1.02fr] lg:gap-14 lg:py-20">
         <div className="min-w-0">
           <p className="mb-6 text-xs font-semibold uppercase tracking-[0.14em] text-[#86e5d8]">{copy.eyebrow}</p>
           <h1 className="font-display text-[clamp(2.5rem,5vw,4.6rem)] font-semibold leading-[1.05] tracking-[-0.04em] text-white [overflow-wrap:anywhere]">
-            {c.hero.titleA} <span className="block text-[#b8c6ff]">{c.hero.titleB}</span>
+            {c.hero.titleA} <span className="block text-[#82f5e6]">{c.hero.titleB}</span>
           </h1>
           <p className="mt-6 max-w-lg text-lg leading-8 text-[#c2cee5]">{c.hero.sub}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <a href="#workflows" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#a2eddf] px-5 py-3 font-semibold text-[#0b2335] hover:bg-white" onClick={() => document.getElementById("workflows")?.focus({preventScroll:true})}>{c.hero.ctaPrimary}<ArrowRight size={18}/></a>
+            <a href="#workflows" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#38efda] px-5 py-3 font-semibold text-[#0b2335] hover:bg-white" onClick={() => document.getElementById("workflows")?.focus({preventScroll:true})}>{c.hero.ctaPrimary}<ArrowRight size={18}/></a>
             <a href="/app" className="inline-flex min-h-12 items-center rounded-xl border border-[#6b7c9e] px-5 py-3 font-semibold text-white hover:bg-white/10">{open}</a>
           </div>
         </div>
@@ -315,8 +322,8 @@ function Services({ lang }: { lang: PromoLang }) {
     <section id="services" className="scroll-mt-24 bg-surface-2 py-20 sm:py-28">
       <div className="mx-auto max-w-7xl px-6">
         <div className="max-w-3xl"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">{copy.servicesEyebrow}</p><h2 className="mt-4 font-display text-4xl font-semibold sm:text-5xl">{copy.servicesTitle}</h2><p className="mt-5 text-base leading-7 text-muted-foreground">{copy.servicesSub}</p></div>
-        <div className="mt-12 grid gap-px overflow-hidden border border-border bg-border md:grid-cols-2 lg:grid-cols-3">
-          {copy.services.map((service, index) => { const Icon = serviceIcons[index] ?? Sparkles; return <article key={service.title} className="group bg-background p-7 transition hover:bg-surface"><div className="flex items-start justify-between"><Icon className="h-6 w-6 text-sidebar-primary" /><span className="text-xs text-muted-foreground">0{index + 1}</span></div><h3 className="mt-10 text-xl font-semibold">{service.title}</h3><p className="mt-3 text-sm leading-7 text-muted-foreground">{service.text}</p></article>; })}
+        <div className="mt-12 grid gap-px overflow-hidden border border-border bg-border md:grid-cols-2 lg:grid-cols-4">
+          {products.map((service, index) => { const Icon = serviceIcons[index] ?? Sparkles; return <article key={service.path} className="group bg-background p-7 transition hover:bg-surface"><div className="flex items-start justify-between"><Icon className="h-6 w-6 text-sidebar-primary" /><span className="text-xs text-muted-foreground">0{index + 1}</span></div><h3 className="mt-10 text-xl font-semibold">OmniQora {service.labels[lang]}</h3><p className="mt-3 text-sm leading-7 text-muted-foreground">{service.description[lang]}</p></article>; })}
         </div>
         <Button onClick={() => scrollToSection("access")} className="mt-8 rounded-lg">{copy.serviceLink}<ArrowRight /></Button>
       </div>

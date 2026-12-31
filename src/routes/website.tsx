@@ -4,10 +4,10 @@ import { redirect } from '@tanstack/react-router';
 export const Route = createFileRoute('/website')({
   head: () => ({
     meta: [
-      { title: 'Omniqora — Your business, working as one.' },
-      { property: 'og:title', content: 'Omniqora — Your business, working as one.' },
+      { title: 'Omniqora — One workspace. Every team.' },
+      { property: 'og:title', content: 'Omniqora — One workspace. Every team.' },
       { property: 'og:description', content: 'Connected services for conversations, workflows, business performance and complex change.' },
-      { name: 'twitter:title', content: 'Omniqora — Your business, working as one.' },
+      { name: 'twitter:title', content: 'Omniqora — One workspace. Every team.' },
       { name: 'twitter:description', content: 'Standalone solutions, SaaS add-ons and managed delivery.' },
       { name: 'description', content: 'Connected services for customer conversations, intelligent workflows, business performance and complex change. Standalone solutions, SaaS add-ons and managed delivery.' },
     ],

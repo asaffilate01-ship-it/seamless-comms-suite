@@ -1,13 +1,13 @@
 {
   "id": "/",
-  "name": "OmniQora — Your business, working as one",
+  "name": "OmniQora — One workspace. Every team",
   "short_name": "OmniQora",
   "description": "Unified business workspace, communications and intelligence.",
   "start_url": "/app",
   "scope": "/",
   "display": "standalone",
   "background_color": "#f8fafc",
-  "theme_color": "#4f46e5",
+  "theme_color": "#0c1635",
   "icons": [
     {
       "src": "/brand/omniqora-mark.svg",
@@ -16,7 +16,7 @@
       "purpose": "any"
     },
     {
-      "src": "/brand/omniqora-original-mark.png",
+      "src": "/brand/omniqora-app.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"

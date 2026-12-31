@@ -5,7 +5,7 @@
     "slug": "omniqora-workspace",
     "version": "1.0.0",
     "orientation": "default",
-    "icon": "../../public/brand/omniqora-original-mark.png",
+    "icon": "./icon.png",
     "ios": { "supportsTablet": true, "bundleIdentifier": "uk.co.itechlounge.omniqora.workspace" },
     "android": {
       "package": "uk.co.itechlounge.omniqora.workspace",

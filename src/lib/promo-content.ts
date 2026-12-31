@@ -69,8 +69,8 @@ const de: PromoContent = {
   nav: { features: "Funktionen", screens: "Einblicke", editions: "Editionen", faq: "FAQ", access: "Zugang" },
   hero: {
     badge: "",
-    titleA: "Ihr Unternehmen,",
-    titleB: "als ein Ganzes.",
+    titleA: "Ein Arbeitsbereich.",
+    titleB: "Alle Teams.",
     sub: "OmniQora verbindet Kundenkommunikation, Teamarbeit und intelligente Unterstützung in einer sicheren Plattform – für klareren Service und bessere Entscheidungen.",
     ctaPrimary: "Abläufe entdecken",
     ctaSecondary: "Funktionen ansehen",
@@ -196,8 +196,8 @@ const en: PromoContent = {
   nav: { features: "Features", screens: "Product tour", editions: "Editions", faq: "FAQ", access: "Access" },
   hero: {
     badge: "",
-    titleA: "Your business,",
-    titleB: "working as one.",
+    titleA: "One workspace.",
+    titleB: "Every team.",
     sub: "Follow an enquiry from the first message to the right team. Run campaigns, review accounts and coordinate teaching from one workspace.",
     ctaPrimary: "Explore workflows",
     ctaSecondary: "See features",

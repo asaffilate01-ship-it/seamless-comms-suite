@@ -85,15 +85,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { name: "theme-color", content: "#4f46e5" },
-      { title: "OmniQora — Your business, working as one" },
+      { name: "theme-color", content: "#0c1635" },
+      { title: "OmniQora — One workspace. Every team" },
       {
         name: "description",
         content:
           "OmniQora unifies every customer conversation — messaging, email, web chat, telephony and VoIP — into one intelligent core with cases, workflows, AI and audit-ready compliance.",
       },
       { name: "author", content: "OmniQora" },
-      { property: "og:title", content: "OmniQora — Your business, working as one" },
+      { property: "og:title", content: "OmniQora — One workspace. Every team" },
       {
         property: "og:description",
         content:
@@ -107,7 +107,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "apple-touch-icon", href: "/brand/omniqora-original-mark.png" },
+      { rel: "apple-touch-icon", href: "/brand/omniqora-app.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
