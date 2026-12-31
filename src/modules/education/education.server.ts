@@ -1,3 +1,4 @@
+import { receivePart } from "@/components/archive.server";
 import { readiness, targets, type RpcName } from "./receivers.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { service } from "../../../services/content-creator-lab/education/service.mjs";
@@ -27,6 +28,9 @@ async function rpc(name: RpcName, args: Record<string, unknown>): Promise<unknow
   return data;
 }
 export function educationRequest(request: Request) {
+  if(new URL(request.url).searchParams.get('mode')==='private-archive'){
+    return receivePart(request,supabaseAdmin.storage,r=>service(r,{identity:identity(),targets,rpc}));
+  }
   return service(request,{identity:identity(),targets,rpc});
 }
 
