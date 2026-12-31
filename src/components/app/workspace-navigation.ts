@@ -1,12 +1,14 @@
 /** Presentation only. These groups never grant access to a protected route. */
 export const workspaceGroups = [
   { key: "home", en: "Workspace", de: "Arbeitsbereich", paths: ["/app", "/app/daily-brief"] },
-  { key: "engage", en: "Communications & CRM", de: "Kommunikation & CRM", paths: ["/app/inbox", "/app/whatsapp", "/app/contact-centre", "/app/cases", "/app/contacts", "/app/crm", "/app/sales", "/app/feedback"] },
+  { key: "advisory", en: "M&A, accounts & assurance", de: "M&A, Finanzen und Prüfung", paths: ["/app/transformation", "/app/practice", "/app/finance-connectors", "/app/finance-ai", "/app/treasury-analyst", "/app/embedded-finance"] },
+  { key: "learning", en: "Education", de: "Bildung", paths: ["/app/education"] },
+  { key: "engage", en: "Communications & CRM", de: "Kommunikation & CRM", paths: ["/app/inbox", "/app/service-desk", "/app/whatsapp", "/app/contact-centre", "/app/cases", "/app/contacts", "/app/crm", "/app/sales", "/app/feedback"] },
   { key: "operations", en: "Operations & commerce", de: "Betrieb & Handel", paths: ["/app/order-intake", "/app/dispatch", "/app/routing", "/app/agent", "/app/commerce", "/app/connected-operations", "/app/automotive", "/app/childcare"] },
-  { key: "ai", en: "AI & automation", de: "KI & Automatisierung", paths: ["/app/intelligence", "/app/ai-employees", "/app/workflows", "/app/decision-intelligence", "/app/compliance-intelligence", "/app/finance-ai", "/app/regulatory-monitoring"] },
-  { key: "growth", en: "Growth & analytics", de: "Wachstum & Analysen", paths: ["/app/growth", "/app/growth-lab", "/app/campaigns", "/app/creative-studio", "/app/analytics", "/app/franchise-sales", "/app/partners", "/app/transformation", "/app/procurement-readiness"] },
-  { key: "platform", en: "Platform & integrations", de: "Plattform & Integrationen", paths: ["/app/integrations", "/app/connector-hub", "/app/control-plane", "/app/tenant-factory", "/landlord", "/app/migration-factory", "/app/shared-engines", "/app/platform-kernel", "/app/utilities", "/app/vertical-packages", "/app/platform-depth", "/app/embedded-finance"] },
-  { key: "settings", en: "Administration", de: "Verwaltung", paths: ["/app/access-control", "/app/identity", "/app/settings"] },
+  { key: "ai", en: "AI & automation", de: "KI & Automatisierung", paths: ["/app/intelligence", "/app/ai-employees", "/app/mcp-review", "/app/workflows", "/app/decision-intelligence", "/app/compliance-intelligence", "/app/regulatory-monitoring"] },
+  { key: "growth", en: "Growth & analytics", de: "Wachstum & Analysen", paths: ["/app/growth", "/app/growth-lab", "/app/campaigns", "/app/creative-studio", "/app/analytics", "/app/franchise-sales", "/app/partners", "/app/procurement-readiness"] },
+  { key: "platform", en: "Platform & integrations", de: "Plattform & Integrationen", paths: ["/app/integrations", "/app/connector-hub", "/app/control-plane", "/app/tenant-factory", "/app/marketplace-factory", "/landlord", "/app/migration-factory", "/app/shared-engines", "/app/platform-kernel", "/app/utilities", "/app/vertical-packages", "/app/platform-depth"] },
+  { key: "settings", en: "Administration", de: "Verwaltung", paths: ["/app/aegis", "/app/access-control", "/app/identity", "/app/settings"] },
 ] as const;
 
 export const mobilePaths = ["/app", "/app/inbox", "/app/crm", "/app/intelligence"] as const;

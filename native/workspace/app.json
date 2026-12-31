@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "platforms": ["android", "ios"],
+    "name": "OmniQora",
+    "slug": "omniqora-workspace",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "../../public/brand/omniqora-original-mark.png",
+    "ios": { "supportsTablet": true, "bundleIdentifier": "uk.co.itechlounge.omniqora.workspace" },
+    "android": {
+      "package": "uk.co.itechlounge.omniqora.workspace",
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
+    }
+  }
+}

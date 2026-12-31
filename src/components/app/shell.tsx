@@ -30,6 +30,8 @@ type NavItem = {
   badge?: string;
 };
 const nav: NavItem[] = [
+  { to: "/app/education", labelKey: "", label: "Education & LMS", icon: Boxes },
+  { to: "/app/mcp-review", labelKey: "", label: "MCP review", icon: ShieldCheck },
   { to: "/app/aegis", labelKey: "", label: "Aegis Command", icon: ShieldCheck },
   { to: "/app", labelKey: "app.nav.overview", icon: LayoutDashboard, exact: true },
   { to: "/app/whatsapp", labelKey: "app.nav.whatsapp", icon: MessageCircle },
@@ -55,7 +57,7 @@ const nav: NavItem[] = [
   { to: "/app/decision-intelligence", labelKey: "", label: "Decision Intelligence", icon: Cpu },
   { to: "/app/platform-depth", labelKey: "", label: "Billing, Mobile & Depth", icon: Boxes },
   { to: "/app/daily-brief", labelKey: "", label: "Welcome to your day", icon: BarChart3 },
-  { to: "/app/finance-connectors", labelKey: "", label: "Finance Connectors", icon: Landmark },
+  { to: "/app/finance-connectors", labelKey: "", label: "Accounts & Finance Connectors", icon: Landmark },
   { to: "/app/marketplace-factory", labelKey: "", label: "Marketplace Factory", icon: Store },
   { to: "/app/practice", labelKey: "", label: "Practice Operations", icon: BriefcaseBusiness },
   { to: "/app/embedded-finance", labelKey: "", label: "Embedded Finance", icon: Store },
@@ -71,12 +73,12 @@ const nav: NavItem[] = [
   { to: "/app/feedback", labelKey: "", label: "Feedback & NPS", icon: MessageCircle },
   { to: "/app/analytics", labelKey: "app.nav.analytics", icon: BarChart3 },
   { to: "/app/partners", labelKey: "app.nav.partners", icon: Handshake },
-  { to: "/app/transformation", labelKey: "", label: "Business360", icon: BarChart3 },
+  { to: "/app/transformation", labelKey: "", label: "Business360 · M&A and audit", icon: BarChart3 },
   { to: "/app/compliance-intelligence", labelKey: "", label: "Knowledge & compliance", icon: ShieldCheck },
   { to: "/app/regulatory-monitoring", labelKey: "", label: "Regulatory Monitoring", icon: ShieldCheck },
   { to: "/app/integrations", labelKey: "", label: "Product connections", icon: GitBranch },
   { to: "/app/procurement-readiness", labelKey: "", label: "Procurement readiness", icon: ShieldCheck },
-  { to: "/app/tenant-factory", labelKey: "", label: "Tenant Factory", icon: Boxes },
+  { to: "/app/tenant-factory", labelKey: "", label: "SaaS Factory · Tenants and Dishbee", icon: Boxes },
   { to: "/app/control-plane", labelKey: "", label: "Portfolio Control Plane", icon: Boxes },
   { to: "/app/migration-factory", labelKey: "", label: "Migration Factory", icon: GitBranch },
   { to: "/app/platform-kernel", labelKey: "", label: "Platform Kernel", icon: Cpu },

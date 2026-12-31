@@ -51,6 +51,7 @@ export function PromoHeader() {
     faq: c.nav.faq,
     access: {en:"Contact",de:"Kontakt",tr:"İletişim",ar:"تواصل",fr:"Contact"}[lang],
   };
+  const signIn = {en:"Sign in",de:"Anmelden",tr:"Giriş yap",ar:"تسجيل الدخول",fr:"Connexion"}[lang];
   const solutionLabel = {en:"Solutions",de:"Lösungen",tr:"Çözümler",ar:"الحلول",fr:"Solutions"}[lang];
   const desktopNav = [
     { id: "platform", label: labels.features },
@@ -70,7 +71,7 @@ export function PromoHeader() {
           <OmniqoraLogo slogan={`${c.hero.titleA} ${c.hero.titleB}`} size="md" />
         </Link>
 
-        <nav aria-label="Primary navigation" className="hidden items-center gap-5 lg:flex">
+        <nav aria-label="Primary navigation" className="hidden items-center gap-4 xl:flex">
           {desktopNav.map((s) => (
             <button
               key={s.id}
@@ -87,6 +88,9 @@ export function PromoHeader() {
           <div className="hidden sm:block">
             <PromoLanguageSelect />
           </div>
+          <Link to="/auth" className="hidden min-h-11 items-center whitespace-nowrap rounded-md px-2 text-sm font-semibold text-foreground hover:bg-surface-2 focus-visible:outline-ring sm:inline-flex">
+            {signIn}
+          </Link>
           <button
             type="button"
             onClick={() => scrollTo("access")}
@@ -100,7 +104,7 @@ export function PromoHeader() {
             aria-controls="omniqora-mobile-navigation"
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
-             className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-border text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:hidden"
+             className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-border text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring xl:hidden"
           >
             {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
@@ -108,8 +112,14 @@ export function PromoHeader() {
       </div>
 
       {open && (
-        <div id="omniqora-mobile-navigation" className="border-t border-border bg-background px-5 py-4 lg:hidden">
+        <div id="omniqora-mobile-navigation" className="max-h-[calc(100dvh-6rem)] overflow-y-auto border-t border-border bg-background px-5 py-4 xl:hidden">
           <div className="grid gap-1">
+            <Link to="/auth" onClick={() => setOpen(false)} className="flex min-h-11 items-center gap-3 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground sm:hidden">
+              <KeyRound aria-hidden="true" className="h-4 w-4" />{signIn}
+            </Link>
+            <button type="button" onClick={() => { setOpen(false); scrollTo("solutions"); }} className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm hover:bg-surface-2">
+              <Boxes aria-hidden="true" className="h-4 w-4 text-primary" />{solutionLabel}
+            </button>
             {sections.slice(1).map((s) => (
               <button
                 key={s.id}

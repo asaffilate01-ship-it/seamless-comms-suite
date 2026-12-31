@@ -20,12 +20,12 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
@@ -47,6 +47,11 @@ jobs:
         run: bun test verification/control-plane/dishbee-buzz-scope.test.ts verification/control-plane/dishbee-event-summary.test.ts verification/control-plane/dishbee-demand-baseline.test.ts
       - name: Generic intelligence worker claim fencing and settlement receipts
         run: node --experimental-strip-types --test verification/control-plane/intelligence-job-finish.test.ts
+      - name: Workspace links, connector scope and delivery health
+        run: |
+          node native/workspace/generate.mjs --check
+          node --test verification/ui/division-links.test.mjs src/modules/education/education-health.test.mjs
+          node --test verification/whatsapp/mealdeck-authority.test.mjs
       - name: Responsive workspace navigation contracts
         run: node --experimental-strip-types --test verification/ui/workspace-navigation.test.ts
       - name: CRM routing hosted-schema inventory and drift regression

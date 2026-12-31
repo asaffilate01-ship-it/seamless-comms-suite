@@ -9,7 +9,7 @@ import {packCourse,questionArchive} from './pack.mjs'
 export const digest=x=>createHash('sha256').update(x).digest('hex')
 const xml=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 export const formats=['scorm12','scorm2004','xapi','cmi5','qti']
-export async function activityPack(draft,format){
+export async function activityPack(draft,format,player=launch){
  const c=validate(draft,true),modern=format==='cmi5'
  if(!modern&&format!=='xapi')throw Error('Invalid launch profile')
  const z=new JSZip(),title=xml(c.school+' · '+c.title),desc=xml(c.outcomes.join(' · '))
@@ -18,7 +18,7 @@ export async function activityPack(draft,format){
  const labels='<title><langstring lang="en">'+title+'</langstring></title><description><langstring lang="en">'+desc+'</langstring></description>'
  if(modern)z.file('cmi5.xml',header+`<courseStructure xmlns="https://w3id.org/xapi/profiles/cmi5/v1/CourseStructure.xsd"><course id="${id}">${labels}</course><au id="${id}/au" moveOn="Completed" launchMethod="AnyWindow">${labels}<url>index.html</url></au></courseStructure>`)
  else z.file('tincan.xml',header+`<tincan xmlns="http://projecttincan.com/tincan.xsd"><activities><activity id="${id}/au" type="http://adlnet.gov/expapi/activities/course"><name lang="en">${title}</name><description lang="en">${desc}</description><launch lang="en">index.html</launch></activity></activities></tincan>`)
- z.file('index.html',handout(c,launch,modern).replace("default-src 'none';","default-src 'none'; connect-src https:;").replace('<meta charset=', '<meta name="referrer" content="no-referrer"><meta charset='))
+ z.file('index.html',handout(c,player,modern).replace("default-src 'none';","default-src 'none'; connect-src https:;").replace('<meta charset=', '<meta name="referrer" content="no-referrer"><meta charset='))
  z.forEach((_,f)=>{f.date=new Date('2000-01-01T00:00:00Z')})
  return z.generateAsync({type:'nodebuffer',compression:'DEFLATE'})
 }
@@ -28,7 +28,7 @@ export function lessonBank(course){
    rubric:l.answer+' '+l.markScheme,outcome:course.outcomes[k]
  })))
 }
-export async function buildSet(draft,bank=lessonBank(draft)){
+export async function buildSet(draft,bank=lessonBank(draft),player=launch){
  const c=validate(draft,true)
  if(!Array.isArray(bank)||!bank.length||new Set(bank.map(q=>q.prompt)).size!==bank.length||
  bank.some(q=>typeof q.prompt!=='string'||!q.prompt.trim()||(!(typeof q.rubric==="string"&&q.rubric.trim())&&!Number.isFinite(q.numeric)&&(!Array.isArray(q.options)||q.options.length<2||
@@ -37,7 +37,7 @@ export async function buildSet(draft,bank=lessonBank(draft)){
  !c.outcomes.every(o=>bank.some(q=>q.outcome===o)))throw Error('Supply distinct, mapped assessment items for every course outcome')
  const set=new JSZip(),files={},hashes={}
  for(const name of formats){
-  const buf=name==='qti'?await questionArchive(bank):name.startsWith('scorm')?await packCourse(c,name):await activityPack(c,name)
+  const buf=name==='qti'?await questionArchive(bank):name.startsWith('scorm')?await packCourse(c,name):await activityPack(c,name,player)
   const z=await JSZip.loadAsync(buf,{checkCRC32:true})
   const root={cmi5:'cmi5.xml',xapi:'tincan.xml'}[name]||'imsmanifest.xml'
   if(!z.file(root)||Object.keys(z.files).length!==(name==='qti'?bank.length+1:2))throw Error('Incomplete '+name)

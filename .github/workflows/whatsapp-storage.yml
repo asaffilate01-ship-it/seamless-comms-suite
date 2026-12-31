@@ -1,0 +1,81 @@
+name: WhatsApp storage 0035
+on:
+  pull_request:
+    paths:
+      - 'verification/whatsapp/**'
+      - 'drizzle/migrations/**'
+      - '.github/workflows/whatsapp-storage.yml'
+      - 'bun.lock'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Check the ledger or apply only 0035
+        type: choice
+        options: [check, apply]
+        default: check
+        required: true
+      backup_confirmed:
+        description: I confirmed a current Omniqora recovery point
+        type: boolean
+        default: false
+      confirmation:
+        description: Apply requires APPLY-OMNIQORA-0035
+        type: string
+        default: ''
+permissions:
+  contents: read
+jobs:
+  rehearse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        ports: ['127.0.0.1:56433:5432']
+        env:
+          POSTGRES_DB: oq_wa_fixture
+          POSTGRES_PASSWORD: disposable-0035
+        options: >-
+          --health-cmd "pg_isready -U postgres -d oq_wa_fixture"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: {node-version: '24'}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with: {bun-version: '1.5.0'}
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: node --test verification/whatsapp/storage.test.mjs
+        env:
+          FIXTURE_PASSWORD: disposable-0035
+      - run: bun run test:whatsapp-services
+  storage:
+    needs: rehearse
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'asaffilate01-ship-it/seamless-comms-suite' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      (inputs.mode == 'check' || (inputs.mode == 'apply' &&
+      inputs.backup_confirmed && inputs.confirmation == 'APPLY-OMNIQORA-0035'))
+    environment: production
+    concurrency:
+      group: omniqora-supabase-production
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: {node-version: '24'}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with: {bun-version: '1.5.0'}
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Check tracked history and verify private storage
+        env:
+          LOVABLE_DB_MIGRATION_URL: ${{ secrets.LOVABLE_DB_MIGRATION_URL }}
+          MODE: ${{ inputs.mode }}
+          BACKUP_CONFIRMED: ${{ inputs.backup_confirmed }}
+          CONFIRM: ${{ inputs.confirmation }}
+        run: node verification/whatsapp/dispatch.mjs

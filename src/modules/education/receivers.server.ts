@@ -34,15 +34,20 @@ export const targets = {
 };
 export type RpcName = "omni_course_v1" | "omni_course_space_v1" | "omni_delivery_v1";
 export async function readiness(rpc:(name: RpcName,args: Record<string,unknown>)=>Promise<unknown>, fetch: typeof globalThis.fetch = globalThis.fetch) {
+  const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
   const status = await Promise.all(Object.keys(targets).map(async institution=>{
+    let stored = false;
     try {
       const space = await rpc("omni_course_space_v1",{p_institution:institution}).catch(()=>null);
-      if(typeof space!=="string")return 0;
+      if(typeof space!=="string" || !uuid.test(space))return 0;
+      stored = true;
       const target=(targets as Record<string,{url:string;key:string}>)[institution];
       if(!target)return 1;
       const binding=await rpc("omni_delivery_v1",{p_space:space});
       if(!binding || typeof binding!=="object" || Array.isArray(binding) ||
-         !("institution" in binding) || !("token" in binding) || binding.institution!==institution || typeof binding.token!=="string")return 1;
+         !("institution" in binding) || !("token" in binding) || binding.institution!==institution || typeof binding.token!=="string" ||
+         !/^[0-9a-f]{64}$/.test(binding.token) || !("subject" in binding) ||
+         typeof binding.subject!=="string" || !uuid.test(binding.subject))return 1;
       const result=await fetch(target.url+"/rest/v1/rpc/"+(institution==="aviation"?"oq_aviation_stage_v1":"oq_stage_v1"),{
         method:"POST",redirect:"error",signal:AbortSignal.timeout(7000),
         headers:{apikey:target.key,"x-oq-delivery":binding.token,"content-type":"application/json"},
@@ -50,7 +55,7 @@ export async function readiness(rpc:(name: RpcName,args: Record<string,unknown>)
       });
       const probe= result.ok ? await result.json() as {ready?:boolean;institution?:string}:null;
       return probe?.ready===true && probe.institution===institution?2:1;
-    }catch{return 1}
+    }catch{return stored ? 1 : 0}
   }));
   return {storage:status.filter(Boolean).length,receivers:status.filter(s=>s===2).length};
 }

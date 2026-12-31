@@ -182,6 +182,7 @@ export const getDashboard = createServerFn({ method: "POST" })
         .limit(5000),
     ]);
 
+    if ([contactsRes, casesRes, convRes, msgRes].some(r => r.error)) throw new Error("Dashboard unavailable");
     const cases = casesRes.data ?? [];
     const conversations = convRes.data ?? [];
     const messages = msgRes.data ?? [];

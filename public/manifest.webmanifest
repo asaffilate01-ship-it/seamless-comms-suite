@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Omniqora — Your business, working as one",
-  "short_name": "Omniqora",
+  "name": "OmniQora — Your business, working as one",
+  "short_name": "OmniQora",
   "description": "Unified business workspace, communications and intelligence.",
   "start_url": "/app",
   "scope": "/",
@@ -9,7 +9,35 @@
   "background_color": "#f8fafc",
   "theme_color": "#4f46e5",
   "icons": [
-    { "src": "/brand/omniqora-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "/brand/omniqora-original-mark.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    {
+      "src": "/brand/omniqora-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/omniqora-original-mark.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Inbox",
+      "url": "/app/inbox"
+    },
+    {
+      "name": "Education",
+      "url": "/app/education"
+    },
+    {
+      "name": "M&A and audit",
+      "url": "/app/transformation"
+    },
+    {
+      "name": "Accounts",
+      "url": "/app/finance-connectors"
+    }
   ]
 }

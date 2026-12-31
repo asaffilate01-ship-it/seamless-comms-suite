@@ -1,5 +1,7 @@
+import {takeWorkspace} from "@/components/app/return-path";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useEffect, useState } from "react";
 import {
   ArrowRight,
   AudioLines,
@@ -211,6 +213,28 @@ const capabilityIcons: Record<string, typeof Sparkles> = {
 };
 
 function UnifiedHome() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    // Providers may fall back to the configured site root. Let the SDK
+    // consume the callback before navigating away from this public route.
+    const params = new URLSearchParams(window.location.hash.slice(1));
+    if (!params.has("access_token") || !params.has("refresh_token")) return;
+    let active = true;
+    const finish = async () => {
+      let ready = false;
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        ready = !error && Boolean(data.session);
+      } catch {
+        // Never include provider data in errors, history or redirect targets.
+      }
+      if (!active || window.location.pathname !== "/") return;
+      window.history.replaceState(window.history.state, "", "/");
+      void navigate({ to: ready ? takeWorkspace() as "/app" : "/auth", replace: true });
+    };
+    void finish();
+    return () => { active = false; };
+  }, [navigate]);
   const { dir, transitioning, lang } = usePromo();
   return (
     <div dir={dir} className="dark min-h-screen bg-background text-foreground transition-opacity duration-200" style={{ opacity: transitioning ? 0.45 : 1 }}>

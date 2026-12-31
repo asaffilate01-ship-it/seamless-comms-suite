@@ -199,6 +199,63 @@ export async function rehearse(product: Product, source?: Source, audit?: (stage
         },
       })
     : await api.enquire(ctx(), input);
+  const testBinding = {
+    product,
+    scope,
+    phoneId,
+    wabaId,
+    tenant: external,
+    mode: "test",
+    live: false,
+    protocol: "service-v1",
+  };
+
+  // Exercise the actual product boundary on both review and confirmation, including replay.
+  const mealClaim = async (
+    key: ReturnType<typeof ctx>,
+    intent: "review" | "confirm",
+    approval?: Parameters<Owner["confirm"]>[1],
+  ) => {
+    if (!source || product !== "mealdeck") throw Error("MealDeck source required");
+    return source.processClaim(
+      {
+        binding: testBinding,
+        owner: { enquire: api.enquire, review: api.review, confirm: api.confirm, pause: api.pause },
+        claim: async (id: string) =>
+          id !== key.eventId
+            ? null
+            : {
+                ...testBinding,
+                ...key,
+                ...approval,
+                intent,
+                sourceVerified: true,
+                synthetic: true,
+                stopped: false,
+                human: false,
+                consent: true,
+                inbox: {
+                  configured: true,
+                  sessions: [
+                    {
+                      sessionId: session,
+                      mode: "ai",
+                      assignedTo: null,
+                      supportReason: null,
+                      lastInboundAt: new Date().toISOString(),
+                      draft: { fulfilment: snapshot.mode === "kerbside" ? "curbside" : "pickup" },
+                      orderBinding: null,
+                      recentMessages: [],
+                      heldReplies: [],
+                    },
+                  ],
+                },
+              },
+      },
+      key.eventId,
+    );
+  };
+  const useMealWorker = product === "mealdeck" && !!source;
   const phases = [entry.action];
   const expected = {
     mealdeck: "menu",
@@ -218,15 +275,19 @@ export async function rehearse(product: Product, source?: Source, audit?: (stage
     check(blocked && state.reserved === 0 && state.queued === 0 && state.trials === 0);
     phases.push("transfer-blocked");
   } else {
-    const review = await api.review(ctx(1));
+    const review = useMealWorker
+      ? ((await mealClaim(ctx(1), "review")) as Awaited<ReturnType<Owner["review"]>>)
+      : await api.review(ctx(1));
     check(review.action === "review");
     const approval = {
       customerConfirmed: true as const,
       reviewedFingerprint: review.quote.fingerprint,
     };
     const key = ctx(2);
-    const result = await api.confirm(key, approval);
-    check((await api.confirm(key, approval)).action === "duplicate");
+    const confirm = () =>
+      useMealWorker ? mealClaim(key, "confirm", approval) : api.confirm(key, approval);
+    const result = await confirm();
+    check((await confirm()).action === "duplicate");
     phases.push("review", "duplicate-blocked");
     if (product === "unipathways") {
       check(result.stage === "accepted" && state.trials === 1 && !state.reserved && !state.queued);
@@ -243,16 +304,6 @@ export async function rehearse(product: Product, source?: Source, audit?: (stage
     }
   }
   const stopContext = ctx(product === "fastremit" ? 1 : product === "unipathways" ? 4 : 5);
-  const testBinding = {
-    product,
-    scope,
-    phoneId,
-    wabaId,
-    tenant: external,
-    mode: "test",
-    live: false,
-    protocol: "service-v1",
-  };
   const stopped = source
     ? await source.processClaim(
         {
