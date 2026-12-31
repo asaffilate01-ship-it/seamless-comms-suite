@@ -1,5 +1,6 @@
 import products from "../../native/workspace/workflows.json";
-import {WorkflowTour} from "@/components/promo/WorkflowTour";
+import "@/components/promo/atlas.css";
+import {WorkflowTour,workflowCopy} from "@/components/promo/WorkflowTour";
 import {takeWorkspace} from "@/components/app/return-path";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
@@ -64,13 +65,13 @@ const mergedCopy: Record<PromoLang, {
   services: { title: string; text: string }[];
 }> = {
   de: {
-    eyebrow: "VERNETZTE BUSINESS INTELLIGENCE",
+    eyebrow: "OMNIQORA ONE",
     platformTitle: "Ein intelligenter Kern für jede Kundenbeziehung.",
     platformSub: "Kanäle, Kundenkontext, Zusammenarbeit und KI-Unterstützung – übersichtlich an einem Ort.",
     platformLink: "Plattform ansehen",
     servicesEyebrow: "OMNIQORA LEISTUNGEN",
-    servicesTitle: "Mehr als Kommunikation.",
-    servicesSub: "Ausgewählte Fähigkeiten für bessere Entscheidungen, effizientere Abläufe und nachhaltige Entwicklung.",
+    servicesTitle: "Ihr Arbeitsbereich.",
+    servicesSub: "Nach Aufgabe oder Team suchen, einen Ablauf ansehen und direkt im Arbeitsbereich anmelden.",
     serviceLink: "Bedarf besprechen",
     waysTitle: "So arbeiten Sie mit uns.",
     waysSub: "Starten Sie fokussiert oder verbinden Sie mehrere Fähigkeiten zu einer abgestimmten Lösung.",
@@ -91,13 +92,13 @@ const mergedCopy: Record<PromoLang, {
     ],
   },
   en: {
-    eyebrow: "CONNECTED BUSINESS INTELLIGENCE",
-    platformTitle: "One intelligent core for every customer relationship.",
-    platformSub: "Channels, customer context, collaboration and AI assistance—clear and connected in one place.",
+    eyebrow: "OMNIQORA ONE",
+    platformTitle: "Where the next step is clear.",
+    platformSub: "See the conversation, who owns it and what needs your approval before a reply goes out.",
     platformLink: "Explore the platform",
     servicesEyebrow: "OMNIQORA SERVICES",
-    servicesTitle: "Beyond communication.",
-    servicesSub: "Selected capabilities for better decisions, stronger operations and sustainable progress.",
+    servicesTitle: "Find the right workspace.",
+    servicesSub: "Search by task or team. Expand a service to see how it works, then sign in to pick up your work.",
     serviceLink: "Discuss your needs",
     waysTitle: "Ways to work with us.",
     waysSub: "Start with one focused capability or connect several into a coordinated solution.",
@@ -244,13 +245,13 @@ function UnifiedHome() {
   }, [navigate]);
   const { dir, transitioning, lang } = usePromo();
   return (
-    <div dir={dir} className="dark min-h-screen bg-background text-foreground transition-opacity duration-200" style={{ opacity: transitioning ? 0.45 : 1 }}>
+    <div dir={dir} className="oq-atlas dark min-h-screen bg-background text-foreground transition-opacity duration-200" style={{ opacity: transitioning ? 0.45 : 1 }}>
       <a href="#omniqora-main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-3 focus:text-primary-foreground">{lang === "de" ? "Zum Inhalt springen" : "Skip to main content"}</a>
       <PromoHeader />
       <main id="omniqora-main" tabIndex={-1}>
         <Hero />
-        <Platform />
         <Services lang={lang} />
+        <Platform />
         <Capabilities lang={lang} />
         <ProductPreview lang={lang} />
 
@@ -275,12 +276,19 @@ function Hero() {
   const copy = mergedCopy[lang];
   const open = {en:"Open workspace",de:"Arbeitsbereich öffnen",fr:"Ouvrir mon espace",tr:"Çalışma alanını aç",ar:"افتح مساحة العمل"}[lang];
   return (
-    <section id="top" className="border-b border-border bg-[#0c1635]">
-      <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[1fr_1.02fr] lg:gap-14 lg:py-20">
-        <div className="min-w-0">
-          <p className="mb-6 text-xs font-semibold uppercase tracking-[0.14em] text-[#86e5d8]">{copy.eyebrow}</p>
-          <h1 className="font-display text-[clamp(2.5rem,5vw,4.6rem)] font-semibold leading-[1.05] tracking-[-0.04em] text-white [overflow-wrap:anywhere]">
-            {c.hero.titleA} <span className="block text-[#82f5e6]">{c.hero.titleB}</span>
+    <section id="top" className="oq-lead">
+      <svg viewBox="0 0 840 700" className="oq-weave" fill="none" aria-hidden="true">
+        <defs><linearGradient id="oq-thread" x1="0" y1="0" x2="1" y2=".7"><stop stopColor="#567aff"/><stop offset=".5" stopColor="#859bff"/><stop offset="1" stopColor="#40f4cf"/></linearGradient></defs>
+        <g stroke="url(#oq-thread)" strokeWidth="1.4">
+        {Array.from({length:58},(_,i)=><path key={i} d={`M ${105+i*3} 385 C ${-40+i*5} ${90+i*4} ${550-i*4} ${-210+i*8} ${720-i*2} ${224+i*2} S ${215+i*5} ${880-i*6} ${105+i*3} 385 Z`}/>)}
+        {Array.from({length:40},(_,i)=><path key={i} d={`M -120 ${735-i*3} Q 90 ${390+i*6} 390 ${487+i} T 930 ${358+i*10}`}/>)}
+        </g>
+      </svg>
+      <div className="oq-stage">
+        <div className="oq-words">
+          <p className="oq-kicker">{copy.eyebrow}</p>
+          <h1 className="font-display">
+            {c.hero.titleA} <span className="block">{c.hero.titleB}</span>
           </h1>
           <p className="mt-6 max-w-lg text-lg leading-8 text-[#c2cee5]">{c.hero.sub}</p>
           <div className="mt-8 flex flex-wrap gap-3">
@@ -318,17 +326,32 @@ function Platform() {
 
 function Services({ lang }: { lang: PromoLang }) {
   const copy = mergedCopy[lang];
-  return (
-    <section id="services" className="scroll-mt-24 bg-surface-2 py-20 sm:py-28">
-      <div className="mx-auto max-w-7xl px-6">
-        <div className="max-w-3xl"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">{copy.servicesEyebrow}</p><h2 className="mt-4 font-display text-4xl font-semibold sm:text-5xl">{copy.servicesTitle}</h2><p className="mt-5 text-base leading-7 text-muted-foreground">{copy.servicesSub}</p></div>
-        <div className="mt-12 grid gap-px overflow-hidden border border-border bg-border md:grid-cols-2 lg:grid-cols-4">
-          {products.map((service, index) => { const Icon = serviceIcons[index] ?? Sparkles; return <article key={service.path} className="group bg-background p-7 transition hover:bg-surface"><div className="flex items-start justify-between"><Icon className="h-6 w-6 text-sidebar-primary" /><span className="text-xs text-muted-foreground">0{index + 1}</span></div><h3 className="mt-10 text-xl font-semibold">OmniQora {service.labels[lang]}</h3><p className="mt-3 text-sm leading-7 text-muted-foreground">{service.description[lang]}</p></article>; })}
-        </div>
-        <Button onClick={() => scrollToSection("access")} className="mt-8 rounded-lg">{copy.serviceLink}<ArrowRight /></Button>
+  const [query,setQuery]=useState("");
+  const [search,clear,empty] = {en:["Search services and tasks","Clear","No matches. Try another task."],de:["Leistungen und Aufgaben suchen","Löschen","Keine Treffer. Andere Aufgabe suchen."],fr:["Rechercher un service ou une tâche","Effacer","Aucun résultat. Essayez une autre tâche."],tr:["Hizmet veya görev ara","Temizle","Sonuç yok. Başka bir görev deneyin."],ar:["ابحث عن خدمة أو مهمة","مسح","لا نتائج. جرّب مهمة أخرى."]}[lang];
+  const norm=(s:string)=>s.toLocaleLowerCase(lang).normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  const terms=norm(query.trim()).split(/\s+/);
+  const matches=products.map((service,index)=>({service,index})).filter(({service:s})=>{
+    const text=norm(["OmniQora",s.labels[lang],s.description[lang],...s.steps[lang]].join(" "));
+    return terms.every(term=>text.includes(term));
+  });
+  return <section id="services" className="oq-directory">
+    <div className="oq-directory-inner">
+      <div><p className="oq-kicker">{copy.servicesEyebrow}</p><h2>{copy.servicesTitle}</h2><p>{copy.servicesSub}</p>
+        <a href="#access">{copy.serviceLink} <ArrowRight size={18}/></a>
       </div>
-    </section>
-  );
+      <div>
+        <div className="oq-find"><input type="search" aria-label={search} placeholder={search} value={query} onChange={event=>setQuery(event.target.value)}/>
+        {query&&<button type="button" onClick={e=>{setQuery("");e.currentTarget.parentElement?.querySelector("input")?.focus()}}>{clear}</button>}
+        <span role="status">{matches.length ? matches.length+" / "+products.length : <span className="sr-only">{empty}</span>}</span></div>
+        {!matches.length&&<p className="py-6">{empty}</p>}
+        {matches.map(({service,index})=>{const Icon=serviceIcons[index]??Sparkles;return <details key={service.path}>
+          <summary><Icon size={21} aria-hidden/>{service.labels[lang]}<ChevronDown size={20} aria-hidden/></summary>
+          <div><p>{service.description[lang]}</p><ol>{service.steps[lang].map(step=><li key={step}>{step}</li>)}</ol>
+          <a href={service.path}>{workflowCopy[lang][1]} · {service.labels[lang]} <ArrowRight size={17}/></a></div>
+        </details>})}
+      </div>
+    </div>
+  </section>
 }
 
 function Capabilities({ lang }: { lang: PromoLang }) {
@@ -400,7 +423,7 @@ function ContactSection() {
         <p className="mt-4 text-[#d4dff4]">{c.cta.sub}</p>
       </div>
       <div className="flex flex-wrap gap-3">
-        <a className="rounded-xl bg-white px-5 py-3 font-semibold text-[#142551]" href="mailto:hallo@omniqora.com?subject=OmniQora%20enquiry">{c.cta.button}</a>
+        <a className="rounded-xl bg-white px-5 py-3 font-semibold text-[#142551]" href="mailto:hello@itechlounge.co.uk?subject=OmniQora%20enquiry">{c.cta.button}</a>
         <a className="rounded-xl border border-[#9cacd5] px-5 py-3 font-semibold text-white" href="/auth">{signIn}</a>
       </div>
     </div>

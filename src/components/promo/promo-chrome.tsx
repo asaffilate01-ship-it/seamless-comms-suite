@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Home, Sparkles, MonitorSmartphone, HelpCircle, KeyRound, Menu, X, Tag, Layers3, Boxes } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { OmniqoraLogo } from "@/components/brand/omniqora-logo";
 import { usePromo, PromoLanguageSelect } from "@/lib/promo-lang";
 import { useCookieConsent } from "@/lib/cookie-consent";
@@ -10,8 +10,8 @@ import { capabilitiesContent } from "@/lib/capabilities-content";
 
 const sections = [
   { id: "top", key: "home", icon: Home },
-  { id: "platform", key: "features", icon: Sparkles },
   { id: "services", key: "services", icon: Layers3 },
+  { id: "platform", key: "features", icon: Sparkles },
   { id: "capabilities", key: "capabilities", icon: Boxes },
   { id: "screens", key: "screens", icon: MonitorSmartphone },
   { id: "pricing", key: "pricing", icon: Tag },
@@ -31,7 +31,28 @@ function scrollTo(id: string) {
   el?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
 }
 
+function useCurrentSection() {
+  const [current,setCurrent]=useState("top");
+  useEffect(()=>{
+    const items = Array.from(document.querySelectorAll<HTMLElement>("#omniqora-main section[id]")).filter(el=>sections.some(s=>s.id===el.id)||el.id==="solutions");
+    if(!items.length)return;
+    let frame=0;
+    function update(){
+      frame=0;
+      const active=items.filter(el=>el.getBoundingClientRect().top<=Math.min(200,window.innerHeight*.35)).pop();
+      setCurrent(active?.id??"top");
+    }
+    function schedule(){if(!frame)frame=requestAnimationFrame(update)}
+    update();
+    window.addEventListener("scroll",schedule,{passive:true});
+    window.addEventListener("resize",schedule);
+    return ()=>{cancelAnimationFrame(frame);window.removeEventListener("scroll",schedule);window.removeEventListener("resize",schedule)};
+  },[]);
+  return current;
+}
+
 export function PromoHeader() {
+  const current=useCurrentSection();
   const { c, dir, lang } = usePromo();
   const [open, setOpen] = useState(false);
   const menuLabels = {
@@ -54,8 +75,8 @@ export function PromoHeader() {
   const signIn = {en:"Sign in",de:"Anmelden",tr:"Giriş yap",ar:"تسجيل الدخول",fr:"Connexion"}[lang];
   const solutionLabel = {en:"Solutions",de:"Lösungen",tr:"Çözümler",ar:"الحلول",fr:"Solutions"}[lang];
   const desktopNav = [
-    { id: "platform", label: labels.features },
     { id: "services", label: labels.services },
+    { id: "platform", label: labels.features },
     { id: "capabilities", label: capabilitiesContent[lang].nav },
     { id: "solutions", label: solutionLabel },
     { id: "pricing", label: pricingContent[lang].nav },
@@ -64,6 +85,7 @@ export function PromoHeader() {
   return (
     <header
       dir={dir}
+      onKeyDown={event=>{if(open&&event.key==="Escape"){setOpen(false);event.currentTarget.querySelector<HTMLButtonElement>('[aria-controls="omniqora-mobile-navigation"]')?.focus()}}}
       className="sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-xl"
     >
       <div className="mx-auto flex h-20 max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-6">
@@ -76,6 +98,7 @@ export function PromoHeader() {
             <button
               key={s.id}
               type="button"
+              aria-current={current===s.id?"location":undefined}
               onClick={() => scrollTo(s.id)}
                 className="rounded-sm text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
             >
@@ -143,6 +166,7 @@ export function PromoHeader() {
 
 /** Native-app style bottom navigation for mobile. */
 export function PromoBottomNav() {
+  const current=useCurrentSection();
   const { c, dir, lang } = usePromo();
   const labels: Record<string, string> = {
     home: "Start",
@@ -164,7 +188,8 @@ export function PromoBottomNav() {
           <button
             key={s.id}
             type="button"
-            onClick={() => scrollTo(s.id)}
+            aria-current={current===s.id?"location":undefined}
+              onClick={() => scrollTo(s.id)}
             className="flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-2.5 text-[10px] font-medium text-muted-foreground transition-colors active:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <s.icon className="h-[18px] w-[18px]" />

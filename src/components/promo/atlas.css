@@ -1,0 +1,497 @@
+.oq-atlas {
+  --primary: #84efdc;
+  --primary-foreground: #081b29;
+  --sidebar-primary: #90ebdb;
+  --accent: #93e7d9;
+  --background: #0a1428;
+  --surface-2: #101e35;
+  --muted-foreground: #b9c8dc;
+}
+.oq-atlas > header {
+  background: #0a1428f7;
+  border-color: #ffffff21;
+}
+.oq-atlas > header > div:first-child {
+  max-width: 1328px;
+}
+.oq-atlas > header nav {
+  gap: clamp(1rem, 2vw, 2rem);
+}
+.oq-atlas > header nav button {
+  min-height: 44px;
+}
+.oq-atlas > header nav button:hover,
+.oq-atlas > header nav [aria-current] {
+  color: #88f4df;
+  text-decoration: underline;
+  text-underline-offset: 8px;
+}
+.oq-atlas :is(button, summary) {
+  cursor: pointer;
+}
+.oq-atlas :is(a, button, summary, input):focus-visible,
+.oq-tour:focus-visible {
+  outline: 3px solid #729dff;
+  outline-offset: 3px;
+}
+.oq-lead {
+  isolation: isolate;
+  position: relative;
+  overflow: clip;
+  background: #0a1428;
+  color: white;
+}
+.oq-weave {
+  position: absolute;
+  width: min(75vw, 1100px);
+  inset-inline-start: 36%;
+  top: -5%;
+  opacity: 0.66;
+  z-index: -1;
+  pointer-events: none;
+}
+[dir="rtl"] .oq-weave {
+  transform: scaleX(-1);
+}
+.oq-stage {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  max-width: 1328px;
+  margin: auto;
+  padding: clamp(48px, 6vw, 90px) 32px 0;
+  column-gap: 5vw;
+  align-items: center;
+}
+.oq-words {
+  padding-block: 1rem;
+  min-width: 0;
+}
+.oq-kicker {
+  font: 600 0.75rem/1.5 var(--font-sans);
+  letter-spacing: 0.16em;
+  color: #95efde;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.oq-kicker:before {
+  content: "";
+  width: 38px;
+  height: 2px;
+  background: currentColor;
+}
+.oq-words h1 {
+  font-weight: 600;
+  font-size: clamp(3rem, 5.35vw, 5rem);
+  line-height: 1.02;
+  letter-spacing: -0.065em;
+  margin-top: 26px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.oq-words h1 span {
+  font:
+    italic 1.13em/1.1 Georgia,
+    serif;
+  letter-spacing: -0.055em;
+  color: #93f2de;
+}
+[dir="rtl"] .oq-words h1,
+[dir="rtl"] .oq-words h1 span {
+  letter-spacing: normal;
+  font-style: normal;
+  line-height: 1.35;
+}
+.oq-words a {
+  border-radius: 99px;
+}
+.oq-words a:first-child {
+  background: #91f3dd;
+}
+.oq-words a:hover {
+  background: white;
+  color: #0a1428;
+}
+.oq-tour {
+  display: contents;
+}
+.oq-sheet {
+  width: min(100%, 440px);
+  justify-self: center;
+  min-width: 0;
+  color: #10253d;
+  background: #f5faf9;
+  padding: 22px 30px 24px;
+  border-radius: 22px;
+  box-shadow:
+    0 30px 60px #01071959,
+    0 0 0 8px #ffffff1c;
+}
+.oq-tour:focus-visible .oq-sheet {
+  outline: 3px solid #99ffec;
+  outline-offset: 5px;
+}
+.oq-tools,
+.oq-flow h3,
+.oq-flow li,
+.oq-sheet a,
+.oq-find,
+.oq-directory summary,
+.oq-directory a {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.oq-tools {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.oq-tools h2 {
+  font-size: 0.87rem;
+  font-weight: 600;
+  margin-inline-end: auto;
+}
+.oq-tools span {
+  font: 0.78rem monospace;
+  color: #4c627b;
+  margin-inline-end: 0.4rem;
+}
+.oq-tools button {
+  border: 1px solid #c5d0d8;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.oq-tools button:hover {
+  background: #12243b;
+  color: white;
+}
+[dir="rtl"]
+  :is(.oq-tools button, .oq-directory a, .oq-sheet a, .oq-words a)
+  svg {
+  transform: scaleX(-1);
+}
+.oq-flow h3 {
+  margin: 1.2rem 0 0.45rem;
+  font: 600 clamp(1.25rem, 2vw, 1.7rem)/1.2 var(--font-display);
+  letter-spacing: -0.04em;
+}
+.oq-flow h3 svg,
+.oq-directory summary svg:first-child {
+  color: #244fce;
+  flex: none;
+}
+.oq-sheet p {
+  font-size: 0.94rem;
+  color: #465973;
+  line-height: 1.5;
+}
+.oq-flow ol {
+  margin: 1rem 0 0.5rem;
+  padding: 0.5rem 0;
+  border-block: 1px solid #cfdbde;
+}
+.oq-flow li {
+  min-height: 43px;
+  font-size: 0.93rem;
+  font-weight: 500;
+  padding-block: 0.3rem;
+}
+.oq-flow li span {
+  font: 600 0.75rem monospace;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  color: #105c54;
+  background: #cff3eb;
+  border-radius: 50%;
+}
+.oq-sheet a,
+.oq-directory a {
+  min-height: 44px;
+  color: #1944be;
+  font-weight: 650;
+  width: fit-content;
+}
+.oq-sheet a:hover,
+.oq-directory a:hover {
+  text-decoration: underline;
+}
+.oq-sheet > p {
+  font-size: 0.8rem;
+}
+.oq-switch {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  margin-top: clamp(40px, 5vw, 76px);
+  background: #0a1428f5;
+  border-top: 1px solid #ffffff36;
+}
+.oq-switch button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 96px;
+  color: #cbd7e9;
+  font-size: 0.89rem;
+  font-weight: 550;
+  position: relative;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  transition: background 0.2s;
+}
+.oq-switch button:hover {
+  background: #162a47;
+  color: white;
+}
+.oq-switch button[aria-pressed="true"] {
+  background: #172e43;
+  color: #9affed;
+}
+.oq-switch button[aria-pressed="true"]:before {
+  content: "";
+  height: 3px;
+  background: currentColor;
+  position: absolute;
+  inset: -1px 0 auto;
+}
+.oq-switch button:focus-visible {
+  outline-offset: -4px;
+}
+.oq-directory {
+  background: #f3f6f6;
+  color: #0e1f36;
+  scroll-margin-top: 80px;
+}
+.oq-directory-inner {
+  max-width: 1328px;
+  margin: auto;
+  padding: 84px 32px;
+  display: grid;
+  grid-template-columns: 0.84fr 1.16fr;
+  gap: 9%;
+}
+.oq-directory .oq-kicker {
+  color: #14655e;
+}
+.oq-directory h2 {
+  font: 600 clamp(2.1rem, 4vw, 4rem)/1.05 var(--font-display);
+  letter-spacing: -0.05em;
+  margin: 20px 0;
+}
+.oq-directory p:not(.oq-kicker),
+.oq-directory li {
+  line-height: 1.7;
+  color: #44556a;
+}
+.oq-directory a {
+  margin-top: 14px;
+}
+.oq-directory summary {
+  padding: 18px 4px;
+  font-size: 1.2rem;
+  font-weight: 600;
+  gap: 16px;
+  list-style: none;
+}
+.oq-directory summary::-webkit-details-marker {
+  display: none;
+}
+.oq-directory summary svg:last-child {
+  margin-inline-start: auto;
+}
+.oq-directory details {
+  border-bottom: 1px solid #c3cdd3;
+}
+.oq-directory details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.oq-directory details[open] summary,
+.oq-directory summary:hover {
+  color: #1944be;
+}
+.oq-directory details div {
+  padding-inline-start: 41px;
+  padding-bottom: 18px;
+}
+.oq-directory ol {
+  list-style: decimal inside;
+  margin-top: 12px;
+}
+.oq-find {
+  padding: 4px 12px;
+  border: 1px solid #889aa8;
+  border-radius: 12px;
+  background: white;
+  margin-bottom: 14px;
+}
+.oq-find input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  background: white;
+  color: #14223a;
+}
+.oq-find input::placeholder {
+  color: #52627a;
+}
+.oq-find button {
+  color: #1944be;
+  min-height: 44px;
+}
+.oq-find span {
+  font-size: 0.83rem;
+}
+.oq-atlas #platform article {
+  grid-column: auto;
+}
+@media (max-width: 1000px) {
+  .oq-stage {
+    padding-inline: 22px;
+    column-gap: 24px;
+    grid-template-columns: 1fr 1fr;
+  }
+  .oq-sheet {
+    padding: 18px;
+  }
+  .oq-switch {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .oq-switch button {
+    min-height: 72px;
+  }
+  .oq-directory-inner {
+    gap: 5%;
+  }
+}
+@media (max-width: 760px) {
+  .oq-stage,
+  .oq-directory-inner {
+    display: block;
+    padding: 36px 20px 0;
+  }
+  .oq-directory-inner {
+    padding-bottom: 45px;
+  }
+  .oq-words h1 {
+    font-size: clamp(2.3rem, 10vw, 4rem);
+  }
+  .oq-words > p:nth-of-type(2) {
+    font-size: 1rem;
+    line-height: 1.55;
+    margin-top: 16px;
+  }
+  .oq-words > div {
+    margin-top: 22px;
+    gap: 8px;
+  }
+  .oq-words a {
+    font-size: 0.87rem;
+    padding-inline: 14px;
+  }
+  .oq-weave {
+    top: 29%;
+    width: 165%;
+    inset-inline-start: -38%;
+  }
+  .oq-tour {
+    display: flex;
+    flex-direction: column;
+    scroll-margin-top: 88px;
+    margin: 24px auto 0;
+    max-width: 500px;
+  }
+  .oq-sheet {
+    width: 100%;
+    padding: 16px;
+  }
+  .oq-switch {
+    margin-top: 22px;
+  }
+  .oq-switch button {
+    font-size: 0.75rem;
+    padding: 6px 2px;
+  }
+  .oq-directory-inner > div + div {
+    margin-top: 24px;
+  }
+  .oq-directory details div {
+    padding-inline-start: 4px;
+  }
+  .oq-tools h2 {
+    flex: 1;
+    min-width: 80px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .oq-flow {
+    animation: oq-enter 0.28s ease-out;
+  }
+  .oq-weave g {
+    transform-origin: center;
+    animation: oq-turn 4.5s ease-out both;
+  }
+  @keyframes oq-turn {
+    from {
+      transform: rotate(-9deg) scale(0.95);
+    }
+    to {
+      transform: rotate(0) scale(1);
+    }
+  }
+  @keyframes oq-enter {
+    from {
+      opacity: 0.45;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+.oq-sheet {
+  scroll-margin-top: 110px;
+}
+.oq-atlas > nav button[aria-current] {
+  color: #94f5df;
+  background: #172e43;
+}
+.oq-atlas #access {
+  scroll-margin-top: 90px;
+}
+.oq-atlas #services input::-webkit-search-cancel-button {
+  display: none;
+}
+.oq-weave {
+  mask-image: linear-gradient(to right, transparent 0%, black 22%);
+}
+@media (max-width: 760px) {
+  .oq-weave {
+    top: auto;
+    bottom: 7%;
+    mask-image: linear-gradient(
+      transparent 2%,
+      black 27%,
+      black 80%,
+      transparent
+    );
+  }
+  .oq-words a:nth-child(2) {
+    background: #0a1428;
+  }
+  .oq-words a:nth-child(2):hover {
+    color: white;
+  }
+  .oq-atlas #services summary,
+  .oq-atlas #services input {
+    scroll-margin-block: 100px;
+  }
+}
