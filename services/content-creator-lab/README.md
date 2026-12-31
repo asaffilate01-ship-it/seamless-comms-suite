@@ -2,6 +2,10 @@
 
 Omniqora owns this separately deployable education service. Omniqora authenticates staff with MFA. Course material is stored in the eight draft templates here and in local staff draft files until a verified Omniqora education workspace is assigned. No demo tenant, production memberships or LMS approvals are seeded.
 
+## Local verification
+
+From the repository root run `npm run test:education-ci` to test the [local education runner](../../tools/education-ci/README.md). It supports AAT R3, the original Microsoft editions 3 and 4, and the ten-platform portfolio using the private profile archive. Keep reports and course packages outside Git.
+
 ## File mode
 
 Use Node 24, npm install, npm test, npm run test:storage, and npm run test:browser with CHROME_PATH pointing to Chromium. Production uses npm install --omit=dev, npm test and npm start. For a standalone installation only, provide OQ_AUTH_URL, OQ_AUTH_PUBLIC_KEY and OQ_STUDIO_GRANTS as an explicit JSON mapping of approved subject UUIDs to school keys. Never use a privileged Omniqora key. /health reports deployment mode. Only the public Omniqora settings are returned by /config.

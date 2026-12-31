@@ -1,0 +1,7 @@
+/results/
+/evidence/
+/private/
+/node_modules/
+*.zip
+*.log
+__pycache__/

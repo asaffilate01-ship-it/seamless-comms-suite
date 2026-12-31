@@ -1,0 +1,24 @@
+{
+  "oq-ms": {
+    "repo": "asaffilate01-ship-it/seamless-comms-suite",
+    "commit": "af3c9a725d9442b5b0d738288a1c68a0524654bb",
+    "pr": 343,
+    "platforms": [
+      "omniqora"
+    ],
+    "changed": [
+      "services/content-creator-lab/microsoft/stage.mjs"
+    ]
+  },
+  "oq-aat": {
+    "repo": "asaffilate01-ship-it/seamless-comms-suite",
+    "commit": "8a6c6164fc95cfc9bd1a72a0b1995be95c2f78ec",
+    "pr": 345,
+    "platforms": [
+      "omniqora"
+    ],
+    "changed": [
+      "services/content-creator-lab/aat/stage.mjs"
+    ]
+  }
+}

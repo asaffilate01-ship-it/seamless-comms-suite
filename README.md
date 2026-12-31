@@ -40,6 +40,10 @@ npm run test:security
 npm run test:services
 ```
 
+## Local education CI
+
+Run `npm run test:education-ci` from this repository with Node 24, Git and Python 3.11+. Use `npm run ci:education -- oq-ms --repo .` to test the pinned Microsoft intake revision if its commit is present locally. See the [offline runner guide](tools/education-ci/README.md) for AAT, the private ten-platform matrix, Windows and evidence verification. Local results confer no release approval.
+
 ## Build with Lovable
 
 Continue developing this project in the [Lovable editor](https://lovable.dev/projects/4d8eec5e-9d37-4819-9b0c-0a8c2300d4a1).
