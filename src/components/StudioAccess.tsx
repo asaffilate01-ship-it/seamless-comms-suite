@@ -1,3 +1,4 @@
+import { StudioInventory } from './StudioInventory';
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { studioAccess, studioNames, type StudioSchool } from "@/modules/education/studio-access";
@@ -104,6 +105,7 @@ export function StudioAccess() {
           </select>
         </label>
       )}
+      {selected && <StudioInventory key={selected} school={selected} />}
       {selected &&
         (selected === "skillfinch" || selected === "unipathway" || selected === "traindirekt" ? (
           <DraftDesk key={selected} school={selected} />
