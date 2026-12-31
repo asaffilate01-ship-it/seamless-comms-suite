@@ -29,8 +29,8 @@ for(const table of [
   "dispatch_agent_earnings","dispatch_vehicle_inspections","supply_partners",
   "supply_catalogue_items","supply_orders","supply_order_lines","supply_invoices","supply_returns"
 ]){
-  const found=(await db.query("SELECT to_regclass($1) AS name",[`public.${table}`])).rows[0].name;
-  assert.equal(found,`public.${table}`,table);
+  const found=(await db.query("SELECT to_regclass($1) IS NOT NULL AS present",[`public.${table}`])).rows[0].present;
+  assert.equal(found,true,table);
 }
 const productRows=await db.query("SELECT product_key,service_key FROM public.product_services WHERE service_key IN ('omniqora.driver-ops','omniqora.supplier-ops') AND product_key IN ('dishbee-plus','dishbee-one','mealdeck')");
 assert.equal(productRows.rows.length,6);

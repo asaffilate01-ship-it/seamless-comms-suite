@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
-import { toast } from "sonner";
+import { OmniqoraLogo } from "@/components/brand/omniqora-logo";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -29,47 +29,77 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const [notice, setNotice] = useState("");
+
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
+    let active = true;
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (error) return setNotice("Your session has expired. Please sign in again.");
       if (data.session) navigate(launch ? { to: "/app/connected-operations", hash: launch } : { to: "/app" });
+    }).catch(() => {
+      if (active) setNotice("Unable to check your session. Please sign in again.");
     });
+    return () => { active = false; };
   }, [navigate, launch]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
+    setNotice("");
     setBusy(true);
     try {
       if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
-          email,
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
           password,
-          options: { emailRedirectTo: `${window.location.origin}/app` },
+          options: { emailRedirectTo: `${window.location.origin}/auth` },
         });
         if (error) throw error;
-        toast.success("Account created. Signing you in…");
+        if (!data.session) {
+          setPassword("");
+          setMode("signin");
+          setNotice("Check your inbox for a confirmation link before signing in.");
+          return;
+        }
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (error || !data.session) throw error;
       }
       navigate(launch ? { to: "/app/connected-operations", hash: launch } : { to: "/app" });
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Auth failed");
+    } catch {
+      setNotice(mode === "signin" ? "Sign-in failed. Check your email, password and connection, then try again." : "Could not create your account. Check your details and try again.");
     } finally {
       setBusy(false);
     }
   };
 
   const google = async () => {
-    const res = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
-    });
-    if (res.error) toast.error(res.error.message ?? "Google sign-in failed");
-    else if (!res.redirected) navigate(launch ? { to: "/app/connected-operations", hash: launch } : { to: "/app" });
+    if (busy) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      const res = await lovable.auth.signInWithOAuth("google", {
+        redirect_uri: new URL("/auth", window.location.origin).href,
+      });
+      if (res.error) throw res.error;
+      if (res.redirected) return;
+      const { data, error } = await supabase.auth.getSession();
+      if (error || !data.session) throw error;
+      await navigate(launch ? { to: "/app/connected-operations", hash: launch } : { to: "/app" });
+    } catch {
+      setNotice("Google sign-in did not complete. Retry or use your email and password.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-surface-2 px-4">
-      <Card className="w-full max-w-md p-8">
+      <Card className="w-full max-w-md p-5 sm:p-8">
+        <a href="/" aria-label="OmniQora home" className="mb-6 inline-flex rounded-md focus-visible:outline-ring">
+          <OmniqoraLogo size="sm" showSlogan={false} />
+        </a>
         <h1 className="font-display text-2xl font-semibold">
           {mode === "signin" ? "Welcome back" : "Create your workspace"}
         </h1>
@@ -87,7 +117,8 @@ function AuthPage() {
           <div className="h-px flex-1 bg-border" /> or <div className="h-px flex-1 bg-border" />
         </div>
 
-        <form onSubmit={submit} className="space-y-4">
+        <p role="status" className="text-sm text-foreground empty:sr-only mb-3">{notice}</p>
+        <form aria-busy={busy} onSubmit={submit} className="space-y-4">
           <div>
             <Label htmlFor="email">Email</Label>
             <Input
@@ -107,7 +138,7 @@ function AuthPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              minLength={8}
+              minLength={mode === "signup" ? 8 : undefined}
               autoComplete={mode === "signin" ? "current-password" : "new-password"}
             />
           </div>
@@ -118,8 +149,13 @@ function AuthPage() {
 
         <button
           type="button"
-          className="mt-4 w-full text-center text-xs text-muted-foreground hover:text-foreground"
-          onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
+          className="mt-4 min-h-11 w-full text-center text-sm text-muted-foreground hover:text-foreground"
+          disabled={busy}
+          onClick={() => {
+            setNotice("");
+            setPassword("");
+            setMode(mode === "signin" ? "signup" : "signin");
+          }}
         >
           {mode === "signin" ? "Need an account? Sign up" : "Already have an account? Sign in"}
         </button>
