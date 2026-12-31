@@ -105,7 +105,7 @@ export function StudioAccess() {
           </select>
         </label>
       )}
-      {selected && <StudioInventory key={selected} school={selected} />}
+      {selected && <StudioInventory key={`inventory-${selected}`} school={selected} />}
       {selected &&
         (selected === "skillfinch" || selected === "unipathway" || selected === "traindirekt" ? (
           <DraftDesk key={selected} school={selected} />
