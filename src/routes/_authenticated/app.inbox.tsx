@@ -1,3 +1,4 @@
+import { inQueue, type Queue } from "@/modules/connectors/service-review";
 import { advice, predict, type Product } from "@/modules/connect/service/policy";
 import { InboxAdmin } from "@/modules/connect/InboxAdmin";
 import { createFileRoute } from "@tanstack/react-router";
@@ -101,6 +102,7 @@ function WorkspaceInbox({ tenantId, role, userId, selector }: {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [queue, setQueue] = useState<Queue>("all");
   const [query, setQuery] = useState("");
   const attempt = useRef<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -179,11 +181,11 @@ function WorkspaceInbox({ tenantId, role, userId, selector }: {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return conversations;
-    return conversations.filter((c) =>
+
+    return conversations.filter((c) => inQueue(c, queue, userId) &&
       `${c.contact?.display_name ?? ""} ${c.contact?.wa_id ?? ""} ${c.sender ?? ""}`.toLowerCase().includes(q),
     );
-  }, [conversations, query]);
+  }, [conversations, query, queue, userId]);
 
   const selected = conversations.find((c) => c.id === activeId) ?? null;
   const writable = canWrite(role) && selected?.reachable && selected.status === "open" &&
@@ -268,9 +270,13 @@ function WorkspaceInbox({ tenantId, role, userId, selector }: {
         </Card>
       ) : (
         <div className="grid gap-4 xl:h-[calc(100dvh-19rem)] xl:min-h-[32rem] lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)_16rem]">
-          <Card className="flex max-h-[34dvh] flex-col overflow-hidden lg:max-h-[70dvh]">
+          <Card className="flex max-h-[48dvh] flex-col overflow-hidden lg:max-h-[70dvh]">
             <div className="border-b border-border p-3">
+              <select aria-label={tx("Warteschlange","Conversation queue")} className="mb-2 min-h-11 w-full rounded-md border bg-background px-2 text-sm" value={queue} onChange={e=>setQueue(e.target.value as Queue)}>
+                {(["all","unassigned","mine"] as const).map(k=><option key={k} value={k}>{k==="all"?tx("Alle","All"):k==="mine"?tx("Meine offenen","My open conversations"):tx("Nicht zugewiesen","Unassigned")} ({conversations.filter(c=>inQueue(c,k,userId)).length})</option>)}
+              </select>
               <Input
+                aria-label={tx("Gespräche suchen","Search conversations")}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={tx("Suchen…", "Search…")}
@@ -278,6 +284,7 @@ function WorkspaceInbox({ tenantId, role, userId, selector }: {
               />
             </div>
             <div className="flex-1 overflow-y-auto">
+              {!filtered.length && <p className="p-3 text-sm" role="status">{tx("Keine Treffer","No matching conversations")}</p>}
               {filtered.map((c) => {
                 const name = c.contact?.display_name ?? c.contact?.wa_id ?? tx("Unbekannt", "Unknown");
                 const active = c.id === activeId;

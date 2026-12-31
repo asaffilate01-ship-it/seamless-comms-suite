@@ -42,6 +42,7 @@ export const DISHBEE_PLUS_PROVIDER_CATALOGUE:readonly IntegrationProviderDefinit
   {key:"uber_eats",name:"Uber Eats",family:"marketplace",capabilities:["orders","menu","availability","store","status","settlement"],status:"planned",approvalRequired:true},
   {key:"deliveroo",name:"Deliveroo",family:"marketplace",capabilities:["orders","menu","availability","site","status","rider_events","settlement"],status:"planned",approvalRequired:true},
   {key:"just_eat",name:"Just Eat",family:"marketplace",capabilities:["orders","menu","availability","store","status","settlement"],status:"planned",approvalRequired:true},
+  {key:"hubrise",name:"HubRise",family:"marketplace_middleware",capabilities:["orders","menu","availability","status","mapping"],status:"planned",optionalBridge:true},
   {key:"deliverect",name:"Deliverect",family:"marketplace_middleware",capabilities:["orders","menu","availability","status","mapping"],status:"planned",optionalBridge:true},
   {key:"otter",name:"Otter",family:"marketplace_middleware",capabilities:["orders","menu","availability","status","mapping"],status:"planned",optionalBridge:true},
   {key:"urbanpiper",name:"UrbanPiper",family:"marketplace_middleware",capabilities:["orders","menu","availability","status","mapping"],status:"planned",optionalBridge:true},

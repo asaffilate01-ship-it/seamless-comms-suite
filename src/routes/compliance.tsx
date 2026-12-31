@@ -9,7 +9,7 @@ export const Route = createFileRoute("/compliance")({
   head: () => ({
     meta: [
       { title: "Compliance & security — OmniQora" },
-      { name: "description", content: "GDPR, TTDSG and § 203 StGB by construction. EU data residency, RLS, audit trail, secure portal links and DSGVO subject rights." },
+      { name: "description", content: "GDPR, TTDSG and § 203 StGB by construction. EU data residency, access controls, audit trail, secure portal links and DSGVO subject rights." },
       { property: "og:title", content: "Compliance & security — OmniQora" },
       { property: "og:description", content: "German compliance posture, data classification and security controls of OmniQora." },
     ],

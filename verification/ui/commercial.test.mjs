@@ -60,3 +60,33 @@ test("public products use the inbox and workspace, never tenant provisioning",()
    assert(product.description[lang].trim())
  }
 })
+
+test("public service descriptions do not name implementation suppliers",()=>{
+ const privateTerms=/\b(?:WhatsApp|Aida|Instagram|Facebook|Telegram|WATI|HubRise|Deliverect|Twilio|Stripe|Supabase|Lovable|Haccora|TaxNuvia|Aramco|OpenAI|Anthropic|webhooks?|RLS)\b|واتساب|إنستغرام/i
+ for(const f of ["native/workspace/workflows.json","src/lib/capabilities-content.ts","src/lib/promo-content.ts","src/lib/pricing-content.ts","src/routes/workflow-packs.tsx","src/routes/platform.tsx","src/routes/features.tsx","src/routes/compliance.tsx"]){
+   assert(!privateTerms.test(read(f)),f)
+ }
+ const translations=read('src/lib/translations.ts').replaceAll('whatsapp: "WhatsApp Live"','')
+ assert(!privateTerms.test(translations))
+})
+
+import { reviewOrders, inQueue } from '../../src/modules/connectors/service-review.ts'
+test("only open conversations qualify for the two assignment queues",()=>{
+ const open={status:"open",assignee:null}
+ assert(inQueue(open,"unassigned","a"))
+ assert(!inQueue(open,"mine","a"))
+ assert(inQueue({...open,assignee:"a"},"mine","a"))
+ assert(!inQueue({...open,assignee:"b"},"mine","a"))
+ assert(!inQueue({...open,status:"closed"},"unassigned","a"))
+ assert(inQueue({...open,status:"closed"},"all","a"))
+})
+test("order review groups full channel references and holds cancellations in any sequence",()=>{
+ const h={source:"hubrise",order:{id:"h",location_id:"A",channel:"X",ref:"123",status:"new"}}
+ const d={source:"deliverect",order:{_id:"d",location:"B",channelLink:"Y",channelOrderId:"123",status:100}}
+ const review=items=>reviewOrders(items,{location:"A",channel:"X"},{location:"B",channel:"Y"})
+ for(const rows of [[h,h,d],[d,h,h]])assert.deepEqual(review(rows),{references:1,conflicts:1,repeats:2,holds:1})
+ for(const patch of [{channelLink:"Z"},{location:"A"},{status:99},{channelOrderId:null,channelOrderDisplayId:"123"}])
+   assert.throws(()=>review([h,{...d,order:{...d.order,...patch}}]))
+ assert.throws(()=>review(Array(101).fill(h)))
+ assert.throws(()=>review([{source:"unknown",order:h.order}]))
+})

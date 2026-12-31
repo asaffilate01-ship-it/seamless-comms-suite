@@ -55,7 +55,7 @@ const de: PricingCopy = {
     scale: {
       name: "Scale",
       fit: "Regionale Gruppen",
-      features: ["Mandanten-Gruppen", "SSO & erweitertes Audit", "API, Webhooks, Kontingent-Pools", "Priority-Support"],
+      features: ["Mandanten-Gruppen", "SSO & erweitertes Audit", "Verbundene Dienste und gemeinsame Kontingente", "Priority-Support"],
     },
     enterprise: {
       name: "Enterprise",
@@ -91,7 +91,7 @@ const de: PricingCopy = {
 
 const en: PricingCopy = {
   nav: "Pricing",
-  title: "One subscription, transparent pass-through, modular expansion",
+  title: "Choose a plan for your team",
   sub: "Pick a plan by team and channel size, then switch on the modules you need. Third-party channel, model and payment charges stay separate and visible.",
   perMonth: "/ month",
   users: "users",
@@ -104,8 +104,8 @@ const en: PricingCopy = {
   plans: {
     starter: { name: "Starter", fit: "Owner-led", features: ["Shared inbox", "Contacts & cases", "Basic automation", "AI summaries (allowance)"] },
     growth: { name: "Growth", fit: "Small teams", features: ["Workflows & SLAs", "Web chat widget", "AI reply drafts", "Analytics & reports"] },
-    pro: { name: "Pro", fit: "Multi-brand / seller", features: ["Seller hub & order context", "Roles, approvals, audit", "Payment links (provider-hosted)", "Prioritised queues"] },
-    scale: { name: "Scale", fit: "Regional groups", features: ["Tenant groups", "SSO & extended audit", "API, webhooks, pooled allowances", "Priority support"] },
+    pro: { name: "Pro", fit: "Multi-brand / seller", features: ["Seller hub & order context", "Roles, approvals, audit", "Payment links", "Prioritised queues"] },
+    scale: { name: "Scale", fit: "Regional groups", features: ["Tenant groups", "SSO & extended audit", "Connected services and shared allowances", "Priority support"] },
     enterprise: { name: "Enterprise", fit: "High-volume / embedded", features: ["Embedded & white-label use", "Custom contracts & DPA", "Dedicated capacity", "Named success contact"] },
   },
   addonsTitle: "Modules & pass-through",
@@ -150,7 +150,7 @@ const tr: PricingCopy = {
     starter: { name: "Starter", fit: "Tek kişilik işletme", features: ["Ortak gelen kutusu", "Kişiler ve vakalar", "Temel otomasyon", "AI özetleri (kota)"] },
     growth: { name: "Growth", fit: "Küçük ekipler", features: ["İş akışları ve SLA", "Web sohbet aracı", "AI yanıt önerileri", "Analitik ve raporlar"] },
     pro: { name: "Pro", fit: "Çok markalı / satıcı", features: ["Satıcı merkezi ve sipariş bağlamı", "Roller, onaylar, denetim", "Ödeme bağlantıları", "Öncelikli kuyruklar"] },
-    scale: { name: "Scale", fit: "Bölgesel gruplar", features: ["Kiracı grupları", "SSO ve geniş denetim", "API, webhook, havuzlanmış kota", "Öncelikli destek"] },
+    scale: { name: "Scale", fit: "Bölgesel gruplar", features: ["Kiracı grupları", "SSO ve geniş denetim", "Bağlı hizmetler ve ortak kota", "Öncelikli destek"] },
     enterprise: { name: "Enterprise", fit: "Yüksek hacim / gömülü", features: ["Gömülü ve beyaz etiket kullanım", "Özel sözleşme ve DPA", "Ayrılmış kapasite", "Adlandırılmış temsilci"] },
   },
   addonsTitle: "Modüller ve aktarım",
@@ -195,7 +195,7 @@ const ar: PricingCopy = {
     starter: { name: "Starter", fit: "أعمال فردية", features: ["صندوق وارد مشترك", "جهات الاتصال والحالات", "أتمتة أساسية", "ملخصات ذكاء اصطناعي (حصة)"] },
     growth: { name: "Growth", fit: "فرق صغيرة", features: ["مسارات عمل واتفاقيات خدمة", "أداة محادثة للموقع", "مسودات ردود بالذكاء الاصطناعي", "تحليلات وتقارير"] },
     pro: { name: "Pro", fit: "علامات متعددة / بائعون", features: ["مركز البائع وسياق الطلب", "الأدوار والموافقات والتدقيق", "روابط دفع مُستضافة", "طوابير ذات أولوية"] },
-    scale: { name: "Scale", fit: "مجموعات إقليمية", features: ["مجموعات مستأجرين", "دخول موحّد وتدقيق موسّع", "واجهات API وحصص مشتركة", "دعم بأولوية"] },
+    scale: { name: "Scale", fit: "مجموعات إقليمية", features: ["مجموعات مستأجرين", "دخول موحّد وتدقيق موسّع", "خدمات متصلة وحصص مشتركة", "دعم بأولوية"] },
     enterprise: { name: "Enterprise", fit: "حجم كبير / مدمج", features: ["استخدام مدمج وبعلامة بيضاء", "عقود واتفاقية معالجة مخصصة", "سعة مخصصة", "مسؤول حساب معيّن"] },
   },
   addonsTitle: "الوحدات والتكاليف الممرّرة",
@@ -240,7 +240,7 @@ const fr: PricingCopy = {
     starter: { name: "Starter", fit: "Indépendants", features: ["Boîte partagée", "Contacts et dossiers", "Automatisations de base", "Résumés IA (quota)"] },
     growth: { name: "Growth", fit: "Petites équipes", features: ["Processus et SLA", "Widget de chat web", "Brouillons de réponse IA", "Analyses et rapports"] },
     pro: { name: "Pro", fit: "Multi-marques / vendeurs", features: ["Hub vendeur et contexte commandes", "Rôles, validations, audit", "Liens de paiement", "Files prioritaires"] },
-    scale: { name: "Scale", fit: "Groupes régionaux", features: ["Groupes de locataires", "SSO et audit avancé", "API, webhooks, quotas partagés", "Support prioritaire"] },
+    scale: { name: "Scale", fit: "Groupes régionaux", features: ["Groupes de locataires", "SSO et audit avancé", "Services connectés et quotas partagés", "Support prioritaire"] },
     enterprise: { name: "Enterprise", fit: "Gros volumes / intégré", features: ["Usage intégré et marque blanche", "Contrats et DPA sur mesure", "Capacité dédiée", "Interlocuteur dédié"] },
   },
   addonsTitle: "Modules et coûts répercutés",

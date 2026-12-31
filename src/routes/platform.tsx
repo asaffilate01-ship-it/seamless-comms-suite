@@ -68,18 +68,7 @@ function Landing() {
                   <Button size="lg" variant="outline" className="h-11 px-6">{t("home.ctaPricing")}</Button>
                 </Link>
               </div>
-              <dl className="mt-10 grid max-w-lg grid-cols-3 gap-6">
-                {[
-                  { k: t("home.stat1k"), v: t("home.stat1v") },
-                  { k: t("home.stat2k"), v: t("home.stat2v") },
-                  { k: t("home.stat3k"), v: t("home.stat3v") },
-                ].map((s) => (
-                  <div key={s.v}>
-                    <dt className="font-display text-2xl font-semibold text-foreground">{s.k}</dt>
-                    <dd className="text-xs text-muted-foreground">{s.v}</dd>
-                  </div>
-                ))}
-              </dl>
+
             </div>
 
             {/* Chat mockup */}
@@ -252,7 +241,7 @@ function Bubble({ side, children }: { side: "in" | "out" | "ai"; children: React
       : "ml-auto bg-primary text-primary-foreground";
   return (
     <div className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm shadow-sm ${styles}`}>
-      {side === "ai" && <div className="mb-0.5 text-[10px] font-medium uppercase tracking-wide text-primary">AI · Aida</div>}
+      {side === "ai" && <div className="mb-0.5 text-[10px] font-medium uppercase tracking-wide text-primary">OmniQora Intelligence</div>}
       {children}
     </div>
   );

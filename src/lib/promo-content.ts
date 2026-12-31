@@ -81,16 +81,16 @@ const de: PromoContent = {
     { value: "24/7", label: "Automatische Ersterfassung" },
     { value: "5 Sprachen", label: "Mehrsprachige Kundenkommunikation" },
     { value: "100 %", label: "Prüfbare Audit-Historie" },
-  ],  channels: { title: "Ein Posteingang für jeden Kanal", sub: "Kundengespräche kommen von überall. OmniQora bündelt sie – und verbindet Kalender, CRM, Zahlungen und Ihre Fachsysteme.", items: ["WhatsApp", "Instagram", "Facebook Messenger", "SMS", "E-Mail", "Web-Chat", "Telegram", "Telefonie & VoIP", "Rufnummern-Mitnahme", "Kalender", "CRM", "Payments", "API & Webhooks"], note: "Weitere Kanäle und Systeme auf Anfrage." },
+  ],  channels: { title: "Ein Posteingang für jeden Kanal", sub: "Kundengespräche kommen von überall. OmniQora bündelt sie – und verbindet Kalender, CRM, Zahlungen und Ihre Fachsysteme.", items: ["Nachrichten, Anrufe und E-Mails im Team bearbeiten."], note: "Weitere Kanäle und Systeme auf Anfrage." },
 
   features: {
     title: "Was die Plattform leistet",
     sub: "Von der ersten Nachricht bis zur bezahlten Leistung – in einem System.",
     items: [
-      { title: "Omnichannel-Posteingang", desc: "WhatsApp, Instagram, Messenger, SMS, E-Mail, Web-Chat und Anrufe in einem Team-Postfach mit Zuweisung, Notizen und Echtzeit-Updates." },
+      { title: "Omnichannel-Posteingang", desc: "Nachrichten, Anrufe und E-Mails im Team bearbeiten." },
       { title: "Fälle & SLA-Steuerung", desc: "Aus jedem Gespräch wird ein Vorgang mit Status, Verantwortlichem, Fristen und Eskalation." },
       { title: "Intelligente Automatisierung", desc: "Unterstützt wiederkehrende Arbeit, klare Zuständigkeiten und verlässlichen Service." },
-      { title: "KI-Assistent Aida", desc: "Triagiert, fasst zusammen und schlägt Antworten vor – Menschen entscheiden bei Geld und Risiko." },
+      { title: "KI-Assistent OmniQora", desc: "Triagiert, fasst zusammen und schlägt Antworten vor – Menschen entscheiden bei Geld und Risiko." },
       { title: "KI-Empfang rund um die Uhr", desc: "Nimmt Anrufe, Chats und Nachrichten auch außerhalb der Öffnungszeiten an, qualifiziert Anliegen, bucht Termine und übergibt saubere Fälle an Ihr Team." },
       { title: "Kampagnen & Vorlagen", desc: "Geprüfte Nachrichtenvorlagen, Opt-in-Verwaltung und automatische Einhaltung der Kanalregeln." },
       { title: "Rollen, Rechte & Audit", desc: "Inhaber, Admin, Agent, Betrachter und Partner – mit granularen Rechten und lückenlosem Protokoll." },
@@ -109,7 +109,7 @@ const de: PromoContent = {
     sub: "Eine Engine, drei Wege in den Markt.",
     items: [
       { name: "Eingebettetes Add-on", desc: "Als bezahltes Modul in bestehende Produkte integriert.", points: ["Nahtlose Einbettung", "Gemeinsames Abrechnungsmodell", "Sofort startklar"] },
-      { name: "Standalone SaaS", desc: "Für KMU, die WhatsApp professionell betreiben wollen.", points: ["Eigene Marke", "Self-Service-Onboarding", "Monatlich kündbar"] },
+      { name: "Standalone SaaS", desc: "Nachrichten, Anrufe und E-Mails im Team bearbeiten.", points: ["Eigene Marke", "Self-Service-Onboarding", "Monatlich kündbar"] },
       { name: "Partner / White-Label", desc: "Für Agenturen und Reseller mit eigenen Kunden.", points: ["Eigene Domain & Logo", "Mandantenverwaltung", "Umsatzbeteiligung"] },
     ],
   },
@@ -130,9 +130,9 @@ const de: PromoContent = {
     sub: "Alles Wichtige vor dem Start.",
     items: [
       { q: "Ist OmniQora DSGVO-konform?", a: "Ja. Verarbeitung in der EU, AV-Vertrag, Löschkonzept, Einwilligungsverwaltung und vollständige Protokollierung." },
-      { q: "Welche Kanäle sind abgedeckt?", a: "WhatsApp, Instagram, Facebook Messenger, SMS, E-Mail, Web-Chat, Telefon sowie Kalender-, CRM- und Zahlungsanbindungen – alles in einem Posteingang." },
+      { q: "Welche Kanäle sind abgedeckt?", a: "Wir klären mit Ihnen, welche Rufnummern, Postfächer und Nachrichtenkanäle Sie weiter nutzen können." },
       { q: "Kann ich meine bestehenden Nummern und Postfächer nutzen?", a: "Ja. Bestehende Geschäftsnummern und Adressen werden übernommen. Die technische Einrichtung übernehmen wir im Onboarding." },
-      { q: "Entscheidet die KI eigenständig?", a: "Nein. Aida triagiert und formuliert Entwürfe. Freigaben mit finanzieller oder rechtlicher Wirkung bleiben beim Menschen." },
+      { q: "Entscheidet die KI eigenständig?", a: "Nein. OmniQora triagiert und formuliert Entwürfe. Freigaben mit finanzieller oder rechtlicher Wirkung bleiben beim Menschen." },
       { q: "Was passiert mit sensiblen Daten?", a: "Sensible Unterlagen laufen über sichere Portallinks, nicht über Chat-Anhänge – wichtig u. a. für § 203 StGB." },
       { q: "Brauche ich ein Konto?", a: "Sie können alle Abläufe ohne Anmeldung ansehen. Melden Sie sich für Ihre eigenen Daten an." },
     ],
@@ -175,7 +175,7 @@ const de: PromoContent = {
     ],
     caseTitle: "Vorgang #2481 · Terminanfrage",
     caseStatus: "Offen",
-    aiLabel: "Aida schlägt vor",
+    aiLabel: "OmniQora schlägt vor",
     aiSuggestion: "Freitag 14:00 anbieten und Erinnerung 24 h vorher senden.",
     messages: [
       { out: false, text: "Guten Morgen! Haben Sie Freitag noch einen Termin frei?" },
@@ -208,16 +208,16 @@ const en: PromoContent = {
     { value: "24/7", label: "Automated first response" },
     { value: "5 languages", label: "Multilingual customer comms" },
     { value: "100%", label: "Auditable history" },
-  ],  channels: { title: "One inbox for every channel", sub: "Customers reach you everywhere. OmniQora unifies it all — and connects calendars, CRM, payments and your line-of-business systems.", items: ["WhatsApp", "Instagram", "Facebook Messenger", "SMS", "Email", "Web chat", "Telegram", "Telephony & VoIP", "Number porting", "Calendar", "CRM", "Payments", "API & webhooks"], note: "Further channels and systems on request." },
+  ],  channels: { title: "One inbox for every channel", sub: "Customers reach you everywhere. OmniQora unifies it all — and connects calendars, CRM, payments and your line-of-business systems.", items: ["Handle messages, calls and email in one shared inbox."], note: "Further channels and systems on request." },
 
   features: {
     title: "What the platform does",
     sub: "From first message to paid work — in one system.",
     items: [
-      { title: "Omnichannel shared inbox", desc: "WhatsApp, Instagram, Messenger, SMS, email, web chat and calls in one team inbox with assignment, notes and realtime updates." },
+      { title: "Omnichannel shared inbox", desc: "Handle messages, calls and email in one shared inbox." },
       { title: "Cases & SLA control", desc: "Every conversation becomes a case with status, owner, deadlines and escalation." },
       { title: "Intelligent automation", desc: "Supports repeatable work, clear ownership and consistent customer service." },
-      { title: "Aida AI assistant", desc: "Triages, summarises and drafts replies — humans decide anything financial or risky." },
+      { title: "OmniQora AI assistant", desc: "Triages, summarises and drafts replies — humans decide anything financial or risky." },
       { title: "AI receptionist, 24/7", desc: "Answers calls, chats and messages outside opening hours, qualifies the request, books appointments and hands a clean case to your team." },
       { title: "Campaigns & templates", desc: "Approved message templates, opt-in management and automatic channel-rule enforcement." },
       { title: "Roles, permissions & audit", desc: "Owner, admin, agent, viewer and partner roles with granular rights and a full trail." },
@@ -236,7 +236,7 @@ const en: PromoContent = {
     sub: "One engine, three routes to market.",
     items: [
       { name: "Embedded add-on", desc: "A paid module inside existing products.", points: ["Seamless embedding", "Shared billing", "Ready on day one"] },
-      { name: "Standalone SaaS", desc: "For SMEs running WhatsApp professionally.", points: ["Your own brand", "Self-serve onboarding", "Cancel monthly"] },
+      { name: "Standalone SaaS", desc: "Handle messages, calls and email in one shared inbox.", points: ["Your own brand", "Self-serve onboarding", "Cancel monthly"] },
       { name: "Partner / white-label", desc: "For agencies and resellers with their own clients.", points: ["Own domain & logo", "Multi-tenant control", "Revenue share"] },
     ],
   },
@@ -256,10 +256,10 @@ const en: PromoContent = {
     title: "Frequently asked questions",
     sub: "Everything you need before you start.",
     items: [
-      { q: "Is OmniQora GDPR compliant?", a: "Yes. EU processing, DPA, retention concept, consent management and complete logging." },
-      { q: "Which channels are covered?", a: "WhatsApp, Instagram, Facebook Messenger, SMS, email, web chat, voice, plus calendar, CRM and payment connections — all in one inbox." },
-      { q: "Can I keep my existing numbers and mailboxes?", a: "Yes. Existing business numbers and addresses carry over. We handle the technical setup during onboarding." },
-      { q: "Does the AI decide on its own?", a: "No. Aida triages and drafts. Anything with financial or legal impact stays with a human." },
+      { q: "Is OmniQora GDPR compliant?", a: "We review processing locations, data protection terms, retention and consent requirements with you before activation." },
+      { q: "Which channels are covered?", a: "We check which business numbers, mailboxes and messaging channels you can keep before you switch." },
+      { q: "Can I keep my existing numbers and mailboxes?", a: "We check which business numbers, mailboxes and messaging channels you can keep before you switch." },
+      { q: "Does the AI decide on its own?", a: "No. OmniQora triages and drafts. Anything with financial or legal impact stays with a human." },
       { q: "What happens to sensitive data?", a: "Sensitive documents go through secure portal links, not chat attachments — important for § 203 StGB." },
       { q: "Do I need an account?", a: "Explore the workflows without an invitation. Sign in to work with your organisation’s records." },
     ],
@@ -302,7 +302,7 @@ const en: PromoContent = {
     ],
     caseTitle: "Case #2481 · Booking request",
     caseStatus: "Open",
-    aiLabel: "Aida suggests",
+    aiLabel: "OmniQora suggests",
     aiSuggestion: "Offer Friday 2:00 pm and send a reminder 24h before.",
     messages: [
       { out: false, text: "Good morning! Do you have a slot on Friday?" },
@@ -335,16 +335,16 @@ const tr: PromoContent = {
     { value: "7/24", label: "Otomatik ilk yanıt" },
     { value: "5 dil", label: "Çok dilli müşteri iletişimi" },
     { value: "%100", label: "Denetlenebilir geçmiş" },
-  ],  channels: { title: "Her kanal için tek gelen kutusu", sub: "Müşteriler her yerden yazıyor. OmniQora hepsini birleştirir; takvim, CRM, ödeme ve iş sistemlerinizle bağlar.", items: ["WhatsApp", "Instagram", "Facebook Messenger", "SMS", "E-posta", "Web sohbeti", "Telegram", "Telefon & VoIP", "Numara taşıma", "Takvim", "CRM", "Ödemeler", "API & webhook"], note: "Diğer kanallar ve sistemler talep üzerine." },
+  ],  channels: { title: "Her kanal için tek gelen kutusu", sub: "Müşteriler her yerden yazıyor. OmniQora hepsini birleştirir; takvim, CRM, ödeme ve iş sistemlerinizle bağlar.", items: ["Mesajları, aramaları ve e-postaları tek ekip kutusunda yönetin."], note: "Diğer kanallar ve sistemler talep üzerine." },
 
   features: {
     title: "Platform ne yapar",
     sub: "İlk mesajdan tahsilata kadar tek sistemde.",
     items: [
-      { title: "Çok kanallı gelen kutusu", desc: "WhatsApp, Instagram, Messenger, SMS, e-posta, web sohbeti ve çağrılar tek ekip kutusunda; atama, not ve canlı güncelleme." },
+      { title: "Çok kanallı gelen kutusu", desc: "Mesajları, aramaları ve e-postaları tek ekip kutusunda yönetin." },
       { title: "Dosyalar ve SLA kontrolü", desc: "Her görüşme; durum, sorumlu, süre ve eskalasyon içeren bir dosyaya dönüşür." },
       { title: "Akıllı otomasyon", desc: "Tekrarlanan işleri, net sorumluluğu ve tutarlı müşteri hizmetini destekler." },
-      { title: "Aida yapay zekâ asistanı", desc: "Sınıflandırır, özetler ve yanıt taslağı yazar — parasal kararlar insanda kalır." },
+      { title: "OmniQora yapay zekâ asistanı", desc: "Sınıflandırır, özetler ve yanıt taslağı yazar — parasal kararlar insanda kalır." },
       { title: "7/24 yapay zekâ resepsiyon", desc: "Çalışma saatleri dışında da aramaları, sohbetleri ve mesajları yanıtlar; talebi sınıflandırır, randevu oluşturur ve ekibinize düzenli bir kayıt devreder." },
       { title: "Kampanyalar ve şablonlar", desc: "Onaylı mesaj şablonları, izin yönetimi ve kanal kurallarının otomatik denetimi." },
       { title: "Roller, yetkiler ve denetim", desc: "Sahip, yönetici, temsilci, izleyici ve iş ortağı rolleri; ayrıntılı yetki ve kayıt." },
@@ -363,7 +363,7 @@ const tr: PromoContent = {
     sub: "Tek motor, üç pazara çıkış yolu.",
     items: [
       { name: "Gömülü eklenti", desc: "Mevcut ürünlerin içinde ücretli modül.", points: ["Sorunsuz entegrasyon", "Ortak faturalama", "İlk günden hazır"] },
-      { name: "Bağımsız SaaS", desc: "WhatsApp'ı profesyonel yöneten KOBİ'ler için.", points: ["Kendi markanız", "Self servis kurulum", "Aylık iptal"] },
+      { name: "Bağımsız SaaS", desc: "Mesajları, aramaları ve e-postaları tek ekip kutusunda yönetin.", points: ["Kendi markanız", "Self servis kurulum", "Aylık iptal"] },
       { name: "İş ortağı / beyaz etiket", desc: "Kendi müşterisi olan ajanslar ve bayiler için.", points: ["Kendi alan adı ve logo", "Çoklu müşteri yönetimi", "Gelir paylaşımı"] },
     ],
   },
@@ -384,9 +384,9 @@ const tr: PromoContent = {
     sub: "Başlamadan önce bilmeniz gerekenler.",
     items: [
       { q: "OmniQora GDPR uyumlu mu?", a: "Evet. AB'de işleme , veri işleme sözleşmesi, saklama planı, izin yönetimi ve tam kayıt." },
-      { q: "Hangi kanallar destekliyor?", a: "WhatsApp, Instagram, Facebook Messenger, SMS, e-posta, web sohbeti, telefon ve ayrıca takvim, CRM, ödeme bağlantıları — hepsi tek kutuda." },
+      { q: "Hangi kanallar destekliyor?", a: "Geçişten önce hangi numaraları, posta kutularını ve kanalları koruyabileceğinizi kontrol ederiz." },
       { q: "Mevcut numara ve e-postalarımı kullanabilir miyim?", a: "Evet. Mevcut işletme numaralarınız ve adresleriniz taşınır. Teknik kurulumu biz yaparız." },
-      { q: "Yapay zekâ tek başına karar verir mi?", a: "Hayır. Aida sınıflandırır ve taslak yazar; mali veya hukuki etkisi olan onaylar insanda kalır." },
+      { q: "Yapay zekâ tek başına karar verir mi?", a: "Hayır. OmniQora sınıflandırır ve taslak yazar; mali veya hukuki etkisi olan onaylar insanda kalır." },
       { q: "Hassas veriler ne olur?", a: "Hassas belgeler sohbet eki yerine güvenli portal bağlantısıyla iletilir (§ 203 StGB için önemli)." },
       { q: "Hesap gerekli mi?", a: "İş akışlarını davetsiz inceleyin. Kuruluş kayıtları için oturum açın." },
     ],
@@ -429,7 +429,7 @@ const tr: PromoContent = {
     ],
     caseTitle: "Dosya #2481 · Randevu talebi",
     caseStatus: "Açık",
-    aiLabel: "Aida öneriyor",
+    aiLabel: "OmniQora öneriyor",
     aiSuggestion: "Cuma 14:00 önerin ve 24 saat önce hatırlatma gönderin.",
     messages: [
       { out: false, text: "Günaydın! Cuma için boş yeriniz var mı?" },
@@ -462,16 +462,16 @@ const ar: PromoContent = {
     { value: "٢٤/٧", label: "استقبال آلي على مدار الساعة" },
     { value: "٥ لغات", label: "تواصل متعدد اللغات مع العملاء" },
     { value: "١٠٠٪", label: "سجل قابل للتدقيق" },
-  ],  channels: { title: "صندوق واحد لكل قناة", sub: "يصلك العملاء من كل مكان. يوحّد OmniQora كل ذلك ويربط التقويم وCRM والمدفوعات وأنظمة عملك.", items: ["WhatsApp", "Instagram", "Facebook Messenger", "SMS", "البريد الإلكتروني", "الدردشة على الويب", "Telegram", "الهاتف وVoIP", "نقل الأرقام", "التقويم", "CRM", "المدفوعات", "API وWebhooks"], note: "قنوات وأنظمة إضافية عند الطلب." },
+  ],  channels: { title: "صندوق واحد لكل قناة", sub: "يصلك العملاء من كل مكان. يوحّد OmniQora كل ذلك ويربط التقويم وCRM والمدفوعات وأنظمة عملك.", items: ["أدِر الرسائل والمكالمات والبريد الإلكتروني في صندوق مشترك."], note: "قنوات وأنظمة إضافية عند الطلب." },
 
   features: {
     title: "ماذا تقدّم المنصة",
     sub: "من أول رسالة حتى إتمام الخدمة — في نظام واحد.",
     items: [
-      { title: "صندوق موحّد لكل القنوات", desc: "واتساب وإنستغرام وماسنجر والرسائل القصيرة والبريد والدردشة والمكالمات في صندوق واحد مع الإسناد والملاحظات والتحديث الفوري." },
+      { title: "صندوق موحّد لكل القنوات", desc: "أدِر الرسائل والمكالمات والبريد الإلكتروني في صندوق مشترك." },
       { title: "الملفات وإدارة SLA", desc: "كل محادثة تتحول إلى ملف بحالة ومسؤول ومواعيد نهائية وتصعيد." },
       { title: "أتمتة ذكية", desc: "تدعم العمل المتكرر والمسؤولية الواضحة وخدمة العملاء المتسقة." },
-      { title: "المساعد الذكي Aida", desc: "يفرز ويلخّص ويقترح الردود — والقرارات المالية تبقى للإنسان." },
+      { title: "المساعد الذكي OmniQora", desc: "يفرز ويلخّص ويقترح الردود — والقرارات المالية تبقى للإنسان." },
       { title: "موظف استقبال ذكي على مدار الساعة", desc: "يرد على المكالمات والمحادثات والرسائل خارج ساعات العمل، ويؤهّل الطلب، ويحجز المواعيد، ويسلّم ملفًا مرتبًا لفريقك." },
       { title: "الحملات والقوالب", desc: "قوالب رسائل معتمدة وإدارة الموافقات والالتزام التلقائي بقواعد كل قناة." },
       { title: "الأدوار والصلاحيات والتدقيق", desc: "مالك ومشرف وموظف ومشاهد وشريك، بصلاحيات دقيقة وسجل كامل." },
@@ -490,7 +490,7 @@ const ar: PromoContent = {
     sub: "محرك واحد وثلاث طرق للسوق.",
     items: [
       { name: "إضافة مدمجة", desc: "وحدة مدفوعة داخل المنتجات القائمة.", points: ["دمج سلس", "فوترة مشتركة", "جاهز من اليوم الأول"] },
-      { name: "SaaS مستقل", desc: "للشركات الصغيرة والمتوسطة التي تدير واتساب باحتراف.", points: ["علامتك الخاصة", "تسجيل ذاتي", "إلغاء شهري"] },
+      { name: "SaaS مستقل", desc: "أدِر الرسائل والمكالمات والبريد الإلكتروني في صندوق مشترك.", points: ["علامتك الخاصة", "تسجيل ذاتي", "إلغاء شهري"] },
       { name: "شريك / علامة بيضاء", desc: "للوكالات والموزعين وعملائهم.", points: ["نطاق وشعار خاص", "إدارة متعددة العملاء", "مشاركة الإيرادات"] },
     ],
   },
@@ -511,9 +511,9 @@ const ar: PromoContent = {
     sub: "كل ما تحتاجه قبل البدء.",
     items: [
       { q: "هل OmniQora متوافق مع GDPR؟", a: "نعم. معالجة داخل الاتحاد الأوروبي (فرانكفورت)، عقد معالجة بيانات، سياسة حذف، إدارة موافقات وسجل كامل." },
-      { q: "ما القنوات المدعومة؟", a: "واتساب وإنستغرام وفيسبوك ماسنجر والرسائل القصيرة والبريد الإلكتروني والدردشة والهاتف، مع ربط التقويم وCRM والمدفوعات — في صندوق واحد." },
+      { q: "ما القنوات المدعومة؟", a: "نتحقق من الأرقام وصناديق البريد وقنوات المراسلة التي يمكنك الاحتفاظ بها قبل الانتقال." },
       { q: "هل أستخدم أرقامي وبريدي الحالي؟", a: "نعم، تُنقل أرقام وعناوين عملك الحالية، ونتولى الإعداد التقني خلال التهيئة." },
-      { q: "هل يقرر الذكاء الاصطناعي وحده؟", a: "لا. Aida تفرز وتكتب مسودات، أما القرارات المالية أو القانونية فتبقى للإنسان." },
+      { q: "هل يقرر الذكاء الاصطناعي وحده؟", a: "لا. OmniQora تفرز وتكتب مسودات، أما القرارات المالية أو القانونية فتبقى للإنسان." },
       { q: "ماذا عن البيانات الحساسة؟", a: "تمر المستندات الحساسة عبر روابط بوابة آمنة وليس كمرفقات دردشة." },
       { q: "هل أحتاج إلى حساب؟", a: "استكشف سير العمل بدون دعوة. سجّل الدخول للوصول إلى سجلات مؤسستك." },
     ],
@@ -556,7 +556,7 @@ const ar: PromoContent = {
     ],
     caseTitle: "ملف ‎#2481‎ · طلب موعد",
     caseStatus: "مفتوح",
-    aiLabel: "اقتراح Aida",
+    aiLabel: "اقتراح OmniQora",
     aiSuggestion: "اعرض الجمعة ١٤:٠٠ وأرسل تذكيراً قبل ٢٤ ساعة.",
     messages: [
       { out: false, text: "صباح الخير! هل لديكم موعد يوم الجمعة؟" },
@@ -589,16 +589,16 @@ const fr: PromoContent = {
     { value: "24/7", label: "Premier contact automatisé" },
     { value: "5 langues", label: "Communication client multilingue" },
     { value: "100 %", label: "Historique d'audit vérifiable" },
-  ],  channels: { title: "Une boîte de réception pour chaque canal", sub: "Les clients écrivent de partout. OmniQora rassemble tout — et se connecte aux agendas, au CRM, aux paiements et à vos outils métier.", items: ["WhatsApp", "Instagram", "Facebook Messenger", "SMS", "E-mail", "Chat web", "Telegram", "Téléphonie & VoIP", "Portabilité des numéros", "Agenda", "CRM", "Paiements", "API & webhooks"], note: "Autres canaux et systèmes sur demande." },
+  ],  channels: { title: "Une boîte de réception pour chaque canal", sub: "Les clients écrivent de partout. OmniQora rassemble tout — et se connecte aux agendas, au CRM, aux paiements et à vos outils métier.", items: ["Traitez messages, appels et e-mails dans une boîte partagée."], note: "Autres canaux et systèmes sur demande." },
 
   features: {
     title: "Ce que la plateforme apporte",
     sub: "Du premier message à la prestation payée — dans un seul système.",
     items: [
-      { title: "Boîte omnicanale", desc: "WhatsApp, Instagram, Messenger, SMS, e-mail, chat web et appels dans une boîte d'équipe, avec attribution, notes et mises à jour en temps réel." },
+      { title: "Boîte omnicanale", desc: "Traitez messages, appels et e-mails dans une boîte partagée." },
       { title: "Dossiers et suivi des SLA", desc: "Chaque conversation devient un dossier avec statut, responsable, échéances et escalade." },
       { title: "Automatisation intelligente", desc: "Soutient le travail récurrent, des responsabilités claires et un service client cohérent." },
-      { title: "Assistant IA Aida", desc: "Trie, résume et prépare des réponses — les décisions à impact financier restent humaines." },
+      { title: "Assistant IA OmniQora", desc: "Trie, résume et prépare des réponses — les décisions à impact financier restent humaines." },
       { title: "Réceptionniste IA 24/7", desc: "Répond aux appels, chats et messages en dehors des horaires, qualifie la demande, planifie les rendez-vous et transmet un dossier propre à votre équipe." },
       { title: "Campagnes et modèles", desc: "Modèles de messages approuvés, gestion des consentements et respect automatique des règles de chaque canal." },
       { title: "Rôles, droits et audit", desc: "Propriétaire, administrateur, agent, observateur et partenaire — droits fins et journal complet." },
@@ -638,9 +638,9 @@ const fr: PromoContent = {
     sub: "L'essentiel avant de démarrer.",
     items: [
       { q: "OmniQora est-il conforme au RGPD ?", a: "Oui. Traitement dans l'UE, contrat de sous-traitance, règles de conservation, gestion des consentements et journalisation complète." },
-      { q: "Quels canaux sont pris en charge ?", a: "WhatsApp, Instagram, Facebook Messenger, SMS, e-mail, chat web, téléphonie, ainsi qu'agendas, CRM et paiements — le tout dans une seule boîte." },
+      { q: "Quels canaux sont pris en charge ?", a: "Nous vérifions les numéros, boîtes et canaux que vous pouvez conserver avant de changer de service." },
       { q: "Puis-je conserver mes numéros et adresses actuels ?", a: "Oui. Vos numéros et adresses professionnels sont repris ; nous prenons en charge la mise en place technique pendant l'intégration." },
-      { q: "L'IA décide-t-elle seule ?", a: "Non. Aida trie et prépare des propositions ; toute décision à portée financière ou juridique reste humaine." },
+      { q: "L'IA décide-t-elle seule ?", a: "Non. OmniQora trie et prépare des propositions ; toute décision à portée financière ou juridique reste humaine." },
       { q: "Et les données sensibles ?", a: "Les documents sensibles passent par des liens de portail sécurisés, jamais par des pièces jointes dans le chat." },
       { q: "Faut-il un compte ?", a: "Explorez les parcours sans invitation. Connectez-vous pour consulter les dossiers de votre organisation." },
     ],
@@ -683,7 +683,7 @@ const fr: PromoContent = {
     ],
     caseTitle: "Dossier n° 2481 · Demande de rendez-vous",
     caseStatus: "Ouvert",
-    aiLabel: "Aida propose",
+    aiLabel: "OmniQora propose",
     aiSuggestion: "Proposer vendredi 14 h et envoyer un rappel 24 h avant.",
     messages: [
       { out: false, text: "Bonjour ! Avez-vous encore un créneau vendredi ?" },

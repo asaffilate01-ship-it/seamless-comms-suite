@@ -337,18 +337,16 @@ function Capabilities({ lang }: { lang: PromoLang }) {
     <section id="capabilities" className="scroll-mt-24 border-y border-border py-20 sm:py-28">
       <div className="mx-auto max-w-7xl px-6">
         <div className="max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">{copy.eyebrow}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">{copy.nav}</p>
           <h2 className="mt-4 font-display text-4xl font-semibold sm:text-5xl">{copy.title}</h2>
-          <p className="mt-5 text-base leading-7 text-muted-foreground">{copy.sub}</p>
         </div>
         <div className="mt-12 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {copy.groups.map((group, index) => {
             const Icon = capabilityIcons[group.key] ?? Sparkles;
-            const wide = group.key === "ecosystem";
             return (
               <article
                 key={group.key}
-                className={`rounded-xl border border-border bg-surface/55 p-6 transition hover:-translate-y-1 hover:border-primary/60 ${wide ? "md:col-span-2 xl:col-span-4" : ""}`}
+                className={`rounded-xl border border-border bg-surface/55 p-6 transition hover:-translate-y-1 hover:border-primary/60 `}
               >
                 <div className="flex items-center justify-between">
                   <span className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-sidebar-primary">
@@ -358,17 +356,7 @@ function Capabilities({ lang }: { lang: PromoLang }) {
                 </div>
                 <h3 className="mt-6 text-xl font-semibold">{group.title}</h3>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">{group.intro}</p>
-                <ul className={`mt-5 grid gap-3 ${wide ? "sm:grid-cols-2 xl:grid-cols-4" : ""}`}>
-                  {group.items.map((item) => (
-                    <li key={item.name} className="flex gap-2.5">
-                      <Check className="mt-1 h-4 w-4 shrink-0 text-accent" />
-                      <span className="text-sm leading-6">
-                        <span className="font-medium text-foreground">{item.name}</span>
-                        <span className="text-muted-foreground"> — {item.text}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+
               </article>
             );
           })}
