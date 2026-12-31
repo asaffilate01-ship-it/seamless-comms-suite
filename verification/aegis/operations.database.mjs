@@ -260,6 +260,7 @@ await assert.rejects(()=>asUser(admin,()=>db.query("UPDATE aegis_post_orders SET
 await assert.rejects(()=>asUser(admin,()=>db.query('DELETE FROM aegis_post_orders WHERE id=$1',[order1.id])));
 await assert.rejects(()=>asUser(officer,()=>db.query('DELETE FROM aegis_post_order_receipts WHERE id=$1',[receipt.id])));
 assert.equal((await asUser(officer,()=>db.query('SELECT * FROM aegis_post_order_receipts'))).rows.every(r=>r.actor===officer),true);
+await (await import("./vardelyx.mjs")).exercise({db,asUser,admin,officer,viewer,site,tenant,other,field});
 await db.query("UPDATE tenant_products SET status='suspended' WHERE tenant_id=$1 AND product_key='aegis-command'",[tenant]);
 assert.equal((await asUser(admin,()=>db.query('SELECT * FROM aegis_operations WHERE tenant_id=$1',[tenant]))).rows.length,0);
 await assert.rejects(()=>add(admin,'site','static-guarding','Suspended'));
