@@ -1,4 +1,4 @@
-import { DraftDesk } from "@/components/DraftDesk";
+import { StudioAccess } from "@/components/StudioAccess";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -27,6 +27,8 @@ function Education() {
   const t = useTenant();
   return (
     <AppShell title="Education & LMS" subtitle="Institutions, programmes and upcoming teaching">
+      {!t.loading && <StudioAccess key={t.tenantId ?? "account"} />}
+      <h2 className="mb-3 text-lg font-semibold">Workspace academic records</h2>
       {t.loading ? (
         <p role="status">Loading workspace…</p>
       ) : t.tenantId ? (
@@ -69,14 +71,14 @@ function Schools({ tenantId }: { tenantId: string }) {
   if (!productKey)
     return (
       <p>
-        No education products assigned.{" "}
+        No separate academic records product assigned to this workspace.{" "}
         <Link className="underline" to="/app/tenant-factory">
           Review products
         </Link>
       </p>
     );
   const d = q.data;
-  const school = productKey === "unipathways" ? "unipathway" : productKey;
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
@@ -108,9 +110,6 @@ function Schools({ tenantId }: { tenantId: string }) {
         <p role="status">Loading academic records…</p>
       ) : (
         <>
-          {(school === "skillfinch" || school === "traindirekt" || school === "unipathway") && (
-            <DraftDesk key={school} school={school} />
-          )}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {["Institutions", "Programmes", "Cohorts", "Enrolments"].map((title, i) => (
               <div key={title} className="rounded-xl border bg-card p-4">
