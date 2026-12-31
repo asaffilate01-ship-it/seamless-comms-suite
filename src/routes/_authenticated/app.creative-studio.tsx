@@ -1,3 +1,4 @@
+import { DraftDesk } from '@/components/DraftDesk'
 import {VideoHandoff} from "@/modules/creative/VideoHandoff";
 import {createFileRoute} from "@tanstack/react-router";
 import {useQuery} from "@tanstack/react-query";
@@ -20,6 +21,7 @@ function CreativeStudio(){
  const d=q.data;
  return <AppShell title="Voxentri Creative Studio" subtitle="Shared brand kits, briefs, governed AI assets, localisation, variants and approvals."
  actions={<Button size="sm" variant="outline" onClick={()=>q.refetch()}><RefreshCw className="mr-2 h-4 w-4"/>Refresh</Button>}>
+  {tenantId&&d&&<DraftDesk key={tenantId} school="central" />}
   <div className="grid gap-4 md:grid-cols-4">
    <Metric icon={Palette} label="Brand kits" value={d?.brandKits?.length??0}/>
    <Metric icon={FileText} label="Briefs" value={d?.briefs?.length??0}/>
