@@ -77,13 +77,13 @@ test("tracked 0035 is atomic, inert and serialised on PostgreSQL", async () => {
     );
     // Only simulate later ledger receipts in this isolated fixture. No Growth SQL runs.
     const tail = inventory().slice(36);
-    assert.equal(tail.length, 3);
+    assert.equal(tail.length, 4);
     for (const [hash, time] of tail) {
       await db`insert into drizzle.__drizzle_migrations(hash,created_at) values(${hash},${time})`;
       assert.match(await run(db, "check"), /already/);
     }
     assert.match(await run(db, "apply"), /already/);
-    await db`update drizzle.__drizzle_migrations set hash='drift' where created_at=${tail[2][1]}`;
+    await db`update drizzle.__drizzle_migrations set hash='drift' where created_at=${tail.at(-1)[1]}`;
     await assert.rejects(run(db, "check"), /history/);
     await db`delete from drizzle.__drizzle_migrations where created_at>=${tail[0][1]}`;
     // Test the real scope predicate against an isolated eligible sender, then undo it.

@@ -7,7 +7,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 const options = {
   migrationsFolder: fileURLToPath(new URL("../../drizzle/migrations/", import.meta.url)),
 };
-const tracked = "b748df666e736ebb9e723b7ff6d8f768fc5fa9d368c3747545a6bd03a9e06af9";
+const tracked = "84a95255faffd4bcf02821eaa4663ce74e48cb775d9d59502b669c4567023227";
 const reviewed = "63a31eb3e5a9ab2c6e49959a57b7ceb76315fa87e1fe402dbad2eefe98c20d4f";
 const project = "mqbmbzsadypjzirbfhja";
 
@@ -51,7 +51,7 @@ function verifiedFiles() {
   const files = readMigrationFiles(options);
   const entries = files.map((m) => [m.hash, m.folderMillis]);
   requireCheck(
-    entries.length === 39 &&
+    entries.length === 40 &&
       createHash("sha256").update(JSON.stringify(entries)).digest("hex") === tracked &&
       createHash("sha256").update(JSON.stringify(entries.slice(0, 36))).digest("hex") === reviewed,
     "The reviewed migration chain changed",
