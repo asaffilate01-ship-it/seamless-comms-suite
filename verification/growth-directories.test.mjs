@@ -454,3 +454,34 @@ test("HTTP route requires reviewer scope even for free pilot", async () => {
   assert.equal((await call("status", other)).status, 503);
 });
 test.after(() => db.close());
+
+import { profiles } from "../services/growth/directory-live.server.mjs";
+test("Profile checks reject suffix lookalikes, mismatched IDs and untrusted paths", async () => {
+  const c = {
+    domain: "brand.example",
+    nationwideSlug: "brand-town",
+    trustpilotId: "unit",
+  };
+  const env = { GROWTH_TRUSTPILOT_KEY: "fixture" };
+  const lookup = (ok) => async (url, options) => {
+    assert.equal(options.redirect, "error");
+    if (url.startsWith("https://api.trustpilot.com/"))
+      return Response.json({ id: ok ? "unit" : "different" });
+    assert.equal(options.headers.apikey, undefined);
+    return new Response(
+      '<a href="https://brand.example' +
+        (ok ? "" : ".other.example") +
+        '/">Website</a>',
+      { headers: { "content-type": "text/html" } },
+    );
+  };
+  for (const ok of [true, false])
+    assert.deepEqual(
+      (await profiles(c, env, lookup(ok))).map((p) => p.matched),
+      [ok, ok],
+    );
+  assert.deepEqual(
+    await profiles({ ...c, nationwideSlug: "../../unsafe" }, {}, lookup(true)),
+    [],
+  );
+});

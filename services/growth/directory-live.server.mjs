@@ -293,7 +293,7 @@ export async function directoryRequest(
     }
     const token = request.headers.get("authorization");
     requireValue(
-      ["status", "checkout", "portal"].includes(op) &&
+      ["status", "checkout", "portal", "profiles"].includes(op) &&
         /^Bearer [^\s]+$/.test(token) &&
         c.brand &&
         data.brand === c.brand &&
@@ -309,6 +309,8 @@ export async function directoryRequest(
         await rpc("growth_directory", { ...scope, _op: "list" }, token),
       ),
     );
+    if (op === "profiles")
+      return reply({ profiles: await profiles(c, env, send) });
     if (op !== "status")
       requireValue(
         (await rpc("growth_directory", { ...scope, _op: "owner" }, token)) ===
@@ -326,4 +328,71 @@ export async function directoryRequest(
   } catch {
     return reply({ error: "Directory connection unavailable" }, 503);
   }
+}
+
+// Read-only checks against operator-pinned identities. No arbitrary URL, no publication transition.
+export async function profiles(c, env, send = fetch) {
+  const out = [];
+  if (!/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(c.domain || "")) return out;
+  const get = async (url, headers = {}) => {
+    const r = await send(url, {
+      headers,
+      signal: AbortSignal.timeout(5000),
+      redirect: "error",
+    });
+    requireValue(r.ok);
+    return r;
+  };
+  if (/^[a-z0-9-]{2,140}$/.test(c.nationwideSlug || "")) {
+    const url = "https://nationwidepages.co.uk/business/" + c.nationwideSlug;
+    let matched = false;
+    try {
+      const r = await get(url);
+      requireValue(r.headers.get("content-type")?.includes("text/html"));
+      const reader = r.body.getReader(),
+        decoder = new TextDecoder();
+      let page = "";
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          requireValue(page.length + value.length <= 1024 * 1024);
+          page += decoder.decode(value, { stream: true });
+        }
+        matched = Array.from(
+          page.matchAll(/href=["'](https?:\/\/[^"']+)["']/gi),
+        ).some((m) => {
+          try {
+            return new URL(m[1]).hostname.replace(/^www\./, "") === c.domain;
+          } catch {
+            return false;
+          }
+        });
+      } finally {
+        await reader.cancel();
+      }
+    } catch {
+      /* An unavailable public page needs manual review. */
+    }
+    out.push({ name: "Nationwide Pages", url, matched });
+  }
+  if (env.GROWTH_TRUSTPILOT_KEY && c.trustpilotId) {
+    let matched = false;
+    try {
+      const r = await get(
+        "https://api.trustpilot.com/v1/business-units/find?name=" +
+          encodeURIComponent(c.domain),
+        { apikey: env.GROWTH_TRUSTPILOT_KEY },
+      );
+      matched = (await r.json()).id === c.trustpilotId;
+    } catch {
+      /* A failed lookup is never proof of absence. */
+    }
+    out.push({
+      name: "Trustpilot",
+      url: "https://uk.trustpilot.com/review/" + c.domain,
+      matched,
+    });
+  }
+  return out;
 }

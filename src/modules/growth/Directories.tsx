@@ -117,6 +117,8 @@ function Desk({ brand }: { brand: StudioBrand }) {
     mail?: string[];
     amount?: string;
   }>();
+  const [profiles, setProfiles] =
+    useState<{ name: string; url: string; matched: boolean }[]>();
   async function connect(op: string) {
     const token = (await supabase.auth.getSession()).data.session?.access_token;
     if (!token) throw Error();
@@ -134,7 +136,14 @@ function Desk({ brand }: { brand: StudioBrand }) {
     });
     if (!r.ok) throw Error();
     const result = await r.json();
-    if (op === "status") setPlan(result);
+    if (op === "profiles") {
+      setProfiles(result.profiles);
+      setNotice(
+        result.profiles.length
+          ? "Check each public page for accurate details and privacy."
+          : "No public profiles configured.",
+      );
+    } else if (op === "status") setPlan(result);
     else if (/^https:\/\/(checkout|billing)\.stripe\.com\//.test(result.url))
       window.location.assign(result.url);
     else throw Error();
@@ -160,7 +169,7 @@ function Desk({ brand }: { brand: StudioBrand }) {
         if (r.error) throw Error();
         return r.data;
       };
-      if (op === "checkout" || op === "portal") {
+      if (op === "checkout" || op === "portal" || op === "profiles") {
         await connect(op);
         return;
       }
@@ -181,6 +190,7 @@ function Desk({ brand }: { brand: StudioBrand }) {
             : "Status saved. Check the listing history for details.",
       );
     } catch {
+      setProfiles(undefined);
       setPlan(undefined);
       setJobs(null);
       setNotice(
@@ -223,6 +233,27 @@ function Desk({ brand }: { brand: StudioBrand }) {
           Directory automation · {plan?.status ?? "Connection unavailable"}{" "}
           {plan?.amount}
         </span>
+        {plan && (
+          <button
+            type="button"
+            className={action}
+            disabled={busy}
+            onClick={() => void run("profiles")}
+          >
+            Check existing profiles
+          </button>
+        )}
+        {profiles?.map((p) => (
+          <a
+            key={p.name}
+            href={p.url}
+            target="_blank"
+            rel="noreferrer"
+            className="underline"
+          >
+            {p.name} · {p.matched ? "Business match" : "Review required"}
+          </a>
+        ))}
         {plan?.status === "Available" && (
           <button
             type="button"
