@@ -68,18 +68,7 @@ function Landing() {
                   <Button size="lg" variant="outline" className="h-11 px-6">{t("home.ctaPricing")}</Button>
                 </Link>
               </div>
-              <dl className="mt-10 grid max-w-lg grid-cols-3 gap-6">
-                {[
-                  { k: t("home.stat1k"), v: t("home.stat1v") },
-                  { k: t("home.stat2k"), v: t("home.stat2v") },
-                  { k: t("home.stat3k"), v: t("home.stat3v") },
-                ].map((s) => (
-                  <div key={s.v}>
-                    <dt className="font-display text-2xl font-semibold text-foreground">{s.k}</dt>
-                    <dd className="text-xs text-muted-foreground">{s.v}</dd>
-                  </div>
-                ))}
-              </dl>
+
             </div>
 
             {/* Chat mockup */}

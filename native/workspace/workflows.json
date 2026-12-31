@@ -124,11 +124,11 @@
       ]
     },
     "description": {
-      "en": "Manage communications across WhatsApp, email and chat",
-      "de": "Kommunikation über WhatsApp, E-Mail und Chat bündeln",
-      "fr": "Communications par WhatsApp, e-mail et chat",
-      "tr": "WhatsApp, e-posta ve sohbet iletişimi",
-      "ar": "المراسلات عبر واتساب والبريد والدردشة"
+      "en": "Handle messages, calls and email in one shared inbox.",
+      "de": "Nachrichten, Anrufe und E-Mails im Team bearbeiten.",
+      "fr": "Traitez messages, appels et e-mails dans une boîte partagée.",
+      "tr": "Mesajları, aramaları ve e-postaları tek ekip kutusunda yönetin.",
+      "ar": "أدِر الرسائل والمكالمات والبريد الإلكتروني في صندوق مشترك."
     }
   },
   {

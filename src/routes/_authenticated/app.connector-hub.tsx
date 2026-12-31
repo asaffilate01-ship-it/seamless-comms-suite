@@ -1,3 +1,4 @@
+import { OrderReview } from "@/modules/connectors/OrderReview";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -346,6 +347,8 @@ function ScopedHub({ t }: { t: ReturnType<typeof useTenant> }) {
           )}
         </>
       )}
+      {tenant.isSuccess && (t.role === "owner" || t.role === "admin") && <>
+      <OrderReview key={productKey}/>
       <Card className="mt-6">
         <CardContent className="p-5">
           <h2 className="font-semibold">Third-party accounts and setup links</h2>
@@ -408,6 +411,7 @@ function ScopedHub({ t }: { t: ReturnType<typeof useTenant> }) {
           </p>
         </CardContent>
       </Card>
+      </>}
     </AppShell>
   );
 }

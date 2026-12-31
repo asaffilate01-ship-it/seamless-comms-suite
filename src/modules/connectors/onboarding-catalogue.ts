@@ -13,6 +13,8 @@ export type ConnectorSetup = {
 };
 
 export const connectorSetupCatalogue: readonly ConnectorSetup[] = [
+  {key:"hubrise",family:"Geo and delivery",name:"HubRise",url:"https://www.hubrise.com/developers/api/orders",priority:"pilot",required:"Location authorisation, marketplace reference mapping, catalogue and callback verification. Choose one order source per store and channel."},
+  {key:"deliverect",family:"Geo and delivery",name:"Deliverect",url:"https://developers.deliverect.com/page/glossary-pos-orders",priority:"optional",required:"Partner sandbox, POS registration, channel link and order lifecycle tests. Do not duplicate an existing order route."},
   {key:"supabase",family:"Infrastructure",name:"Supabase",url:"https://supabase.com/dashboard",priority:"pilot",required:"Project environment, public URL/key, service-role key and migration access"},
   {key:"github",family:"Infrastructure",name:"GitHub Actions",url:"https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions",priority:"pilot",required:"Production environment, worker secrets and controlled deployment permissions"},
   {key:"lovable",family:"Infrastructure",name:"Lovable",url:"https://lovable.dev/",priority:"pilot",required:"Project sync, server secrets, deployed app origin and publication"},
