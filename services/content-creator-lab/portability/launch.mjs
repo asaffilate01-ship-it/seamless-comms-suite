@@ -23,7 +23,11 @@ export async function launch(cmi5){
    validate(url.origin===endpoint.origin)
    const response=await fetch(url,{...options,method:'POST'})
    validate(response.ok)
-   auth=(await response.json())['auth-token']
+   const token=(await response.json())['auth-token']
+   // cmi5 §8.2.1 supplies the Base64 credential. Some hosts already prefix it.
+   validate(typeof token==='string')
+   // Keep existing prefixed Basic and legacy Bearer launch responses intact.
+   auth=/^[A-Za-z0-9+/]+={0,2}$/.test(token)?'Basic '+token:token
   }else auth=get('auth')
   validate(typeof auth==='string'&&/^(Basic|Bearer) [^\s]+$/i.test(auth))
   const call=(path,method='GET',body,condition={})=>fetch(new URL(path,endpoint),{...options,method,
@@ -47,7 +51,18 @@ export async function launch(cmi5){
    i=p.i;j=p.j;$('classes').selectedIndex=i;show()
   }
   const pending=[]
-  let sending=false,closing=false,closed=false
+  let sending=false,closing=false,closed=false,conflict=false
+  async function reconcile(task){
+   const current=await call(path)
+   validate(current.ok)
+   const tag=current.headers.get('ETag'),p=await current.json(),expected=task.body
+   validate(tag)
+   if(!p||Object.keys(p).length!==Object.keys(expected).length||
+     p.edition!==expected.edition||p.i!==expected.i||p.j!==expected.j||
+     JSON.stringify(p.done)!==JSON.stringify(expected.done))return false
+   etag=tag
+   return true
+  }
   function event(verb,result,defined=true){
    const context=structuredClone(template.contextTemplate)
    context.registration=registration
@@ -60,21 +75,23 @@ export async function launch(cmi5){
    pending.push({path:'statements?statementId='+id,body:{id,actor,object,context,verb:{id:'http://adlnet.gov/expapi/verbs/'+verb},timestamp:new Date().toISOString(),result}})
   }
   async function flush(){
-   if(sending||closed)return
+   if(sending||closed||conflict)return
    sending=true
    try{
     while(pending.length){
      const task=pending[0]
      const res=await call(task.path,'PUT',task.body,task.state?(etag?{'If-Match':etag}:{'If-None-Match':'*'}):{})
-     if(res.status===412){status.textContent='Progress changed elsewhere. Reopen from the LMS to resume.';return}
-     validate(res.ok)
-     if(task.state){
-      etag=res.headers.get('ETag')
-      if(!etag){
-       const check=await call(path)
-       validate(check.ok&&JSON.stringify(await check.json())===JSON.stringify(task.body))
-       etag=check.headers.get('ETag');validate(etag)
+     if(task.state&&(res.status===412||res.ok&&!res.headers.get('ETag'))){
+      // A lost response may leave our own PUT committed under a new ETag.
+      // Never retry with a fresh validator unless the entire document matches.
+      if(!await reconcile(task)){
+       conflict=true;exit.disabled=true;retry.hidden=true
+       status.textContent='Progress changed elsewhere. Reopen from the LMS to resume.'
+       return
       }
+     }else{
+      validate(res.ok)
+      if(task.state)etag=res.headers.get('ETag')
      }
      pending.shift()
     }
@@ -85,7 +102,7 @@ export async function launch(cmi5){
    finally{sending=false}
   }
   function visit(){
-   if(closing)return
+   if(closing||conflict)return
    event('experienced',{response:'lesson '+(i+1)+' slide '+(j+1)},false)
    if(normal){
     if(j===data.classes[i].slides.length-1)done.add(i)
@@ -98,7 +115,7 @@ export async function launch(cmi5){
    flush()
   }
   const close=()=>{
-   if(closing)return
+   if(closing||conflict)return
    closing=true;exit.disabled=true
    event('terminated',{duration:'PT'+((Date.now()-start)/1000).toFixed(3)+'S'})
    flush()
@@ -106,14 +123,14 @@ export async function launch(cmi5){
   event('initialized')
   for(const name of ['next','back','classes'])$(name).addEventListener(name==='classes'?'change':'click',visit)
   $('choices').addEventListener('click',e=>{
-   if(!closing&&e.target.tagName==='BUTTON'){event('answered',{response:String(answers[i]),success:answers[i]===data.classes[i].practice?.correct},false);flush()}
+   if(!closing&&!conflict&&e.target.tagName==='BUTTON'){event('answered',{response:String(answers[i]),success:answers[i]===data.classes[i].practice?.correct},false);flush()}
   })
   for(const name of ['experiment','save'])$(name).addEventListener('click',e=>{
-   if(!closing&&e.target.tagName==='BUTTON'){event('interacted',{response:name+' '+(i+1)},false);flush()}
+   if(!closing&&!conflict&&e.target.tagName==='BUTTON'){event('interacted',{response:name+' '+(i+1)},false);flush()}
   })
   retry.onclick=flush;exit.onclick=close
   addEventListener('online',flush);addEventListener('pagehide',close)
-  addEventListener('beforeunload',e=>{if(pending.length){e.preventDefault();e.returnValue=''}})
+  addEventListener('beforeunload',e=>{if(!conflict&&pending.length){e.preventDefault();e.returnValue=''}})
   visit()
  }catch{status.textContent='Tracking unavailable. Reopen from your LMS with a valid launch.'}
 }

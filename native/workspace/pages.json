@@ -1,0 +1,287 @@
+[
+  [
+    "My day",
+    "Priorities and activity",
+    "/app/daily-brief"
+  ],
+  [
+    "M&A and audit",
+    "Business360 · diligence, evidence and transition",
+    "/app/transformation"
+  ],
+  [
+    "Accounts",
+    "Finance connections and reconciliations",
+    "/app/finance-connectors"
+  ],
+  [
+    "Education",
+    "Institutions, programmes and cohorts",
+    "/app/education"
+  ],
+  [
+    "SaaS Factory",
+    "Products, tenants and Dishbee",
+    "/app/tenant-factory"
+  ],
+  [
+    "Communications",
+    "WhatsApp and reception",
+    "/app/whatsapp"
+  ],
+  [
+    "AI workforce",
+    "Agents, tasks and approvals",
+    "/app/ai-employees"
+  ],
+  [
+    "Connector Hub",
+    "Evidence and provider bindings",
+    "/app/connector-hub"
+  ],
+  [
+    "Customer operations",
+    "CRM and follow-ups",
+    "/app/crm"
+  ],
+  [
+    "Practice",
+    "Client work and document requests",
+    "/app/practice"
+  ],
+  [
+    "Service desk",
+    "Requests and handover",
+    "/app/service-desk"
+  ],
+  [
+    "Treasury",
+    "Cash and source analysis",
+    "/app/treasury-analyst"
+  ],
+  [
+    "Commerce",
+    "Orders and fulfilment",
+    "/app/order-intake"
+  ],
+  [
+    "Creative studio",
+    "Voxentri campaigns",
+    "/app/creative-studio"
+  ],
+  [
+    "Governance",
+    "Permissions and identity",
+    "/app/access-control"
+  ],
+  [
+    "MCP review",
+    "Tool requests and approvals",
+    "/app/mcp-review"
+  ],
+  [
+    "Aegis Command",
+    "Workspace",
+    "/app/aegis"
+  ],
+  [
+    "Overview",
+    "Workspace",
+    "/app"
+  ],
+  [
+    "Dispatch & Tracking",
+    "Workspace",
+    "/app/dispatch"
+  ],
+  [
+    "Native Routing & VRP",
+    "Workspace",
+    "/app/routing"
+  ],
+  [
+    "Field Agent",
+    "Workspace",
+    "/app/agent"
+  ],
+  [
+    "Syndriva Commerce",
+    "Workspace",
+    "/app/commerce"
+  ],
+  [
+    "Operations & Screens",
+    "Workspace",
+    "/app/connected-operations"
+  ],
+  [
+    "Inbox",
+    "Workspace",
+    "/app/inbox"
+  ],
+  [
+    "Cases",
+    "Workspace",
+    "/app/cases"
+  ],
+  [
+    "Contacts",
+    "Workspace",
+    "/app/contacts"
+  ],
+  [
+    "Omniqora Sales",
+    "Workspace",
+    "/app/sales"
+  ],
+  [
+    "AI Control & Governance",
+    "Workspace",
+    "/app/intelligence"
+  ],
+  [
+    "Shared Engines",
+    "Workspace",
+    "/app/shared-engines"
+  ],
+  [
+    "Omniqora Contact",
+    "Workspace",
+    "/app/contact-centre"
+  ],
+  [
+    "Omniqora Growth",
+    "Workspace",
+    "/app/growth"
+  ],
+  [
+    "Growth Lab",
+    "Workspace",
+    "/app/growth-lab"
+  ],
+  [
+    "Franchise & Territories",
+    "Workspace",
+    "/app/franchise-sales"
+  ],
+  [
+    "Decision Intelligence",
+    "Workspace",
+    "/app/decision-intelligence"
+  ],
+  [
+    "Billing, Mobile & Depth",
+    "Workspace",
+    "/app/platform-depth"
+  ],
+  [
+    "Marketplace Factory",
+    "Workspace",
+    "/app/marketplace-factory"
+  ],
+  [
+    "Embedded Finance",
+    "Workspace",
+    "/app/embedded-finance"
+  ],
+  [
+    "Landlord Control Centre",
+    "Workspace",
+    "/landlord"
+  ],
+  [
+    "Finance & Tax AI",
+    "Workspace",
+    "/app/finance-ai"
+  ],
+  [
+    "Identity & Portal",
+    "Workspace",
+    "/app/identity"
+  ],
+  [
+    "Workflows",
+    "Workspace",
+    "/app/workflows"
+  ],
+  [
+    "Campaigns",
+    "Workspace",
+    "/app/campaigns"
+  ],
+  [
+    "Feedback & NPS",
+    "Workspace",
+    "/app/feedback"
+  ],
+  [
+    "Analytics",
+    "Workspace",
+    "/app/analytics"
+  ],
+  [
+    "Partners",
+    "Workspace",
+    "/app/partners"
+  ],
+  [
+    "Knowledge & compliance",
+    "Workspace",
+    "/app/compliance-intelligence"
+  ],
+  [
+    "Regulatory Monitoring",
+    "Workspace",
+    "/app/regulatory-monitoring"
+  ],
+  [
+    "Product connections",
+    "Workspace",
+    "/app/integrations"
+  ],
+  [
+    "Procurement readiness",
+    "Workspace",
+    "/app/procurement-readiness"
+  ],
+  [
+    "Portfolio Control Plane",
+    "Workspace",
+    "/app/control-plane"
+  ],
+  [
+    "Migration Factory",
+    "Workspace",
+    "/app/migration-factory"
+  ],
+  [
+    "Platform Kernel",
+    "Workspace",
+    "/app/platform-kernel"
+  ],
+  [
+    "Platform Utilities",
+    "Workspace",
+    "/app/utilities"
+  ],
+  [
+    "Vertical Packages",
+    "Workspace",
+    "/app/vertical-packages"
+  ],
+  [
+    "Automotive Intelligence",
+    "Workspace",
+    "/app/automotive"
+  ],
+  [
+    "Childcare Operations",
+    "Workspace",
+    "/app/childcare"
+  ],
+  [
+    "Settings",
+    "Workspace",
+    "/app/settings"
+  ]
+]

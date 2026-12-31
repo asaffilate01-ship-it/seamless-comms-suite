@@ -166,3 +166,24 @@ export const reviewFactoryLaunchGate=createServerFn({method:"POST"}).middleware(
   reviewed_by:reviewed?context.userId:null,reviewed_at:reviewed?new Date().toISOString():null,updated_at:new Date().toISOString()
  },{onConflict:"tenant_id,product_key,gate_key"}).select("*").single();if(error)throw new Error(error.message);return row;
 });
+
+// Keep learner identities, assessment content and support notes out of overview responses.
+export const getEducationOverview = createServerFn({method:"POST"})
+.middleware([requireSupabaseAuth])
+.inputValidator((i:{tenantId:string;productKey:string})=>z.object({tenantId:uuid,productKey:product}).parse(i))
+.handler(async({context,data})=>{
+  await requireService(context,data.tenantId,"omniqora.education-factory");
+  const db=context.supabase as any;
+  const scope={tenant_id:data.tenantId,product_key:data.productKey};
+  const [institutions,programmes,cohorts,enrolments]=await Promise.all([
+    db.from("education_institutions").select("id,name,status",{count:"exact"}).match(scope).order("name").limit(100),
+    db.from("education_programmes").select("id,name,status,programme_ref",{count:"exact"}).match(scope).order("name").limit(100),
+    db.from("education_cohorts").select("id,name,status,programme_id,starts_on",{count:"exact"}).match(scope).order("starts_on",{ascending:false}).limit(100),
+    db.from("education_enrolments").select("id",{count:"exact",head:true}).match(scope)
+  ]);
+  if([institutions,programmes,cohorts,enrolments].some(r=>r.error||r.count==null)) throw Error("Education records unavailable");
+  return {institutions:institutions.data as {id:string;name:string;status:string}[],
+    programmes:programmes.data as {id:string;name:string;status:string;programme_ref:string}[],
+    cohorts:cohorts.data as {id:string;name:string;status:string;programme_id:string;starts_on:string|null}[],
+    counts:[institutions.count,programmes.count,cohorts.count,enrolments.count] as number[]};
+});

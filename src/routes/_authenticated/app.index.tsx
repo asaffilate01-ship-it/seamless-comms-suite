@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { useTenant } from "@/hooks/useTenant";
 import { getDashboard } from "@/lib/app.functions";
-import { toast } from "sonner";
+import { DivisionDirectory } from "@/components/app/DivisionDirectory";
 import { useTx, useI18nSafe } from "@/lib/i18n";
 import { MessageCircle, FolderOpen, Users, ShieldAlert, ArrowRight, Bot } from "lucide-react";
 
@@ -28,21 +28,29 @@ type Dash = Awaited<ReturnType<typeof getDashboard>>;
 
 function Overview() {
   const { tenantId, role, name, loading: tenantLoading } = useTenant();
-  const [dash, setDash] = useState<Dash | null>(null);
+  const [result, setResult] = useState<{tenant:string; data:Dash} | null>(null);
+  const dash = result?.tenant === tenantId ? result.data : null;
+  const [failed,setFailed] = useState(false);
+  const [retry,refresh] = useState(0);
   const [loading, setLoading] = useState(true);
   const fetchDash = useServerFn(getDashboard);
   const tx = useTx();
   const lang = useI18nSafe()?.lang ?? "en";
 
   useEffect(() => {
+    let active = true;
+    setResult(null);
+    setFailed(false);
     if (!tenantId) return;
+    setLoading(true);
     fetchDash({ data: { tenantId } })
-      .then((d) => setDash(d as Dash))
-      .catch((e: unknown) => toast.error(e instanceof Error ? e.message : tx("Laden fehlgeschlagen", "Failed to load")))
-      .finally(() => setLoading(false));
-  }, [tenantId, fetchDash]);
+      .then(data => { if(active) setResult({tenant:tenantId,data}); })
+      .catch(() => { if(active) setFailed(true); })
+      .finally(() => { if(active) setLoading(false); });
+    return () => { active=false; };
+  }, [tenantId, fetchDash, retry]);
 
-  const busy = tenantLoading || loading;
+  const busy = tenantLoading || (!!tenantId && loading);
   const max = Math.max(1, ...(dash?.volume ?? []).map((d) => d.inbound + d.outbound));
 
   const kpis = [
@@ -65,7 +73,10 @@ function Overview() {
         </Link>
       }
     >
-      {busy ? (
+      <DivisionDirectory />
+      {!tenantLoading && !tenantId ? <p role="alert">Workspace unavailable. <a href="/app" className="underline">Reload workspace</a></p> :
+       failed ? <div role="alert">Dashboard unavailable. <Button variant="outline" onClick={()=>refresh(n=>n+1)}>Retry</Button></div> :
+       busy || !dash ? (
         <div className="grid gap-4 md:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
             <Skeleton key={i} className="h-28 rounded-xl" />

@@ -6,11 +6,15 @@ import {validate,schools} from '../web/course.js'
 import {project} from '../education/connector.mjs'
 import {buildSet,digest} from '../portability/standards.mjs'
 import assert from 'node:assert/strict'
+// Reproduce sealed R2/R3 review bytes only. New exports use the current player.
+import {launch as sealedPlayer} from './review-launch-r3.mjs'
 export async function prepare(dir,institution,version,expected){
  assert(['skillfinch','unipathway','traindirekt'].includes(institution))
- assert(/^AAT-R2-\d{1,2}-U\d{1,2}$/.test(version))
+ assert(/^AAT-R[23]-\d{1,2}-U\d{1,2}$/.test(version))
  const catalogue=readFileSync(join(dir,'catalogue.json'))
  assert.equal(digest(catalogue),expected,'Check the separate catalogue fingerprint')
+ // Bind R3 to the private review catalogue with practice papers separated.
+ if(version.startsWith('AAT-R3-'))assert.equal(expected,'bd36237e6b770b350114539e1d5801bf39fdb0cdef7af3d82001a493b86f5c02','Unrecognised AAT R3 catalogue')
  const matches=JSON.parse(catalogue).filter(r=>r.org===institution&&r.version===version)
  assert.equal(matches.length,1)
  const row=matches[0],root=join(dir,institution,version)
@@ -23,7 +27,7 @@ export async function prepare(dir,institution,version,expected){
  assert(draft.classes.every((c,i)=>c.ids.length===1&&c.ids[0]===i))
  const projected=project(draft,institution)
  assert.equal(digest(JSON.stringify(projected)),row.projected)
- const {report,bytes}=await buildSet(draft,bank)
+ const {report,bytes}=await buildSet(draft,bank,sealedPlayer)
  assert.equal(report.course,row.course);assert.equal(report.bank,row.bank)
  assert.deepEqual(report.hashes,row.hashes)
  assert(bytes.equals(readFileSync(join(root,'review.zip'))))

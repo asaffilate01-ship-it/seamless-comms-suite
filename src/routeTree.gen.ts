@@ -50,6 +50,7 @@ import { Route as AuthenticatedAppCrmRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedAppDailyBriefRouteImport } from './routes/_authenticated/app.daily-brief'
 import { Route as AuthenticatedAppDecisionIntelligenceRouteImport } from './routes/_authenticated/app.decision-intelligence'
 import { Route as AuthenticatedAppDispatchRouteImport } from './routes/_authenticated/app.dispatch'
+import { Route as AuthenticatedAppEducationRouteImport } from './routes/_authenticated/app.education'
 import { Route as AuthenticatedAppEmbeddedFinanceRouteImport } from './routes/_authenticated/app.embedded-finance'
 import { Route as AuthenticatedAppFeedbackRouteImport } from './routes/_authenticated/app.feedback'
 import { Route as AuthenticatedAppFinanceAiRouteImport } from './routes/_authenticated/app.finance-ai'
@@ -342,6 +343,12 @@ const AuthenticatedAppDispatchRoute =
   AuthenticatedAppDispatchRouteImport.update({
     id: '/dispatch',
     path: '/dispatch',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppEducationRoute =
+  AuthenticatedAppEducationRouteImport.update({
+    id: '/education',
+    path: '/education',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
 const AuthenticatedAppEmbeddedFinanceRoute =
@@ -791,6 +798,7 @@ export interface FileRoutesByFullPath {
   '/app/daily-brief': typeof AuthenticatedAppDailyBriefRoute
   '/app/decision-intelligence': typeof AuthenticatedAppDecisionIntelligenceRoute
   '/app/dispatch': typeof AuthenticatedAppDispatchRoute
+  '/app/education': typeof AuthenticatedAppEducationRoute
   '/app/embedded-finance': typeof AuthenticatedAppEmbeddedFinanceRoute
   '/app/feedback': typeof AuthenticatedAppFeedbackRoute
   '/app/finance-ai': typeof AuthenticatedAppFinanceAiRoute
@@ -902,6 +910,7 @@ export interface FileRoutesByTo {
   '/app/daily-brief': typeof AuthenticatedAppDailyBriefRoute
   '/app/decision-intelligence': typeof AuthenticatedAppDecisionIntelligenceRoute
   '/app/dispatch': typeof AuthenticatedAppDispatchRoute
+  '/app/education': typeof AuthenticatedAppEducationRoute
   '/app/embedded-finance': typeof AuthenticatedAppEmbeddedFinanceRoute
   '/app/feedback': typeof AuthenticatedAppFeedbackRoute
   '/app/finance-ai': typeof AuthenticatedAppFinanceAiRoute
@@ -1017,6 +1026,7 @@ export interface FileRoutesById {
   '/_authenticated/app/daily-brief': typeof AuthenticatedAppDailyBriefRoute
   '/_authenticated/app/decision-intelligence': typeof AuthenticatedAppDecisionIntelligenceRoute
   '/_authenticated/app/dispatch': typeof AuthenticatedAppDispatchRoute
+  '/_authenticated/app/education': typeof AuthenticatedAppEducationRoute
   '/_authenticated/app/embedded-finance': typeof AuthenticatedAppEmbeddedFinanceRoute
   '/_authenticated/app/feedback': typeof AuthenticatedAppFeedbackRoute
   '/_authenticated/app/finance-ai': typeof AuthenticatedAppFinanceAiRoute
@@ -1132,6 +1142,7 @@ export interface FileRouteTypes {
     | '/app/daily-brief'
     | '/app/decision-intelligence'
     | '/app/dispatch'
+    | '/app/education'
     | '/app/embedded-finance'
     | '/app/feedback'
     | '/app/finance-ai'
@@ -1243,6 +1254,7 @@ export interface FileRouteTypes {
     | '/app/daily-brief'
     | '/app/decision-intelligence'
     | '/app/dispatch'
+    | '/app/education'
     | '/app/embedded-finance'
     | '/app/feedback'
     | '/app/finance-ai'
@@ -1357,6 +1369,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/daily-brief'
     | '/_authenticated/app/decision-intelligence'
     | '/_authenticated/app/dispatch'
+    | '/_authenticated/app/education'
     | '/_authenticated/app/embedded-finance'
     | '/_authenticated/app/feedback'
     | '/_authenticated/app/finance-ai'
@@ -1772,6 +1785,13 @@ declare module '@tanstack/react-router' {
       path: '/dispatch'
       fullPath: '/app/dispatch'
       preLoaderRoute: typeof AuthenticatedAppDispatchRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/education': {
+      id: '/_authenticated/app/education'
+      path: '/education'
+      fullPath: '/app/education'
+      preLoaderRoute: typeof AuthenticatedAppEducationRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
     '/_authenticated/app/embedded-finance': {
@@ -2311,6 +2331,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppDailyBriefRoute: typeof AuthenticatedAppDailyBriefRoute
   AuthenticatedAppDecisionIntelligenceRoute: typeof AuthenticatedAppDecisionIntelligenceRoute
   AuthenticatedAppDispatchRoute: typeof AuthenticatedAppDispatchRoute
+  AuthenticatedAppEducationRoute: typeof AuthenticatedAppEducationRoute
   AuthenticatedAppEmbeddedFinanceRoute: typeof AuthenticatedAppEmbeddedFinanceRoute
   AuthenticatedAppFeedbackRoute: typeof AuthenticatedAppFeedbackRoute
   AuthenticatedAppFinanceAiRoute: typeof AuthenticatedAppFinanceAiRoute
@@ -2372,6 +2393,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppDecisionIntelligenceRoute:
     AuthenticatedAppDecisionIntelligenceRoute,
   AuthenticatedAppDispatchRoute: AuthenticatedAppDispatchRoute,
+  AuthenticatedAppEducationRoute: AuthenticatedAppEducationRoute,
   AuthenticatedAppEmbeddedFinanceRoute: AuthenticatedAppEmbeddedFinanceRoute,
   AuthenticatedAppFeedbackRoute: AuthenticatedAppFeedbackRoute,
   AuthenticatedAppFinanceAiRoute: AuthenticatedAppFinanceAiRoute,

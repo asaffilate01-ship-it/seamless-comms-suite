@@ -20,6 +20,7 @@ function CreativeStudio(){
  const d=q.data;
  return <AppShell title="Voxentri Creative Studio" subtitle="Shared brand kits, briefs, governed AI assets, localisation, variants and approvals."
  actions={<Button size="sm" variant="outline" onClick={()=>q.refetch()}><RefreshCw className="mr-2 h-4 w-4"/>Refresh</Button>}>
+  {tenantId&&d&&<a className="mb-4 inline-block text-sm font-medium text-primary underline" href="/app/education">Review private course allocations in Education</a>}
   <div className="grid gap-4 md:grid-cols-4">
    <Metric icon={Palette} label="Brand kits" value={d?.brandKits?.length??0}/>
    <Metric icon={FileText} label="Briefs" value={d?.briefs?.length??0}/>

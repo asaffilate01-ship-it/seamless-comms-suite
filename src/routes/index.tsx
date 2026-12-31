@@ -1,3 +1,4 @@
+import {takeWorkspace} from "@/components/app/return-path";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useState } from "react";
@@ -229,7 +230,7 @@ function UnifiedHome() {
       }
       if (!active || window.location.pathname !== "/") return;
       window.history.replaceState(window.history.state, "", "/");
-      void navigate({ to: ready ? "/app" : "/auth", replace: true });
+      void navigate({ to: ready ? takeWorkspace() as "/app" : "/auth", replace: true });
     };
     void finish();
     return () => { active = false; };

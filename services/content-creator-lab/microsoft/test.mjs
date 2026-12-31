@@ -1,7 +1,8 @@
 import {prepare} from './stage.mjs'
 import {service,deliver} from '../education/service.mjs'
 import {readFileSync} from 'node:fs'
-import {digest} from '../portability/standards.mjs'
+import {createHash} from 'node:crypto'
+const digest=x=>createHash('sha256').update(x).digest('hex')
 import assert from 'node:assert/strict'
 const dir=process.argv[2],catalogue=readFileSync(dir+'/Private/catalogue.json')
 const uid='a6d72856-2660-4688-8895-bccee3b08206',space='61d72856-2660-4688-8895-bccee3b08206'

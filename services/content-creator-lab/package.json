@@ -25,7 +25,7 @@
     "test:video-storage": "STUDIO_VIDEO_TEST=1 node education/cloud.test.mjs",
     "test:launch": "node portability/launch-browser.mjs",
     "probe:lms": "node education/lms-records.mjs",
-    "test": "node --test portability/federation.test.mjs portability/standards.test.mjs delivery/live.test.mjs curriculum/aviation.test.mjs curriculum/academic-review.test.mjs education/academic-plan.test.mjs video/studio.test.mjs delivery/timetable.test.mjs delivery/intake.test.mjs delivery/readers.test.mjs delivery/preflight.test.mjs delivery/engagement.test.mjs delivery/system.test.mjs delivery/private.test.mjs delivery/operations.test.mjs portability/portable.test.mjs curriculum/library.test.mjs hosted.test.js device.test.js education/gateway.test.mjs education/unipathway-ielts.test.mjs education/native.test.mjs",
+    "test": "node --test --test-concurrency=1 portability/federation.test.mjs portability/standards.test.mjs delivery/live.test.mjs curriculum/aviation.test.mjs curriculum/academic-review.test.mjs education/academic-plan.test.mjs video/studio.test.mjs delivery/timetable.test.mjs delivery/intake.test.mjs delivery/readers.test.mjs delivery/preflight.test.mjs delivery/engagement.test.mjs delivery/system.test.mjs delivery/private.test.mjs delivery/operations.test.mjs portability/portable.test.mjs curriculum/library.test.mjs hosted.test.js device.test.js education/gateway.test.mjs education/unipathway-ielts.test.mjs education/native.test.mjs",
     "test:storage": "node education/storage.test.mjs && node education/cloud.test.mjs",
     "test:browser": "node devices.cjs && node portability/browser.mjs"
   },
