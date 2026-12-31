@@ -1,3 +1,4 @@
+import { WorkspaceEntry } from "@/components/app/WorkspaceEntry";
 import {LaunchInventory} from "@/components/app/LaunchInventory";
 import { PortfolioServices } from "@/components/PortfolioServices";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/_authenticated/app/")({
 type Dash = Awaited<ReturnType<typeof getDashboard>>;
 
 function Overview() {
-  const { tenantId, role, name, loading: tenantLoading } = useTenant();
+  const { tenantId, role, name, error: workspaceError, loading: tenantLoading } = useTenant();
   const [result, setResult] = useState<{tenant:string; data:Dash} | null>(null);
   const dash = result?.tenant === tenantId ? result.data : null;
   const [failed,setFailed] = useState(false);
@@ -50,6 +51,10 @@ function Overview() {
       .finally(() => { if(active) setLoading(false); });
     return () => { active=false; };
   }, [tenantId, fetchDash, retry]);
+
+  if (!tenantLoading && !tenantId) return <AppShell title={tx("Mein Konto","My account")}>
+    <WorkspaceEntry de={lang==="de"} failed={!!workspaceError}/>
+  </AppShell>;
 
   const busy = tenantLoading || (!!tenantId && loading);
   const max = Math.max(1, ...(dash?.volume ?? []).map((d) => d.inbound + d.outbound));
@@ -76,8 +81,7 @@ function Overview() {
     >
       <DivisionDirectory />
       {tenantId && (role==="admin" || role==="owner") && <LaunchInventory key={tenantId} tenantId={tenantId}/>}
-      {!tenantLoading && !tenantId ? <p role="alert">Workspace unavailable. <a href="/app" className="underline">Reload workspace</a></p> :
-       failed ? <div role="alert">Dashboard unavailable. <Button variant="outline" onClick={()=>refresh(n=>n+1)}>Retry</Button></div> :
+      {failed ? <div role="alert">Dashboard unavailable. <Button variant="outline" onClick={()=>refresh(n=>n+1)}>Retry</Button></div> :
        busy || !dash ? (
         <div className="grid gap-4 md:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
