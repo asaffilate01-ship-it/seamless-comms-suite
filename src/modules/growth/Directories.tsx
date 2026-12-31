@@ -6,7 +6,7 @@ import { candidates, ukAreas } from "./directoryIndex";
 const portals: Record<string, string> = {
   "trustpilot.com": "https://business.trustpilot.com/",
   "dentons.net": "https://www.dentons.net/advertise/create/basic",
-  "nationwidepages.co.uk": "https://nationwidepages.co.uk/add-your-business",
+  "nationwidepages.co.uk": "https://nationwidepages.co.uk/claim-benefits",
   "ukdoorstep.co.uk": "https://ukdoorstep.co.uk/list-your-business/",
   "stader.co.uk": "https://www.stader.co.uk/portal/start.php",
   "districtly.co.uk": "https://www.districtly.co.uk/add-listing/",
@@ -43,6 +43,8 @@ type Job = {
   profile: Profile;
   mailbox: string;
   receipt: string | null;
+  watchEnd?: string;
+  notified?: string;
   stale: boolean;
   connected: boolean;
   automatic: boolean;
@@ -110,6 +112,42 @@ function Desk({ brand }: { brand: StudioBrand }) {
   const duplicate =
     jobs?.some((j) => names.includes(j.host)) ||
     new Set(names).size !== names.length;
+  const [plan, setPlan] = useState<{
+    status: string;
+    mail?: string[];
+    amount?: string;
+  }>();
+  const [profiles, setProfiles] =
+    useState<{ name: string; url: string; matched: boolean }[]>();
+  async function connect(op: string) {
+    const token = (await supabase.auth.getSession()).data.session?.access_token;
+    if (!token) throw Error();
+    const r = await fetch("/api/platform/growth?directory=" + op, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + token,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        tenant: brand.tenantId,
+        brand: brand.id,
+        revision: brand.revision,
+      }),
+    });
+    if (!r.ok) throw Error();
+    const result = await r.json();
+    if (op === "profiles") {
+      setProfiles(result.profiles);
+      setNotice(
+        result.profiles.length
+          ? "Check each public page for accurate details and privacy."
+          : "No public profiles configured.",
+      );
+    } else if (op === "status") setPlan(result);
+    else if (/^https:\/\/(checkout|billing)\.stripe\.com\//.test(result.url))
+      window.location.assign(result.url);
+    else throw Error();
+  }
   async function run(op: string, data: Record<string, unknown> = {}) {
     if (lock.current) return;
     lock.current = true;
@@ -131,10 +169,15 @@ function Desk({ brand }: { brand: StudioBrand }) {
         if (r.error) throw Error();
         return r.data;
       };
+      if (op === "checkout" || op === "portal" || op === "profiles") {
+        await connect(op);
+        return;
+      }
       if (op !== "list") await send(op, data);
       const next = await send("list", {});
       if (!Array.isArray(next)) throw Error();
       setJobs(next as Job[]);
+      await connect("status").catch(() => setPlan(undefined));
       if (op === "draft" || op === "batch") {
         setHost("");
         setBatch([]);
@@ -147,6 +190,8 @@ function Desk({ brand }: { brand: StudioBrand }) {
             : "Status saved. Check the listing history for details.",
       );
     } catch {
+      setProfiles(undefined);
+      setPlan(undefined);
       setJobs(null);
       setNotice(
         "Could not confirm this action. Refresh before retrying. Check permissions, duplicate domains and the business email.",
@@ -183,6 +228,54 @@ function Desk({ brand }: { brand: StudioBrand }) {
           Refresh
         </button>
       </header>
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <span>
+          Directory automation · {plan?.status ?? "Connection unavailable"}{" "}
+          {plan?.amount}
+        </span>
+        {plan && (
+          <button
+            type="button"
+            className={action}
+            disabled={busy}
+            onClick={() => void run("profiles")}
+          >
+            Check existing profiles
+          </button>
+        )}
+        {profiles?.map((p) => (
+          <a
+            key={p.name}
+            href={p.url}
+            target="_blank"
+            rel="noreferrer"
+            className="underline"
+          >
+            {p.name} · {p.matched ? "Business match" : "Review required"}
+          </a>
+        ))}
+        {plan?.status === "Available" && (
+          <button
+            type="button"
+            disabled={busy}
+            className={action}
+            onClick={() => void run("checkout")}
+          >
+            Review subscription
+          </button>
+        )}
+        {(plan?.status === "Subscribed" ||
+          plan?.status === "Payment review") && (
+          <button
+            type="button"
+            disabled={busy}
+            className={action}
+            onClick={() => void run("portal")}
+          >
+            Manage subscription
+          </button>
+        )}
+      </div>
       <p role="status" aria-live="polite" className="text-sm">
         {notice}
       </p>
@@ -395,6 +488,53 @@ function Desk({ brand }: { brand: StudioBrand }) {
                 </p>
                 <p className="text-sm">{j.profile.description}</p>
                 <p className="text-sm">Private owner email · {j.mailbox}</p>
+                {j.notified && (
+                  <p role="status">
+                    Notification received. Check your mailbox with the
+                    directory. Verification is still yours to complete.
+                  </p>
+                )}
+                {!j.automatic &&
+                  !j.stale &&
+                  ["approved", "submitted", "verification", "review"].includes(
+                    j.state,
+                  ) &&
+                  (j.watchEnd && Date.parse(j.watchEnd) > Date.now() ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className={action}
+                      onClick={() =>
+                        void run("revoke", {
+                          id: j.id,
+                          version: j.version,
+                          confirmed: true,
+                        })
+                      }
+                    >
+                      Stop notifications · Ends{" "}
+                      {new Date(j.watchEnd).toLocaleString()}
+                    </button>
+                  ) : plan?.mail?.includes(j.host + "|" + j.mailbox) ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className={action}
+                      onClick={() =>
+                        void run("watch", {
+                          id: j.id,
+                          version: j.version,
+                          confirmed: true,
+                        })
+                      }
+                    >
+                      Allow a forwarded notification for 24 hours
+                    </button>
+                  ) : (
+                    <p className="text-sm">
+                      Owner handles email verification. Forwarding is off.
+                    </p>
+                  ))}
                 {j.receipt && <p>Recorded page · {j.receipt}</p>}
                 <div className="flex flex-wrap gap-2">
                   <button
