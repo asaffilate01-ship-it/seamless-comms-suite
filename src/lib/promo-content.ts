@@ -159,7 +159,7 @@ const de: PromoContent = {
     policy: "Cookie-Richtlinie",
   },
   footer: {
-    trading: "OmniQora ist eine Handelsmarke der iTechLounge Ltd (UK) und der iTechLounge GmbH (Deutschland). Internationaler Service.",
+    trading: "OmniQora wird ausschließlich von ItechLounge Ltd (UK) betrieben.",
     rights: "Alle Rechte vorbehalten.",
     cookieSettings: "Cookie-Einstellungen",
     legal: "Rechtliches",
@@ -286,7 +286,7 @@ const en: PromoContent = {
     policy: "Cookie policy",
   },
   footer: {
-    trading: "OmniQora is a trading brand of iTechLounge Ltd in the UK and iTechLounge GmbH in Germany. An international service.",
+    trading: "ItechLounge Ltd (UK) is the sole operator of OmniQora.",
     rights: "All rights reserved.",
     cookieSettings: "Cookie settings",
     legal: "Legal",
@@ -413,7 +413,7 @@ const tr: PromoContent = {
     policy: "Çerez politikası",
   },
   footer: {
-    trading: "OmniQora, Birleşik Krallık'ta iTechLounge Ltd ve Almanya'da iTechLounge GmbH'nin ticari markasıdır. Uluslararası bir hizmet.",
+    trading: "OmniQora yalnızca ItechLounge Ltd (UK) tarafından işletilir.",
     rights: "Tüm hakları saklıdır.",
     cookieSettings: "Çerez ayarları",
     legal: "Yasal",
@@ -540,7 +540,7 @@ const ar: PromoContent = {
     policy: "سياسة ملفات الارتباط",
   },
   footer: {
-    trading: "OmniQora علامة تجارية لشركة iTechLounge Ltd في المملكة المتحدة وشركة iTechLounge GmbH في ألمانيا. خدمة دولية.",
+    trading: "تتولى ItechLounge Ltd (UK) وحدها تشغيل OmniQora.",
     rights: "جميع الحقوق محفوظة.",
     cookieSettings: "إعدادات الارتباط",
     legal: "قانوني",
@@ -667,7 +667,7 @@ const fr: PromoContent = {
     policy: "Politique de cookies",
   },
   footer: {
-    trading: "OmniQora est une marque commerciale d'iTechLounge Ltd (Royaume-Uni) et d'iTechLounge GmbH (Allemagne). Service international.",
+    trading: "ItechLounge Ltd (UK) est l’unique exploitant d’OmniQora.",
     rights: "Tous droits réservés.",
     cookieSettings: "Paramètres des cookies",
     legal: "Mentions légales",

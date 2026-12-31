@@ -17,54 +17,55 @@ export type LegalPack = {
   withdraw: string;
 };
 
-const ADDRESSES =
-  "iTechLounge GmbH\nMusterstraße 1\n10115 Berlin\n\niTechLounge Ltd\n1 Example Street\nLondon EC1A 1AA";
 
 const de: LegalPack = {
   imprint: {
     title: "Impressum",
-    subtitle: "Angaben gemäß § 5 DDG (vormals § 5 TMG).",
+    subtitle: "OmniQora Connect",
     sections: [
       {
         h: "Anbieter",
-        body: `OmniQora ist eine Handelsmarke der iTechLounge Ltd (Vereinigtes Königreich) und der iTechLounge GmbH (Deutschland). OmniQora wird international angeboten.\n\n${ADDRESSES}`,
+        body: "OmniQora wird ausschließlich von ItechLounge Ltd (UK) betrieben."
       },
-      { h: "Kontakt", body: "E-Mail: hallo@omniqora.com\nTelefon: +49 30 000000-0" },
-      { h: "Vertretungsberechtigte", body: "Geschäftsführung: N. N." },
       {
-        h: "Register und Steuern",
-        body: "Handelsregister: Amtsgericht Berlin-Charlottenburg, HRB 000000 B\nUmsatzsteuer-ID gemäß § 27a UStG: DE000000000\nCompanies House (UK): 00000000",
-      },
-      { h: "Verantwortlich für redaktionelle Inhalte", body: "N. N., Adresse wie oben." },
-      {
-        h: "Streitschlichtung",
-        body: "Wir sind nicht verpflichtet und nicht bereit, an einem Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen. OmniQora richtet sich ausschließlich an Unternehmen (B2B).",
-      },
+        h: "Kontakt",
+        body: "hello@itechlounge.co.uk"
+      }
     ],
-    note: "Hinweis: Diese Angaben sind Platzhalter und müssen vor dem Livegang durch die echten Unternehmensdaten ersetzt werden.",
+    note: "ItechLounge Ltd (UK)"
   },
   privacy: {
     title: "Datenschutzerklärung",
-    subtitle: "Informationen zur Verarbeitung personenbezogener Daten nach DSGVO und UK GDPR.",
+    subtitle: "OmniQora Connect · WhatsApp",
     sections: [
-      { h: "1. Verantwortlicher", body: "iTechLounge GmbH, Musterstraße 1, 10115 Berlin und iTechLounge Ltd (UK), hallo@omniqora.com. Datenschutzbeauftragter: dsb@omniqora.com." },
-      { h: "2. Zwecke und Rechtsgrundlagen", body: "Bereitstellung der Plattform, Vertragsdurchführung und Support: Art. 6 Abs. 1 lit. b DSGVO. Betrieb, Sicherheit, Missbrauchserkennung und Protokollierung: Art. 6 Abs. 1 lit. f DSGVO. Marketing-Nachrichten nur mit ausdrücklicher Einwilligung: Art. 6 Abs. 1 lit. a DSGVO, jederzeit widerruflich." },
-      { h: "3. Kategorien von Daten", body: "Kontostammdaten (Name, E-Mail, Rolle), Kommunikationsdaten aus Kundengesprächen über die von Ihnen genutzten Kanäle (Kennung, Inhalte, Zeitstempel, Zustellstatus), Fall- und Workflow-Daten, Protokoll- und Auditdaten, technische Metadaten." },
-      { h: "4. Auftragsverarbeitung", body: "Für Kundenunternehmen ist OmniQora Auftragsverarbeiter nach Art. 28 DSGVO; der Kunde bleibt Verantwortlicher für die Inhalte seiner Konversationen. Ein AV-Vertrag inklusive Subunternehmerliste wird bereitgestellt." },
-      { h: "5. Empfänger und Drittlandtransfer", body: "Zur Zustellung von Nachrichten werden die Betreiber der jeweils genutzten Kanäle eingebunden. Transfers in Drittländer erfolgen auf Basis von Standardvertragsklauseln und geeigneten Garantien. Hosting und Datenbank werden in mehreren Rechenzentren betrieben." },
-      { h: "6. Sensible Daten", body: "Gesundheits-, Finanz- und andere besonders schützenswerte Daten werden nicht über Chat-Anhänge erhoben. Stattdessen werden gesicherte Portal-Links verwendet. Berufsgeheimnisträger (§ 203 StGB) werden vertraglich und technisch eingebunden." },
-      { h: "7. Speicherdauer", body: "Konversations- und Falldaten werden für die Dauer der Geschäftsbeziehung und anschließend gemäß gesetzlichen Aufbewahrungsfristen (§ 147 AO, § 257 HGB) gespeichert. Konfigurierbare Löschfristen pro Mandant, standardmäßig 24 Monate für Chatinhalte." },
-      { h: "8. Cookies und lokale Speicherung", body: "Notwendige Cookies und Local-Storage-Einträge (Sitzung, Spracheinstellung) nach § 25 Abs. 2 TTDSG. Optionale Cookies nur nach Ihrer Einwilligung. Kein Tracking ohne Einwilligung." },
-      { h: "9. Betroffenenrechte", body: "Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung (Art. 18), Datenübertragbarkeit (Art. 20), Widerspruch (Art. 21) sowie Beschwerde bei einer Aufsichtsbehörde (Art. 77). Anfragen an dsb@omniqora.com." },
-      { h: "10. Sicherheit", body: "Verschlüsselung in Transit und at rest, mandantenstrenge Zugriffskontrolle, rollenbasierte Berechtigungen, revisionssichere Audit-Logs und Signaturprüfung eingehender Ereignisse." },
+      {
+        h: "Anbieter",
+        body: "ItechLounge Ltd (UK) betreibt OmniQora Connect und ist für eigene Konten, Support und Sicherheit verantwortlich. Bei Kundenanfragen handeln wir im Auftrag des angeschriebenen Unternehmens. Dieses entscheidet über die Verwendung der Bestelldaten."
+      },
+      {
+        h: "Nachrichten und Bestellungen",
+        body: "Über WhatsApp (Meta) erhalten wir Kennung, Profilname, Nachrichten, Zeitstempel und Zustellstatus. Wir nutzen sie für Antworten, Warenkorb, Übergabe an Mitarbeiter und Bestellstatus. Bei MealDeck ist 313 Brands Ltd der Händler. Zahlungen erfolgen über Stripe. Bitte keine Kartendaten im Chat senden."
+      },
+      {
+        h: "Zwecke und Rechtsgrundlagen",
+        body: "Wir verarbeiten erforderliche Angaben zur Vertragserfüllung, für Sicherheit und Missbrauchsschutz im berechtigten Interesse sowie zur Erfüllung gesetzlicher Pflichten. Werbung und optionale Cookies setzen Ihre Einwilligung voraus. Sie können sie jederzeit widerrufen."
+      },
+      {
+        h: "Empfänger und Dauer",
+        body: "Berechtigte Mitarbeiter sowie Hosting-, Nachrichten- und Zahlungsdienste erhalten die erforderlichen Daten. Fragen zu Auslandsübermittlungen und Garantien richten Sie an uns. Wir speichern Daten für Bearbeitung, Nachfragen und gesetzliche Fristen und löschen oder anonymisieren sie danach nach den Weisungen des Verantwortlichen."
+      },
+      {
+        h: "Ihre Rechte",
+        body: "Für Auskunft, Berichtigung, Löschung, Einschränkung, Widerspruch oder Übertragung schreiben Sie uns mit dem Namen des Unternehmens und dem ungefähren Datum. Beschwerden sind beim ICO oder der zuständigen Aufsichtsbehörde möglich."
+      }
     ],
-    note: "Hinweis: Vorlage — vor dem Livegang juristisch prüfen lassen.",
+    note: "Datenschutz und Löschung · hello@itechlounge.co.uk"
   },
   terms: {
     title: "Allgemeine Geschäftsbedingungen",
     subtitle: "Für Unternehmenskunden (B2B).",
     sections: [
-      { h: "1. Geltungsbereich", body: "Diese Bedingungen gelten für alle Verträge zwischen iTechLounge (OmniQora) und Unternehmen im Sinne des § 14 BGB über die Nutzung der OmniQora-Plattform (SaaS), der eingebetteten Add-on-Variante und der Partner-Edition." },
+      { h: "1. Geltungsbereich", body: "Diese Bedingungen gelten für alle Verträge zwischen ItechLounge Ltd (OmniQora) und Unternehmen im Sinne des § 14 BGB über die Nutzung der OmniQora-Plattform (SaaS), der eingebetteten Add-on-Variante und der Partner-Edition." },
       { h: "2. Leistungsgegenstand", body: "OmniQora stellt eine mandantenfähige Software zur Steuerung von Kundenkommunikation über mehrere Kanäle bereit, inklusive Postfach, Fällen, Workflows, KI-Unterstützung mit menschlicher Freigabe, Rollen und Audit-Protokollen." },
       { h: "3. Vertragsschluss und Testphase", body: "Der Vertrag kommt mit Freischaltung des Arbeitsbereichs zustande. Testphasen enden automatisch und gehen nur nach ausdrücklicher Bestellung in ein kostenpflichtiges Abonnement über." },
       { h: "4. Preise und Zahlung", body: "Es gilt die zum Bestellzeitpunkt gültige Preisliste, monatlich oder jährlich im Voraus. Nutzungsabhängige Bestandteile werden nachschüssig abgerechnet. Alle Preise netto zzgl. USt." },
@@ -86,48 +87,51 @@ const de: LegalPack = {
 const en: LegalPack = {
   imprint: {
     title: "Legal notice",
-    subtitle: "Provider information under § 5 DDG (German Digital Services Act).",
+    subtitle: "OmniQora Connect",
     sections: [
       {
-        h: "Provider",
-        body: `OmniQora is a trading brand of iTechLounge Ltd (United Kingdom) and iTechLounge GmbH (Germany). OmniQora is offered internationally.\n\n${ADDRESSES}`,
+        h: "Operator",
+        body: "ItechLounge Ltd (UK) is the sole operator of OmniQora."
       },
-      { h: "Contact", body: "Email: hallo@omniqora.com\nPhone: +49 30 000000-0" },
-      { h: "Managing directors", body: "Management: N. N." },
       {
-        h: "Register and tax",
-        body: "Commercial register: Amtsgericht Berlin-Charlottenburg, HRB 000000 B\nVAT ID under § 27a UStG: DE000000000\nCompanies House (UK): 00000000",
-      },
-      { h: "Responsible for editorial content", body: "N. N., address as above." },
-      {
-        h: "Dispute resolution",
-        body: "We are not obliged and not willing to take part in consumer dispute resolution proceedings. OmniQora is a business-to-business service.",
-      },
+        h: "Contact",
+        body: "hello@itechlounge.co.uk"
+      }
     ],
-    note: "Note: these details are placeholders and must be replaced with real company data before going live.",
+    note: "ItechLounge Ltd (UK)"
   },
   privacy: {
     title: "Privacy policy",
-    subtitle: "How we process personal data under the GDPR and UK GDPR.",
+    subtitle: "OmniQora Connect · WhatsApp",
     sections: [
-      { h: "1. Controller", body: "iTechLounge GmbH, Musterstraße 1, 10115 Berlin, Germany and iTechLounge Ltd (UK), hallo@omniqora.com. Data protection officer: dsb@omniqora.com." },
-      { h: "2. Purposes and legal bases", body: "Providing the platform, performing the contract and support: Art. 6(1)(b) GDPR. Operations, security, abuse detection and logging: Art. 6(1)(f) GDPR. Marketing messages only with explicit consent: Art. 6(1)(a) GDPR, revocable at any time." },
-      { h: "3. Categories of data", body: "Account data (name, email, role), communication data from customer conversations on the channels you use (identifier, content, timestamps, delivery status), case and workflow data, log and audit data, technical metadata." },
-      { h: "4. Processing on behalf of customers", body: "For business customers OmniQora acts as processor under Art. 28 GDPR; the customer remains controller for conversation content. A DPA including the sub-processor list is provided." },
-      { h: "5. Recipients and international transfers", body: "The operators of the channels you use are involved in delivering messages. Transfers to third countries rely on Standard Contractual Clauses and appropriate safeguards. Hosting and database run across multiple data centres." },
-      { h: "6. Sensitive data", body: "Health, financial and other special-category data is never collected through chat attachments. Secure portal links are used instead. Professionals bound by secrecy (§ 203 StGB) are onboarded with contractual and technical safeguards." },
-      { h: "7. Retention", body: "Conversation and case data is retained for the duration of the business relationship and afterwards per statutory retention periods (§ 147 AO, § 257 HGB). Per-tenant configurable deletion, default 24 months for chat content." },
-      { h: "8. Cookies and local storage", body: "Strictly necessary cookies and local storage entries (session, language choice) under § 25(2) TTDSG. Optional cookies only after your consent. No tracking without consent." },
-      { h: "9. Your rights", body: "Access (Art. 15), rectification (Art. 16), erasure (Art. 17), restriction (Art. 18), portability (Art. 20), objection (Art. 21) and the right to lodge a complaint with a supervisory authority (Art. 77). Requests to dsb@omniqora.com." },
-      { h: "10. Security", body: "Encryption in transit and at rest, strict tenant isolation, role-based permissions, tamper-evident audit logs and signature verification of inbound events." },
+      {
+        h: "Operator",
+        body: "ItechLounge Ltd (UK) operates OmniQora Connect. We control how we handle our own account, support and security records. When you message a business, it controls its customer records and we process messages on its instructions. For MealDeck orders the merchant is 313 Brands Ltd, trading as MealDeck."
+      },
+      {
+        h: "WhatsApp conversations and orders",
+        body: "When you contact a connected business, WhatsApp (Meta) supplies your sender identifier, profile name if available, message content, timestamps and delivery status. We use these to reply, maintain your basket, route questions to staff and report order progress. A checkout link takes you to secure payment. Stripe processes payment details and returns payment references and status. Please never send card details in chat."
+      },
+      {
+        h: "Why we use data",
+        body: "We use account and contact details to provide contracted services, meet legal obligations and protect the service against misuse under our legitimate interests. Without the necessary order details the business may be unable to fulfil a request. Essential storage keeps sessions and language preferences working. You can withdraw consent for optional cookies or marketing at any time."
+      },
+      {
+        h: "Who receives data and how long we keep it",
+        body: "Authorised staff and the hosting, messaging and payment providers involved in your request receive the information they need. Contact us for information about international transfers and applicable safeguards. We keep records for the time needed to handle requests, resolve disputes and meet legal retention duties. For business customers we follow their retention instructions, then delete or anonymise records unless the law requires us to keep them."
+      },
+      {
+        h: "Your choices and rights",
+        body: "To request access, correction, deletion, restriction or portability, or to object, contact the business or email us with the business name and approximate date. We may need to verify your identity and refer an order request to the merchant. You can complain to the UK Information Commissioner’s Office (ico.org.uk) or your local data protection authority."
+      }
     ],
-    note: "Note: template — have counsel review before going live.",
+    note: "Privacy and deletion requests · hello@itechlounge.co.uk"
   },
   terms: {
     title: "Terms of service",
     subtitle: "For business customers (B2B).",
     sections: [
-      { h: "1. Scope", body: "These terms apply to all contracts between iTechLounge (OmniQora) and business customers (§ 14 BGB) for the OmniQora platform (SaaS), the embedded add-on and the partner edition." },
+      { h: "1. Scope", body: "These terms apply to all contracts between ItechLounge Ltd (OmniQora) and business customers (§ 14 BGB) for the OmniQora platform (SaaS), the embedded add-on and the partner edition." },
       { h: "2. Services", body: "OmniQora provides multi-tenant software to run customer communication across multiple channels, including inbox, cases, workflows, AI assistance with human approval, roles and audit logs." },
       { h: "3. Formation and trials", body: "The contract is concluded when the workspace is activated. Trials end automatically and only convert to a paid subscription upon an explicit order." },
       { h: "4. Prices and payment", body: "The price list valid at the time of order applies, billed monthly or annually in advance. Usage-based components are billed in arrears. All prices are net plus VAT." },
@@ -149,48 +153,51 @@ const en: LegalPack = {
 const tr: LegalPack = {
   imprint: {
     title: "Künye",
-    subtitle: "Sağlayıcı bilgileri (§ 5 DDG, Almanya).",
+    subtitle: "OmniQora Connect",
     sections: [
       {
-        h: "Sağlayıcı",
-        body: `OmniQora, iTechLounge Ltd (Birleşik Krallık) ve iTechLounge GmbH (Almanya) şirketlerinin ticari markasıdır. OmniQora uluslararası olarak sunulmaktadır.\n\n${ADDRESSES}`,
+        h: "İşletmeci",
+        body: "OmniQora yalnızca ItechLounge Ltd (UK) tarafından işletilir."
       },
-      { h: "İletişim", body: "E-posta: hallo@omniqora.com\nTelefon: +49 30 000000-0" },
-      { h: "Yetkili temsilciler", body: "Yönetim: N. N." },
       {
-        h: "Sicil ve vergi",
-        body: "Ticaret sicili: Amtsgericht Berlin-Charlottenburg, HRB 000000 B\nKDV numarası (§ 27a UStG): DE000000000\nCompanies House (BK): 00000000",
-      },
-      { h: "Editoryal içerikten sorumlu", body: "N. N., adres yukarıdaki gibidir." },
-      {
-        h: "Uyuşmazlık çözümü",
-        body: "Tüketici tahkim kurulu önünde uyuşmazlık çözüm sürecine katılma yükümlülüğümüz ve isteğimiz bulunmamaktadır. OmniQora yalnızca kurumsal müşterilere (B2B) yöneliktir.",
-      },
+        h: "İletişim",
+        body: "hello@itechlounge.co.uk"
+      }
     ],
-    note: "Not: Bu bilgiler örnektir ve yayına almadan önce gerçek şirket bilgileriyle değiştirilmelidir.",
+    note: "ItechLounge Ltd (UK)"
   },
   privacy: {
     title: "Gizlilik politikası",
-    subtitle: "GDPR ve UK GDPR kapsamında kişisel verilerin işlenmesi hakkında bilgilendirme.",
+    subtitle: "OmniQora Connect · WhatsApp",
     sections: [
-      { h: "1. Veri sorumlusu", body: "iTechLounge GmbH, Musterstraße 1, 10115 Berlin (Almanya) ve iTechLounge Ltd (BK), hallo@omniqora.com. Veri koruma görevlisi: dsb@omniqora.com." },
-      { h: "2. Amaçlar ve hukuki dayanaklar", body: "Platformun sunulması, sözleşmenin ifası ve destek: Md. 6(1)(b) GDPR. İşletim, güvenlik, kötüye kullanım tespiti ve kayıt tutma: Md. 6(1)(f) GDPR. Pazarlama mesajları yalnızca açık rıza ile: Md. 6(1)(a) GDPR; rıza her zaman geri alınabilir." },
-      { h: "3. Veri kategorileri", body: "Hesap verileri (ad, e-posta, rol), kullandığınız kanallardaki müşteri görüşmelerine ait iletişim verileri (tanımlayıcı, içerik, zaman damgası, teslim durumu), vaka ve iş akışı verileri, günlük ve denetim kayıtları, teknik meta veriler." },
-      { h: "4. Veri işleyen sıfatı", body: "Kurumsal müşteriler için OmniQora, Md. 28 GDPR uyarınca veri işleyendir; görüşme içeriklerinin sorumlusu müşteridir. Alt işleyen listesini içeren bir veri işleme sözleşmesi sağlanır." },
-      { h: "5. Alıcılar ve yurt dışı aktarım", body: "Mesajların iletilmesi için kullandığınız kanalların işletmecileri devreye girer. Üçüncü ülkelere aktarımlar Standart Sözleşme Maddeleri ve uygun güvencelere dayanır. Barındırma ve veritabanı birden fazla veri merkezinde çalışır." },
-      { h: "6. Hassas veriler", body: "Sağlık, finans ve diğer özel nitelikli veriler sohbet ekleriyle toplanmaz; bunun yerine güvenli portal bağlantıları kullanılır. Meslek sırrıyla yükümlü kişiler için sözleşmesel ve teknik güvenceler uygulanır." },
-      { h: "7. Saklama süresi", body: "Görüşme ve vaka verileri iş ilişkisi süresince ve sonrasında yasal saklama sürelerine göre saklanır. Kiracı bazında yapılandırılabilir silme, sohbet içeriği için varsayılan 24 ay." },
-      { h: "8. Çerezler ve yerel depolama", body: "Yalnızca zorunlu çerezler ve yerel depolama kayıtları (oturum, dil tercihi). İsteğe bağlı çerezler yalnızca rızanızla. Rıza olmadan izleme yapılmaz." },
-      { h: "9. İlgili kişi hakları", body: "Erişim (Md. 15), düzeltme (Md. 16), silme (Md. 17), kısıtlama (Md. 18), taşınabilirlik (Md. 20), itiraz (Md. 21) ve denetim makamına şikâyet (Md. 77). Talepler: dsb@omniqora.com." },
-      { h: "10. Güvenlik", body: "Aktarımda ve beklemede şifreleme, katı kiracı izolasyonu, rol tabanlı yetkilendirme, değiştirilemez denetim kayıtları ve gelen olayların imza doğrulaması." },
+      {
+        h: "İşletmeci",
+        body: "ItechLounge Ltd (UK), OmniQora Connect hizmetini işletir ve kendi hesap, destek ve güvenlik kayıtlarından sorumludur. Müşteri mesajlarını, verilerden sorumlu olan ilgili işletmenin talimatıyla işleriz."
+      },
+      {
+        h: "Mesajlar ve siparişler",
+        body: "WhatsApp (Meta) üzerinden gelen kimlik, profil adı, mesaj, zaman ve teslim durumunu yanıt, sepet, personele yönlendirme ve sipariş takibi için kullanırız. MealDeck satıcısı 313 Brands Ltd şirketidir. Ödemeleri Stripe işler. Sohbette kart bilgisi göndermeyin."
+      },
+      {
+        h: "Amaç ve hukuki dayanak",
+        body: "Sözleşme, yasal yükümlülükler ve güvenliğe ilişkin meşru menfaatlerimiz için gerekli bilgileri işleriz. Pazarlama ve isteğe bağlı çerezler için onayınızı istediğiniz an geri alabilirsiniz."
+      },
+      {
+        h: "Alıcılar ve saklama",
+        body: "Yetkili ekipler ve barındırma, mesajlaşma ve ödeme sağlayıcıları gerekli bilgileri alır. Uluslararası aktarım güvenceleri için bize ulaşın. Talepler, uyuşmazlıklar ve yasal süreler sona erince işletmenin talimatıyla kayıtları siler veya anonimleştiririz."
+      },
+      {
+        h: "Haklarınız",
+        body: "Erişim, düzeltme, silme, kısıtlama, itiraz ve taşıma için işletme adı ve yaklaşık tarihi e-postayla iletin. ICO veya yerel denetim makamına şikâyette bulunabilirsiniz."
+      }
     ],
-    note: "Not: Şablondur — yayına almadan önce hukuki inceleme yaptırın.",
+    note: "Gizlilik ve silme talepleri · hello@itechlounge.co.uk"
   },
   terms: {
     title: "Kullanım koşulları",
     subtitle: "Kurumsal müşteriler için (B2B).",
     sections: [
-      { h: "1. Kapsam", body: "Bu koşullar, iTechLounge (OmniQora) ile kurumsal müşteriler arasındaki OmniQora platformu (SaaS), gömülü eklenti ve iş ortağı sürümü kullanımına ilişkin tüm sözleşmeler için geçerlidir." },
+      { h: "1. Kapsam", body: "Bu koşullar, ItechLounge Ltd (OmniQora) ile kurumsal müşteriler arasındaki OmniQora platformu (SaaS), gömülü eklenti ve iş ortağı sürümü kullanımına ilişkin tüm sözleşmeler için geçerlidir." },
       { h: "2. Hizmetin konusu", body: "OmniQora; gelen kutusu, vakalar, iş akışları, insan onaylı yapay zekâ desteği, roller ve denetim kayıtlarını içeren çok kiracılı bir çok kanallı müşteri iletişimi yazılımı sunar." },
       { h: "3. Sözleşmenin kurulması ve deneme", body: "Sözleşme, çalışma alanının etkinleştirilmesiyle kurulur. Deneme süreleri otomatik sona erer ve yalnızca açık sipariş üzerine ücretli aboneliğe dönüşür." },
       { h: "4. Fiyatlar ve ödeme", body: "Sipariş anında geçerli fiyat listesi uygulanır; aylık veya yıllık peşin faturalanır. Kullanıma bağlı bileşenler dönem sonunda faturalanır. Tüm fiyatlar KDV hariçtir." },
@@ -212,48 +219,51 @@ const tr: LegalPack = {
 const ar: LegalPack = {
   imprint: {
     title: "بيانات الناشر",
-    subtitle: "بيانات مقدّم الخدمة وفقاً للمادة 5 من قانون الخدمات الرقمية الألماني.",
+    subtitle: "OmniQora Connect",
     sections: [
       {
-        h: "مقدّم الخدمة",
-        body: `OmniQora علامة تجارية تابعة لشركة iTechLounge Ltd (المملكة المتحدة) وشركة iTechLounge GmbH (ألمانيا)، وتُقدَّم الخدمة دولياً.\n\n${ADDRESSES}`,
+        h: "المشغل",
+        body: "تتولى ItechLounge Ltd (UK) وحدها تشغيل OmniQora."
       },
-      { h: "التواصل", body: "البريد الإلكتروني: hallo@omniqora.com\nالهاتف: +49 30 000000-0" },
-      { h: "الممثلون القانونيون", body: "الإدارة: غير محدد." },
       {
-        h: "السجل والضرائب",
-        body: "السجل التجاري: محكمة برلين-شارلوتنبورغ، HRB 000000 B\nرقم ضريبة القيمة المضافة: DE000000000\nسجل الشركات (المملكة المتحدة): 00000000",
-      },
-      { h: "المسؤول عن المحتوى التحريري", body: "غير محدد، العنوان كما هو أعلاه." },
-      {
-        h: "تسوية النزاعات",
-        body: "لسنا ملزمين ولا راغبين في المشاركة في إجراءات تسوية النزاعات أمام هيئات تحكيم المستهلك. تقتصر خدمة OmniQora على الشركات (B2B).",
-      },
+        h: "التواصل",
+        body: "hello@itechlounge.co.uk"
+      }
     ],
-    note: "ملاحظة: هذه البيانات نموذجية ويجب استبدالها ببيانات الشركة الفعلية قبل الإطلاق.",
+    note: "ItechLounge Ltd (UK)"
   },
   privacy: {
     title: "سياسة الخصوصية",
-    subtitle: "معلومات عن معالجة البيانات الشخصية وفق اللائحة الأوروبية العامة لحماية البيانات ونظيرتها البريطانية.",
+    subtitle: "OmniQora Connect · WhatsApp",
     sections: [
-      { h: "1. المتحكم بالبيانات", body: "iTechLounge GmbH، برلين، ألمانيا وiTechLounge Ltd (المملكة المتحدة)، hallo@omniqora.com. مسؤول حماية البيانات: dsb@omniqora.com." },
-      { h: "2. الأغراض والأسس القانونية", body: "تقديم المنصة وتنفيذ العقد والدعم: المادة 6(1)(ب). التشغيل والأمن وكشف إساءة الاستخدام والتسجيل: المادة 6(1)(و). الرسائل التسويقية بموافقة صريحة فقط: المادة 6(1)(أ)، ويمكن سحبها في أي وقت." },
-      { h: "3. فئات البيانات", body: "بيانات الحساب (الاسم، البريد، الدور)، بيانات المحادثات عبر القنوات التي تستخدمها (المعرّف، المحتوى، الطوابع الزمنية، حالة التسليم)، بيانات الحالات وسير العمل، سجلات التدقيق، البيانات التقنية." },
-      { h: "4. المعالجة بالنيابة", body: "بالنسبة للعملاء من الشركات تعمل OmniQora كمعالج وفق المادة 28، ويبقى العميل متحكماً في محتوى المحادثات. يتم توفير اتفاقية معالجة بيانات تتضمن قائمة المعالجين الفرعيين." },
-      { h: "5. المستلمون والنقل الدولي", body: "يشارك مشغّلو القنوات التي تستخدمها في تسليم الرسائل. تعتمد عمليات النقل إلى دول ثالثة على البنود التعاقدية القياسية وضمانات مناسبة. تعمل الاستضافة وقاعدة البيانات في عدة مراكز بيانات." },
-      { h: "6. البيانات الحساسة", body: "لا تُجمع البيانات الصحية أو المالية أو غيرها من الفئات الخاصة عبر مرفقات المحادثات، بل تُستخدم روابط بوابة آمنة. ويُدمج أصحاب المهن الملتزمون بالسرية بضمانات تعاقدية وتقنية." },
-      { h: "7. مدة الاحتفاظ", body: "تُحفظ بيانات المحادثات والحالات طوال مدة العلاقة التجارية وبعدها وفق فترات الاحتفاظ القانونية. مدد حذف قابلة للضبط لكل عميل، والافتراضي 24 شهراً لمحتوى المحادثات." },
-      { h: "8. ملفات تعريف الارتباط", body: "تُستخدم ملفات ضرورية فقط وتخزين محلي (الجلسة، اختيار اللغة). الملفات الاختيارية بعد موافقتك فقط، ولا يوجد تتبّع بدون موافقة." },
-      { h: "9. حقوق أصحاب البيانات", body: "الوصول والتصحيح والمحو والتقييد وقابلية النقل والاعتراض وتقديم شكوى إلى الجهة الرقابية. تُرسل الطلبات إلى dsb@omniqora.com." },
-      { h: "10. الأمان", body: "تشفير أثناء النقل وفي التخزين، عزل صارم بين العملاء، صلاحيات حسب الأدوار، سجلات تدقيق غير قابلة للتلاعب، والتحقق من توقيع الأحداث الواردة." },
+      {
+        h: "المشغل",
+        body: "تشغّل ItechLounge Ltd (UK) خدمة OmniQora Connect وتتحكم في سجلات الحساب والدعم والأمن الخاصة بها. نعالج رسائلك وفق تعليمات المنشأة التي تراسلها وهي المسؤولة عن بيانات عملائها."
+      },
+      {
+        h: "الرسائل والطلبات",
+        body: "نتلقى من WhatsApp (Meta) معرّف المرسل واسم الملف إن توفر ونص الرسالة ووقتها وحالة التسليم للرد وإدارة السلة وتحويل الطلب للموظفين ومتابعته. بائع MealDeck هو 313 Brands Ltd وتعالج Stripe المدفوعات. لا ترسل بيانات البطاقة في المحادثة."
+      },
+      {
+        h: "الأغراض والأسس",
+        body: "نعالج البيانات الضرورية لتنفيذ العقود والالتزامات القانونية ولمصلحتنا المشروعة في حماية الخدمة. يمكنك سحب موافقتك على التسويق وملفات الارتباط الاختيارية في أي وقت."
+      },
+      {
+        h: "المستلمون ومدة الحفظ",
+        body: "تتاح البيانات اللازمة للموظفين المخولين ومقدمي الاستضافة والمراسلة والدفع. تواصل معنا لمعرفة ضمانات النقل الدولي. نحذف البيانات أو نزيل هويتها بعد معالجة الطلبات وتسوية النزاعات وانتهاء المدد القانونية حسب تعليمات المنشأة."
+      },
+      {
+        h: "حقوقك",
+        body: "لطلب الاطلاع أو التصحيح أو الحذف أو التقييد أو النقل أو الاعتراض راسلنا باسم المنشأة والتاريخ التقريبي. يمكنك تقديم شكوى إلى ICO أو الهيئة المحلية المختصة."
+      }
     ],
-    note: "ملاحظة: نموذج — يُرجى مراجعته قانونياً قبل الإطلاق.",
+    note: "الخصوصية وطلبات الحذف · hello@itechlounge.co.uk"
   },
   terms: {
     title: "الشروط والأحكام",
     subtitle: "لعملاء الشركات (B2B).",
     sections: [
-      { h: "1. النطاق", body: "تسري هذه الشروط على جميع العقود بين iTechLounge (OmniQora) وعملاء الشركات بشأن استخدام منصة OmniQora (SaaS) والإضافة المدمجة وإصدار الشركاء." },
+      { h: "1. النطاق", body: "تسري هذه الشروط على جميع العقود بين ItechLounge Ltd (OmniQora) وعملاء الشركات بشأن استخدام منصة OmniQora (SaaS) والإضافة المدمجة وإصدار الشركاء." },
       { h: "2. موضوع الخدمة", body: "توفّر OmniQora برمجية متعددة المستأجرين لإدارة تواصل العملاء عبر قنوات متعددة، تشمل صندوق الوارد والحالات وسير العمل ودعم الذكاء الاصطناعي بموافقة بشرية والأدوار وسجلات التدقيق." },
       { h: "3. إبرام العقد والتجربة", body: "يُبرم العقد عند تفعيل مساحة العمل. تنتهي الفترات التجريبية تلقائياً ولا تتحول إلى اشتراك مدفوع إلا بطلب صريح." },
       { h: "4. الأسعار والدفع", body: "تُطبق قائمة الأسعار السارية وقت الطلب، وتُفوتر شهرياً أو سنوياً مقدماً. تُفوتر المكونات المرتبطة بالاستخدام لاحقاً. جميع الأسعار صافية بدون ضريبة." },
@@ -275,48 +285,51 @@ const ar: LegalPack = {
 const fr: LegalPack = {
   imprint: {
     title: "Mentions légales",
-    subtitle: "Informations sur le fournisseur conformément au § 5 DDG (Allemagne).",
+    subtitle: "OmniQora Connect",
     sections: [
       {
-        h: "Fournisseur",
-        body: `OmniQora est une marque commerciale d'iTechLounge Ltd (Royaume-Uni) et d'iTechLounge GmbH (Allemagne). Le service est fourni à l'international.\n\n${ADDRESSES}`,
+        h: "Exploitant",
+        body: "ItechLounge Ltd (UK) est l’unique exploitant d’OmniQora."
       },
-      { h: "Contact", body: "E-mail : hallo@omniqora.com\nTéléphone : +49 30 000000-0" },
-      { h: "Représentants légaux", body: "Direction : à compléter." },
       {
-        h: "Registre et fiscalité",
-        body: "Registre du commerce : Amtsgericht Berlin-Charlottenburg, HRB 000000 B\nNuméro de TVA (§ 27a UStG) : DE000000000\nCompanies House (Royaume-Uni) : 00000000",
-      },
-      { h: "Responsable du contenu éditorial", body: "À compléter, adresse comme ci-dessus." },
-      {
-        h: "Règlement des litiges",
-        body: "Nous ne sommes ni obligés ni disposés à participer à une procédure de règlement des litiges de consommation. OmniQora s'adresse exclusivement aux clients professionnels (B2B).",
-      },
+        h: "Contact",
+        body: "hello@itechlounge.co.uk"
+      }
     ],
-    note: "Remarque : ces informations sont un exemple et doivent être remplacées par les données réelles de l'entreprise avant la mise en ligne.",
+    note: "ItechLounge Ltd (UK)"
   },
   privacy: {
     title: "Politique de confidentialité",
-    subtitle: "Informations sur le traitement des données personnelles selon le RGPD et le UK GDPR.",
+    subtitle: "OmniQora Connect · WhatsApp",
     sections: [
-      { h: "1. Responsable du traitement", body: "iTechLounge GmbH, Berlin, Allemagne et iTechLounge Ltd (Royaume-Uni), hallo@omniqora.com. Délégué à la protection des données : dsb@omniqora.com." },
-      { h: "2. Finalités et bases légales", body: "Fourniture de la plateforme, exécution du contrat et support : art. 6(1)(b) RGPD. Exploitation, sécurité, détection des abus et journalisation : art. 6(1)(f) RGPD. Messages marketing uniquement avec consentement explicite : art. 6(1)(a) RGPD, révocable à tout moment." },
-      { h: "3. Catégories de données", body: "Données de compte (nom, e-mail, rôle), données de communication client sur les canaux que vous utilisez (identifiant, contenu, horodatage, statut de livraison), données de dossiers et de processus, journaux et audit, métadonnées techniques." },
-      { h: "4. Sous-traitance", body: "Pour les clients professionnels, OmniQora agit comme sous-traitant au sens de l'art. 28 RGPD ; le client reste responsable du contenu des conversations. Un contrat de sous-traitance avec la liste des sous-traitants ultérieurs est fourni." },
-      { h: "5. Destinataires et transferts internationaux", body: "Les opérateurs des canaux que vous utilisez participent à la remise des messages. Les transferts vers des pays tiers reposent sur des clauses contractuelles types et des garanties appropriées. L'hébergement et la base de données fonctionnent dans plusieurs centres de données." },
-      { h: "6. Données sensibles", body: "Les données de santé, financières et autres catégories particulières ne sont pas collectées via des pièces jointes dans le chat — des liens de portail sécurisés sont utilisés. Des garanties contractuelles et techniques s'appliquent aux professions soumises au secret." },
-      { h: "7. Durées de conservation", body: "Les données de conversations et de dossiers sont conservées pendant la relation d'affaires puis selon les délais légaux. Délais de suppression configurables par locataire, par défaut 24 mois pour les contenus de chat." },
-      { h: "8. Cookies et stockage local", body: "Uniquement des cookies et entrées de stockage local nécessaires (session, choix de langue). Les cookies optionnels ne sont posés qu'après votre consentement. Aucun suivi sans consentement." },
-      { h: "9. Droits des personnes concernées", body: "Accès, rectification, effacement, limitation, portabilité, opposition et réclamation auprès d'une autorité de contrôle. Demandes à dsb@omniqora.com." },
-      { h: "10. Sécurité", body: "Chiffrement en transit et au repos, isolation stricte des locataires, permissions par rôle, journaux d'audit protégés et vérification des signatures des événements entrants." },
+      {
+        h: "Exploitant",
+        body: "ItechLounge Ltd (UK) exploite OmniQora Connect et gère ses propres données de compte, d’assistance et de sécurité. Nous traitons les conversations pour le compte de l’entreprise contactée, responsable des données de ses clients."
+      },
+      {
+        h: "Messages et commandes",
+        body: "WhatsApp (Meta) fournit votre identifiant, votre nom de profil éventuel, vos messages, les horaires et le statut de livraison pour répondre, gérer le panier, transmettre les demandes et suivre les commandes. Pour MealDeck, le vendeur est 313 Brands Ltd. Stripe traite les paiements. Ne communiquez jamais vos données bancaires dans le chat."
+      },
+      {
+        h: "Finalités et bases légales",
+        body: "Nous traitons les données nécessaires au contrat, aux obligations légales et à notre intérêt légitime de sécuriser le service. Vous pouvez retirer votre consentement aux communications commerciales et aux cookies facultatifs à tout moment."
+      },
+      {
+        h: "Destinataires et conservation",
+        body: "Le personnel habilité et les prestataires d’hébergement, de messagerie et de paiement reçoivent les données nécessaires. Contactez-nous pour connaître les garanties des transferts internationaux. Après traitement des demandes, règlement des litiges et expiration des délais légaux, les données sont supprimées ou anonymisées selon les instructions du responsable."
+      },
+      {
+        h: "Vos droits",
+        body: "Pour demander accès, rectification, suppression, limitation ou portabilité, ou pour vous opposer au traitement, écrivez-nous en précisant l’entreprise et la date approximative. Vous pouvez saisir l’ICO ou votre autorité locale."
+      }
     ],
-    note: "Remarque : modèle — faites-le valider juridiquement avant la mise en ligne.",
+    note: "Confidentialité et demandes de suppression · hello@itechlounge.co.uk"
   },
   terms: {
     title: "Conditions générales",
     subtitle: "Pour les clients professionnels (B2B).",
     sections: [
-      { h: "1. Champ d'application", body: "Ces conditions s'appliquent à tous les contrats entre iTechLounge (OmniQora) et des clients professionnels concernant l'utilisation de la plateforme OmniQora (SaaS), du module intégré et de l'édition partenaire." },
+      { h: "1. Champ d'application", body: "Ces conditions s'appliquent à tous les contrats entre ItechLounge Ltd (OmniQora) et des clients professionnels concernant l'utilisation de la plateforme OmniQora (SaaS), du module intégré et de l'édition partenaire." },
       { h: "2. Objet des prestations", body: "OmniQora fournit un logiciel multi-locataires pour piloter la communication client sur plusieurs canaux : boîte partagée, dossiers, processus, assistance IA avec validation humaine, rôles et journaux d'audit." },
       { h: "3. Conclusion du contrat et période d'essai", body: "Le contrat naît avec l'activation de l'espace de travail. Les périodes d'essai se terminent automatiquement et ne basculent en abonnement payant que sur commande explicite." },
       { h: "4. Prix et paiement", body: "Le tarif en vigueur à la commande s'applique ; paiement mensuel ou annuel d'avance. Les composants liés à l'usage sont facturés à la consommation. Tous les prix sont hors TVA." },

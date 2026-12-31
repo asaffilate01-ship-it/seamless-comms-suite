@@ -204,9 +204,9 @@ export function PromoFooter() {
         <div>
           <h4 className="text-sm font-semibold text-foreground">{c.footer.contact}</h4>
           <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-            <li>iTechLounge Ltd · United Kingdom</li>
-            <li>iTechLounge GmbH · Deutschland</li>
-            <li><a href="mailto:hallo@omniqora.com" className="hover:text-foreground">hallo@omniqora.com</a></li>
+            <li>ItechLounge Ltd · United Kingdom</li>
+
+            <li><a href="mailto:hello@itechlounge.co.uk" className="hover:text-foreground">hello@itechlounge.co.uk</a></li>
           </ul>
           <div className="mt-4">
             <PromoLanguageSelect compact />
@@ -215,7 +215,7 @@ export function PromoFooter() {
       </div>
       <div className="border-t border-border/60">
         <div className="mx-auto flex max-w-7xl flex-col gap-1 px-6 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <span>© 2026 iTechLounge Ltd &amp; iTechLounge GmbH · {c.footer.rights}</span>
+          <span>© 2026 ItechLounge Ltd · {c.footer.rights}</span>
           <span>Omnichannel-Plattform · EU &amp; UK · International service</span>
         </div>
       </div>

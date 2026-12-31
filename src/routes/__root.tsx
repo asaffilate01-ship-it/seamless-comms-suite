@@ -97,7 +97,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         property: "og:description",
         content:
-          "OmniQora is a trading name of iTechLounge Ltd. in the UK and iTechLounge GmbH in Germany. One omnichannel workspace: inbox, cases, workflows, AI and compliance.",
+          "ItechLounge Ltd (UK) is the sole operator of OmniQora. One omnichannel workspace: inbox, cases, workflows, AI and compliance.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
