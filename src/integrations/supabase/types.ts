@@ -2612,6 +2612,55 @@ export type Database = {
           },
         ]
       }
+      connect_service_journal: {
+        Row: {
+          binding_id: string
+          digest: string
+          event_id: string
+          external_id: string
+          kind: string
+          product: string
+          recorded_at: string
+          revision: number
+          scope_id: string
+          sender_hash: string
+          session_id: string
+          snapshot: NonNullable<Json>
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          binding_id: string
+          digest: string
+          event_id: string
+          external_id: string
+          kind: string
+          product: string
+          recorded_at?: string
+          revision: number
+          scope_id: string
+          sender_hash: string
+          session_id: string
+          snapshot: NonNullable<Json>
+          tenant_id: string
+        }
+        Update: {
+          binding_id?: string
+          digest?: string
+          event_id?: string
+          external_id?: string
+          kind?: string
+          product?: string
+          recorded_at?: string
+          revision?: number
+          scope_id?: string
+          sender_hash?: string
+          session_id?: string
+          snapshot?: NonNullable<Json>
+          tenant_id?: string
+        }
+        Relationships: []
+      }
       connect_staff_access: {
         Row: {
           channel_id: string
@@ -3155,6 +3204,85 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      creative_social_review: {
+        Row: {
+          author: string
+          brief: string
+          caption: string
+          channel: string
+          cover: string | null
+          created_at: string
+          day: string
+          id: string
+          kind: string
+          kit: string
+          reason: string | null
+          reviewed_at: string | null
+          reviewer: string | null
+          snapshot: NonNullable<Json>
+          state: string
+          tenant_id: string
+          thread_ref: string
+          video: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          author: string
+          brief: string
+          caption: string
+          channel: string
+          cover?: string | null
+          created_at?: string
+          day: string
+          id?: string
+          kind: string
+          kit: string
+          reason?: string | null
+          reviewed_at?: string | null
+          reviewer?: string | null
+          snapshot: NonNullable<Json>
+          state?: string
+          tenant_id: string
+          thread_ref?: string
+          video?: string | null
+        }
+        Update: {
+          author?: string
+          brief?: string
+          caption?: string
+          channel?: string
+          cover?: string | null
+          created_at?: string
+          day?: string
+          id?: string
+          kind?: string
+          kit?: string
+          reason?: string | null
+          reviewed_at?: string | null
+          reviewer?: string | null
+          snapshot?: NonNullable<Json>
+          state?: string
+          tenant_id?: string
+          thread_ref?: string
+          video?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creative_social_review_brief_fkey"
+            columns: ["brief"]
+            isOneToOne: false
+            referencedRelation: "creative_briefs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creative_social_review_kit_fkey"
+            columns: ["kit"]
+            isOneToOne: false
+            referencedRelation: "creative_brand_kits"
             referencedColumns: ["id"]
           },
         ]
@@ -4819,6 +4947,45 @@ export type Database = {
           },
         ]
       }
+      growth_candidates: {
+        Row: {
+          company: string
+          found: string
+          reason: string
+          ref: string
+          score: number
+          search_id: string
+          stage: string
+        }
+        ComputedFields: never
+        Insert: {
+          company: string
+          found?: string
+          reason: string
+          ref: string
+          score: number
+          search_id: string
+          stage?: string
+        }
+        Update: {
+          company?: string
+          found?: string
+          reason?: string
+          ref?: string
+          score?: number
+          search_id?: string
+          stage?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "growth_candidates_search_id_fkey"
+            columns: ["search_id"]
+            isOneToOne: false
+            referencedRelation: "growth_searches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       growth_customer_metrics: {
         Row: {
           churn_risk: number | null
@@ -4876,6 +5043,127 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      growth_research_log: {
+        Row: {
+          action: string
+          actor: string | null
+          at_time: string | null
+          ref: string | null
+          search_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor?: string | null
+          at_time?: string | null
+          ref?: string | null
+          search_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor?: string | null
+          at_time?: string | null
+          ref?: string | null
+          search_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "growth_research_log_search_id_fkey"
+            columns: ["search_id"]
+            isOneToOne: false
+            referencedRelation: "growth_searches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      growth_searches: {
+        Row: {
+          approved: string | null
+          area: string
+          author: string
+          brand: string
+          brand_rev: number
+          campaign: string
+          campaign_rev: number
+          created: string
+          due: string | null
+          fault: string | null
+          id: string
+          last_run: string | null
+          page: number
+          reviewer: string | null
+          segment: string
+          sic: string
+          site: string
+          source: string
+          state: string
+          tenant: string
+          ticket: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          approved?: string | null
+          area: string
+          author: string
+          brand: string
+          brand_rev: number
+          campaign: string
+          campaign_rev: number
+          created?: string
+          due?: string | null
+          fault?: string | null
+          id?: string
+          last_run?: string | null
+          page?: number
+          reviewer?: string | null
+          segment: string
+          sic: string
+          site: string
+          source: string
+          state?: string
+          tenant: string
+          ticket?: string | null
+        }
+        Update: {
+          approved?: string | null
+          area?: string
+          author?: string
+          brand?: string
+          brand_rev?: number
+          campaign?: string
+          campaign_rev?: number
+          created?: string
+          due?: string | null
+          fault?: string | null
+          id?: string
+          last_run?: string | null
+          page?: number
+          reviewer?: string | null
+          segment?: string
+          sic?: string
+          site?: string
+          source?: string
+          state?: string
+          tenant?: string
+          ticket?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "growth_searches_brand_fkey"
+            columns: ["brand"]
+            isOneToOne: false
+            referencedRelation: "growth_studio_brands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "growth_searches_campaign_fkey"
+            columns: ["campaign"]
+            isOneToOne: false
+            referencedRelation: "growth_studio_campaigns"
             referencedColumns: ["id"]
           },
         ]
@@ -12243,6 +12531,36 @@ export type Database = {
           },
         ]
       }
+      whatsapp_pilot_state: {
+        Row: {
+          changed_by: string
+          revision: number
+          state: NonNullable<Json>
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_by: string
+          revision: number
+          state: NonNullable<Json>
+          tenant_id: string
+        }
+        Update: {
+          changed_by?: string
+          revision?: number
+          state?: NonNullable<Json>
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whatsapp_pilot_state_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       aegis_post_orders_status: {
@@ -12543,6 +12861,24 @@ export type Database = {
           p_to: string
         }
         Returns: string
+      }
+      connect_service_append: {
+        Args: {
+          p_binding: string
+          p_digest: string
+          p_event: string
+          p_external: string
+          p_kind: string
+          p_limit: number
+          p_product: string
+          p_revision: number
+          p_scope: string
+          p_sender: string
+          p_session: string
+          p_snapshot: Json
+          p_tenant: string
+        }
+        Returns: number
       }
       connect_set_access: {
         Args: {
@@ -12861,9 +13197,53 @@ export type Database = {
         Args: { _product: string; _tenant: string }
         Returns: Json
       }
+      growth_directory: {
+        Args: {
+          _brand: string
+          _data?: Json
+          _op: string
+          _revision: number
+          _tenant: string
+        }
+        Returns: Json
+      }
+      growth_directory_gateway: {
+        Args: {
+          _host: string
+          _job?: string
+          _op: string
+          _tenant: string
+          _version?: number
+        }
+        Returns: Json
+      }
+      growth_directory_notice: {
+        Args: {
+          _brand: string
+          _host: string
+          _mailbox: string
+          _received: string
+          _tenant: string
+        }
+        Returns: boolean
+      }
       growth_recompute_customer_metrics: {
         Args: { _tenant: string }
         Returns: number
+      }
+      growth_research: {
+        Args: {
+          _action: string
+          _brand: string
+          _campaign: string
+          _data: Json
+          _tenant: string
+        }
+        Returns: Json
+      }
+      growth_research_worker: {
+        Args: { _batch: Json; _tenant: string; _ticket: string }
+        Returns: Json
       }
       growth_setup_actor_role: { Args: { _tenant: string }; Returns: string }
       growth_setup_blockers: {
@@ -14229,6 +14609,14 @@ export type Database = {
       }
       settle_budgeted_ai_agent: {
         Args: { _actual_minor: number; _receipt_ref: string; _run: string }
+        Returns: Json
+      }
+      social_desk: {
+        Args: { _action: string; _day: string; _payload: Json; _tenant: string }
+        Returns: Json
+      }
+      social_source: {
+        Args: { _brief: string; _tenant: string }
         Returns: Json
       }
       submit_treasury_review: {
