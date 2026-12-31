@@ -46,3 +46,17 @@ test("only tenant-scoped HEAD counts and unavailable results remain distinct fro
  assert.equal(rows[1].count,0)
  assert.equal(rows.find(x=>x.label==='Connector checks').count,null)
 })
+
+test("public products use the inbox and workspace, never tenant provisioning",()=>{
+ const catalogue=JSON.parse(read('native/workspace/workflows.json'))
+ const routes=Object.fromEntries(catalogue.map(p=>[p.labels.en,p.path]))
+ assert.equal(routes.Connect,'/app/inbox')
+ assert.equal(routes.One,'/app')
+ assert.equal(routes.Buzz,'/app/creative-studio')
+ assert.equal(routes.Growth,'/app/growth')
+ assert(!Object.values(routes).includes('/app/tenant-factory'))
+ for(const product of catalogue) for(const lang of ['en','de','tr','ar','fr']){
+   assert.equal(product.labels[lang],product.labels.en)
+   assert(product.description[lang].trim())
+ }
+})

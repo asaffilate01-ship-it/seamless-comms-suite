@@ -16,7 +16,7 @@ const sizes = {
 };
 
 export function OmniqoraLogo({
-  slogan = "Your business, working as one.",
+  slogan = "One workspace. Every team.",
   theme = "light",
   size = "md",
   className,
@@ -28,7 +28,7 @@ export function OmniqoraLogo({
   return (
     <span className={cn("inline-flex shrink-0 items-center", scale.wrap, className)} aria-label={`OmniQora — ${slogan}`}>
       <img
-        src="/brand/omniqora-original-mark.png"
+        src="/brand/omniqora-mark.svg"
         alt=""
         aria-hidden="true"
         className={cn("shrink-0 object-contain", scale.mark)}
@@ -36,7 +36,7 @@ export function OmniqoraLogo({
       <span className="flex min-w-0 flex-col justify-center">
         <span
           className={cn(
-            "font-display font-bold leading-[0.9] tracking-normal",
+            "font-display font-bold leading-[0.9] tracking-tight",
             scale.name,
             dark ? "text-sidebar-accent-foreground" : "text-foreground",
           )}
@@ -46,7 +46,7 @@ export function OmniqoraLogo({
         {showSlogan ? (
           <span
             className={cn(
-              "mt-1 whitespace-nowrap font-sans font-semibold leading-none tracking-normal",
+              "mt-1 whitespace-nowrap font-sans font-semibold leading-none tracking-tight",
               scale.slogan,
               dark ? "text-sidebar-foreground/70" : "text-muted-foreground",
             )}

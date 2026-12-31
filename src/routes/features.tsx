@@ -14,7 +14,7 @@ export const Route = createFileRoute("/features")({
       { title: "Product — OmniQora" },
       { name: "description", content: "Cases, workflows, consent, partners, AI controls, portal links, analytics — every capability of the OmniQora platform." },
       { property: "og:title", content: "Product — OmniQora" },
-      { property: "og:description", content: "The end-to-end platform behind the OmniQora WhatsApp workflow engine." },
+      { property: "og:description", content: "The end-to-end platform behind OmniQora Connect." },
     ],
   }),
   component: Features,

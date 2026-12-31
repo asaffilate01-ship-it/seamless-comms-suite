@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import {
   Alert,
+  Image,
   FlatList,
   Linking,
   Pressable,
@@ -15,7 +16,13 @@ import workflows from "./workflows.json";
 import pages from "./pages.json";
 const origin = "https://omniqora.itechlounge.co.uk";
 async function open(path) {
-  if (path !== "/" && path !== "/pricing" && !pages.some((row) => row[2] === path)) return;
+  if (
+    path !== "/auth" &&
+    path !== "/" &&
+    path !== "/pricing" &&
+    !pages.some((row) => row[2] === path)
+  )
+    return;
   try {
     await Linking.openURL(origin + path);
   } catch {
@@ -31,9 +38,16 @@ export default function App() {
     [busy, wait] = useState(false);
   const { width, fontScale } = useWindowDimensions();
   const columns = width / fontScale >= 720 ? 2 : 1;
-  const rows = pages.filter((row) =>
-    row.join(" ").toLowerCase().includes(search.trim().toLowerCase()),
-  );
+  const de = language === "de";
+  const rows = pages
+    .filter((row) => row[2] !== "/app/tenant-factory")
+    .map((row) => {
+      const product = workflows.find((w) => w.path === row[2]);
+      return product
+        ? ["OmniQora " + product.labels[language], product.description[language], row[2]]
+        : row;
+    })
+    .filter((row) => row.join(" ").toLowerCase().includes(search.trim().toLowerCase()));
   async function check() {
     if (busy) return;
     wait(true);
@@ -53,12 +67,18 @@ export default function App() {
         throw Error();
       report(
         storage +
-          " storage connections · " +
+          (de ? " Speicherverbindungen · " : " storage connections · ") +
           receivers +
-          " receivers responding. Cached service check only.",
+          (de
+            ? " Empfänger erreichbar. Gespeicherter Prüfstand."
+            : " receivers responding. Cached service check only."),
       );
     } catch {
-      report("Education check unavailable. Please retry.");
+      report(
+        de
+          ? "Lerndienst nicht erreichbar. Bitte erneut versuchen."
+          : "Education check unavailable. Please retry.",
+      );
     } finally {
       clearTimeout(timer);
       wait(false);
@@ -77,12 +97,23 @@ export default function App() {
           ListHeaderComponent={
             <View>
               <View style={s.header}>
-                <Text accessibilityRole="header" style={s.logo}>
-                  OmniQora
+                <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap" }}>
+                  <Image
+                    source={require("./icon.png")}
+                    style={{ width: 48, height: 48 }}
+                    accessible={false}
+                  />
+                  <Text accessibilityRole="header" style={s.logo}>
+                    Omni<Text style={{ color: "#38efda" }}>Qora</Text>
+                  </Text>
+                </View>
+                <Text style={s.copy}>
+                  {de ? "Ein Arbeitsbereich. Alle Teams." : "One workspace. Every team."}
                 </Text>
                 <Text style={s.copy}>
-                  Explore workflows here. Your organisation’s records open in your signed-in
-                  browser.
+                  {de
+                    ? "Ihre Daten öffnen sich nach der Anmeldung im Browser."
+                    : "Your organisation’s records open in your signed-in browser."}
                 </Text>
                 <Pressable
                   accessibilityRole="button"
@@ -91,7 +122,13 @@ export default function App() {
                   style={s.control}
                 >
                   <Text style={{ color: "#95f4ec", fontWeight: "700" }}>
-                    {busy ? "Checking…" : "Check education service"}
+                    {de
+                      ? busy
+                        ? "Prüfung…"
+                        : "Lerndienst prüfen"
+                      : busy
+                        ? "Checking…"
+                        : "Check education service"}
                   </Text>
                 </Pressable>
                 {!!health && (
@@ -103,7 +140,7 @@ export default function App() {
               {!search && (
                 <View style={s.preview}>
                   <Text accessibilityRole="header" style={s.title}>
-                    Workflow preview
+                    {de ? "Abläufe" : "Workflow preview"}
                   </Text>
                   <View style={s.wrap}>
                     {["en", "de", "tr", "ar", "fr"].map((code) => (
@@ -132,6 +169,7 @@ export default function App() {
                     ))}
                   </View>
                   <View accessibilityLiveRegion="polite">
+                    <Text style={s.title}>{workflow.description[language]}</Text>
                     {workflow.steps[language].map((step, i) => (
                       <Text
                         key={step}
@@ -146,13 +184,16 @@ export default function App() {
                     accessibilityRole="link"
                     onPress={() => open(workflow.path)}
                   >
-                    <Text style={s.on}>Open {workflow.labels[language]} ↗</Text>
+                    <Text style={s.on}>
+                      {de ? "Öffnen" : "Open"} · {workflow.labels[language]} ↗
+                    </Text>
                   </Pressable>
                   <View style={s.wrap}>
                     {[
                       ["Website", "/"],
-                      ["Pricing", "/pricing"],
-                      ["Workspace", "/app"],
+                      [de ? "Preise" : "Pricing", "/pricing"],
+                      [de ? "Anmelden" : "Sign in", "/auth"],
+                      [de ? "Arbeitsbereich" : "Workspace", "/app"],
                     ].map(([label, path]) => (
                       <Pressable
                         key={path}
@@ -167,8 +208,8 @@ export default function App() {
                 </View>
               )}
               <TextInput
-                accessibilityLabel="Search divisions"
-                placeholder="Search divisions"
+                accessibilityLabel={de ? "Produkte suchen" : "Search divisions"}
+                placeholder={de ? "Produkte suchen" : "Search divisions"}
                 placeholderTextColor="#555977"
                 value={search}
                 onChangeText={set}
@@ -176,7 +217,13 @@ export default function App() {
               />
             </View>
           }
-          ListEmptyComponent={<Text>No matching division. Try a shorter search.</Text>}
+          ListEmptyComponent={
+            <Text>
+              {de
+                ? "Keine Treffer. Bitte Suche kürzen."
+                : "No matching division. Try a shorter search."}
+            </Text>
+          }
           renderItem={({ item: [name, detail, path] }) => (
             <Pressable
               accessibilityRole="link"
@@ -204,11 +251,11 @@ const s = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: "#edf1ff",
   },
-  active: { backgroundColor: "#223a99" },
+  active: { backgroundColor: "#1645dc" },
   on: { color: "white", fontWeight: "600" },
   ink: { color: "#182954", fontWeight: "600" },
   step: { color: "#102046", marginVertical: 9, fontSize: 16 },
-  header: { backgroundColor: "#0a1633", borderRadius: 22, padding: 22 },
+  header: { backgroundColor: "#0c1635", borderRadius: 22, padding: 22 },
   logo: { fontSize: 30, fontWeight: "700", color: "white" },
   copy: { color: "#e1e4ff", fontSize: 16, marginTop: 10 },
   control: { minHeight: 48, justifyContent: "center" },

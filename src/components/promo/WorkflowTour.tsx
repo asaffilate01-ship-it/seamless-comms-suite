@@ -58,7 +58,7 @@ export function WorkflowTour({ lang }: { lang: PromoLang }) {
               type="button"
               aria-pressed={i === active}
               onClick={() => select(i)}
-              className="flex min-h-14 flex-col items-start justify-center gap-1.5 rounded-xl border border-[#dae0ef] bg-white px-2.5 py-2 text-start text-xs font-semibold text-[#233359] transition-colors hover:border-[#485bee] focus-visible:outline-2 focus-visible:outline-[#4250d1] aria-pressed:border-[#223a99] aria-pressed:bg-[#223a99] aria-pressed:text-white"
+              className="flex min-h-14 flex-col items-start justify-center gap-1.5 rounded-xl border border-[#dae0ef] bg-white px-2.5 py-2 text-start [overflow-wrap:anywhere] text-xs font-semibold text-[#233359] transition-colors hover:border-[#485bee] focus-visible:outline-2 focus-visible:outline-[#4250d1] aria-pressed:border-[#1645dc] aria-pressed:bg-[#1645dc] aria-pressed:text-white"
             >
               <Icon aria-hidden size={19} />
               {w.labels[lang]}
@@ -68,7 +68,8 @@ export function WorkflowTour({ lang }: { lang: PromoLang }) {
       </div>
       <div className="border-t border-[#dbe2f0] bg-white px-5 py-5 sm:px-7">
         <div aria-live="polite" aria-atomic="true">
-          <h3 className="font-display text-2xl font-semibold">{current.labels[lang]}</h3>
+          <h3 className="font-display text-2xl font-semibold">OmniQora {current.labels[lang]}</h3>
+          <p className="mt-1 text-sm text-[#475472]">{current.description[lang]}</p>
           <ol className="my-3">
             {current.steps[lang].map((step, i) => (
               <li

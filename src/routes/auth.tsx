@@ -28,6 +28,8 @@ function AuthPage() {
   const [mode, setMode] = useState<"signin" | "signup" | "request" | "reset">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [visible, showPassword] = useState(false);
+  useEffect(() => showPassword(false), [mode]);
   const [busy, setBusy] = useState(false);
 
   const [notice, setNotice] = useState("");
@@ -35,6 +37,13 @@ function AuthPage() {
   const [recoveryUser, setRecoveryUser] = useState("");
   const [destination] = useState(() => ({ path: "" }));
   useEffect(() => {
+    const callback = new URLSearchParams(window.location.hash.slice(1));
+    if (callback.has("error") || callback.has("error_code")) {
+      window.history.replaceState(window.history.state, "", "/auth");
+      setNotice(
+        "This link expired or could not be verified. Try signing in or request a new link.",
+      );
+    }
     let recovering = false;
     const {
       data: { subscription },
@@ -53,6 +62,11 @@ function AuthPage() {
       .then(async ({ data, error }) => {
         if (!active) return;
         if (error) return setNotice("Your session has expired. Please sign in again.");
+        if (!recovering && callback.get("type") === "recovery") {
+          if (!data.session)
+            setNotice("This recovery link is invalid or expired. Please request a new link.");
+          return;
+        }
         if (!recovering && data.session) {
           const current = await supabase.auth.getUser();
           if (!active || recovering) return;
@@ -98,7 +112,7 @@ function AuthPage() {
         if (error) throw error;
         setPassword("");
         setRecoveryUser("");
-        await navigate({ to: "/app", replace: true });
+        await navigate({ to: (destination.path ||= takeWorkspace()) as "/app", replace: true });
         return;
       }
       if (mode === "signup") {
@@ -226,13 +240,21 @@ function AuthPage() {
               <Label htmlFor="password">Password</Label>
               <Input
                 id="password"
-                type="password"
+                type={visible ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 minLength={mode !== "signin" ? 8 : undefined}
                 autoComplete={mode === "signin" ? "current-password" : "new-password"}
               />
+              <button
+                type="button"
+                className="min-h-11 text-sm font-medium text-primary"
+                aria-controls="password"
+                onClick={() => showPassword(!visible)}
+              >
+                {visible ? "Hide password" : "Show password"}
+              </button>
             </div>
           )}
           <Button type="submit" className="w-full" disabled={busy}>
