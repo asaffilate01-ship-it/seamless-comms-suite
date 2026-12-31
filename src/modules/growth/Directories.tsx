@@ -3,7 +3,18 @@ import { supabase } from "@/integrations/supabase/client";
 import type { StudioBrand } from "./studio.types";
 import { candidates, ukAreas } from "./directoryIndex";
 
+import {
+  areaPrefix,
+  inCoverage,
+  directoryChoices,
+  directoryHost as clean,
+  publicPage,
+} from "./directoryQueue";
+
 const portals: Record<string, string> = {
+  "ukmotoringdirectory.co.uk":
+    "https://www.ukmotoringdirectory.co.uk/applicationt.php",
+  "thecentralbelt.com": "https://thecentralbelt.com/add.html",
   "trustpilot.com": "https://business.trustpilot.com/",
   "dentons.net": "https://www.dentons.net/advertise/create/basic",
   "nationwidepages.co.uk": "https://nationwidepages.co.uk/claim-benefits",
@@ -65,13 +76,6 @@ const card = "min-w-0 rounded-xl border bg-card p-4 sm:p-5 space-y-4";
 const domains = [
   ...new Set([...Object.keys(portals), ...Object.keys(candidates)]),
 ];
-const clean = (v: string) =>
-  v
-    .trim()
-    .toLowerCase()
-    .replace(/^https?:\/\//, "")
-    .replace(/^www\./, "")
-    .replace(/\/$/, "");
 export function Directories({
   brand,
   review,
@@ -86,7 +90,12 @@ export function Directories({
         and administrators.
       </p>
     );
-  return <Desk brand={brand} />;
+  return (
+    <Desk
+      key={[brand.tenantId, brand.id, brand.revision].join(":")}
+      brand={brand}
+    />
+  );
 }
 function Desk({ brand }: { brand: StudioBrand }) {
   const [profile, setProfile] = useState<Profile>({
@@ -100,18 +109,40 @@ function Desk({ brand }: { brand: StudioBrand }) {
   });
   const [mailbox, setMailbox] = useState(""),
     [host, setHost] = useState(""),
-    [area, setArea] = useState("");
+    [gb, setGb] = useState(true),
+    [filter, setFilter] = useState(""),
+    [lookup, setLookup] = useState("");
   const [jobs, setJobs] = useState<Job[] | null>(null),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState("");
   const lock = useRef(false),
     init = useRef(false);
-  const choices = domains.filter((h) => !area || candidates[h]?.includes(area));
   const [batch, setBatch] = useState<string[]>([]);
+  const area = areaPrefix(lookup);
+  const invalid =
+    !!lookup.trim() && (!Object.hasOwn(ukAreas, area) || (gb && area === "BT"));
+  const choices = invalid
+    ? []
+    : directoryChoices(domains, candidates, gb, area, [
+        ...(jobs ?? []).map((j) => j.host),
+        ...batch,
+      ]);
+  const visible = jobs?.filter((j) => !filter || j.state === filter) ?? [];
   const names = [...batch, ...(clean(host) ? [clean(host)] : [])];
+  const outside = names.some(
+    (h) =>
+      !inCoverage(Object.hasOwn(candidates, h) ? candidates[h] : undefined, gb),
+  );
   const duplicate =
-    jobs?.some((j) => names.includes(j.host)) ||
+    jobs?.some((j) => names.includes(clean(j.host))) ||
     new Set(names).size !== names.length;
+  const blocked =
+    busy ||
+    duplicate ||
+    outside ||
+    invalid ||
+    !names.length ||
+    names.length > 20;
   const [plan, setPlan] = useState<{
     status: string;
     mail?: string[];
@@ -181,6 +212,7 @@ function Desk({ brand }: { brand: StudioBrand }) {
       if (op === "draft" || op === "batch") {
         setHost("");
         setBatch([]);
+        setFilter("");
       }
       setNotice(
         op === "list"
@@ -230,7 +262,11 @@ function Desk({ brand }: { brand: StudioBrand }) {
       </header>
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <span>
-          Directory automation · {plan?.status ?? "Connection unavailable"}{" "}
+          {plan
+            ? "Directory automation · " + plan.status
+            : jobs
+              ? "Manual queue available · Automation status unavailable"
+              : "Checking directory access"}{" "}
           {plan?.amount}
         </span>
         {plan && (
@@ -285,7 +321,7 @@ function Desk({ brand }: { brand: StudioBrand }) {
             className={card}
             onSubmit={(e) => {
               e.preventDefault();
-              if (!names.length) return;
+              if (blocked) return;
               void run(names.length > 1 ? "batch" : "draft", {
                 ...(names.length > 1 ? { hosts: names } : { host: names[0] }),
                 mailbox: mailbox.trim().toLowerCase(),
@@ -359,22 +395,59 @@ function Desk({ brand }: { brand: StudioBrand }) {
               password here.
             </p>
             <label className="block text-sm font-medium">
-              Find UK candidates by postcode area
+              Service area
               <select
                 className={input}
-                value={area}
+                value={gb ? "gb" : "uk"}
                 onChange={(e) => {
-                  setArea(e.target.value);
-                  setHost("");
+                  setGb(e.target.value === "gb");
+                  setLookup("");
                 }}
               >
-                <option value="">All areas</option>
-                {Object.entries(ukAreas).map(([code, town]) => (
-                  <option key={code} value={code}>
-                    {code} · {town}
-                  </option>
-                ))}
+                <option value="gb">
+                  Great Britain · England, Wales and Scotland
+                </option>
+                <option value="uk">
+                  United Kingdom · Includes Northern Ireland
+                </option>
               </select>
+            </label>
+            <label className="block text-sm font-medium">
+              Find directories by postcode area or district
+              <input
+                type="search"
+                autoComplete="off"
+                className={input}
+                value={lookup}
+                list="postcode-areas"
+                placeholder="All areas · e.g. LU or LU2"
+                maxLength={8}
+                aria-invalid={invalid}
+                onChange={(e) => {
+                  setLookup(e.target.value);
+                  setHost("");
+                }}
+              />
+              <datalist id="postcode-areas">
+                {Object.entries(ukAreas)
+                  .filter(([code]) => !gb || code !== "BT")
+                  .map(([code, town]) => (
+                    <option key={code} value={code}>
+                      {town}
+                    </option>
+                  ))}
+              </datalist>
+              <span
+                className="block text-sm font-normal text-muted-foreground"
+                aria-live="polite"
+              >
+                {invalid
+                  ? "Choose a postcode area within the selected region."
+                  : area
+                    ? area + " · " + ukAreas[area] + " · Area matches only"
+                    : "National and local candidates"}{" "}
+                · This search stays on this device.
+              </span>
             </label>
             <label className="block text-sm font-medium">
               Directory domain
@@ -393,15 +466,17 @@ function Desk({ brand }: { brand: StudioBrand }) {
               ))}
             </datalist>
             <p className="text-sm">
-              {duplicate
-                ? "Directory already selected or in the queue. Check its history."
-                : choices.length +
-                  " candidate domains. Check local eligibility, privacy and free access before approval."}
+              {outside
+                ? "Remove Northern Ireland-only directories from this selection."
+                : duplicate
+                  ? "Directory already selected or in the queue. Check its history."
+                  : choices.length +
+                    " candidate domains. Check local eligibility, privacy and free access before approval."}
             </p>
             <button
               className={action}
               type="button"
-              disabled={busy || !clean(host) || duplicate || batch.length >= 20}
+              disabled={blocked || !clean(host)}
               onClick={() => {
                 setBatch(names);
                 setHost("");
@@ -426,10 +501,7 @@ function Desk({ brand }: { brand: StudioBrand }) {
                 ))}
               </div>
             )}
-            <button
-              className={primary}
-              disabled={busy || duplicate || !names.length || names.length > 20}
-            >
+            <button className={primary} disabled={blocked}>
               {names.length > 1
                 ? "Save " + names.length + " drafts"
                 : "Save draft"}
@@ -444,12 +516,34 @@ function Desk({ brand }: { brand: StudioBrand }) {
               sites need manual registration. A verification email alone does
               not prove publication.
             </p>
+            {jobs.length > 0 && (
+              <label className="block text-sm font-medium">
+                Filter by registration status
+                <select
+                  className={input}
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                >
+                  <option value="">All listings ({jobs.length})</option>
+                  {Object.entries(stages).map(([state, title]) => (
+                    <option key={state} value={state}>
+                      {title} ({jobs.filter((j) => j.state === state).length})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {jobs.length > 0 && !visible.length && (
+              <p role="status">
+                No listings at this stage. Choose another status.
+              </p>
+            )}
             {!jobs.length && (
               <p className={card}>
                 Save the first draft to review exactly what will be shared.
               </p>
             )}
-            {jobs.map((j) => (
+            {visible.map((j) => (
               <article className={card} key={j.id + ":" + j.version}>
                 <h4 className="font-semibold">{j.host}</h4>
                 <p className="text-sm font-medium">
@@ -477,6 +571,12 @@ function Desk({ brand }: { brand: StudioBrand }) {
                     Permission ends{" "}
                     {new Date(j.expires).toLocaleString("en-GB")}. Check the
                     directory before resubmitting.
+                  </p>
+                )}
+                {j.history[0]?.action.startsWith("Imported ") && (
+                  <p className="text-sm text-muted-foreground">
+                    {j.history[0].action}. Details below are a business profile
+                    for reuse. The original submission may differ.
                   </p>
                 )}
                 <p>
@@ -535,7 +635,18 @@ function Desk({ brand }: { brand: StudioBrand }) {
                       Owner handles email verification. Forwarding is off.
                     </p>
                   ))}
-                {j.receipt && <p>Recorded page · {j.receipt}</p>}
+                {j.state === "published" &&
+                  j.receipt &&
+                  publicPage(j.host, j.receipt) && (
+                    <a
+                      className="inline-flex min-h-11 items-center underline"
+                      href={j.receipt}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      View public listing on {j.host}
+                    </a>
+                  )}
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
