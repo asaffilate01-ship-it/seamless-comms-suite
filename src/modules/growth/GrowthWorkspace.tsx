@@ -1,3 +1,4 @@
+import { Prospects } from "./Prospects";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -612,7 +613,7 @@ function BrandWorkspace({
 
   return (
     <Tabs value={tab} onValueChange={setTab} className="space-y-5">
-      <TabsList className="grid h-auto w-full grid-cols-3 gap-1 p-1.5 sm:w-auto sm:max-w-xl">
+      <TabsList className={scope.productKey === "omniqora" ? "grid h-auto w-full grid-cols-2 gap-1 p-1.5 md:grid-cols-4" : "grid h-auto w-full grid-cols-3 gap-1 p-1.5 sm:w-auto sm:max-w-xl"}>
         <TabsTrigger value="brand" className="gap-2 px-2 py-2" aria-label="Brand and sources">
           <BookOpen className="hidden h-4 w-4 sm:block" />
           <span className="sm:hidden">Brand</span>
@@ -628,7 +629,20 @@ function BrandWorkspace({
           <span className="sm:hidden">Review</span>
           <span className="hidden sm:inline">Review & handoff</span>
         </TabsTrigger>
+        {scope.productKey === "omniqora" && <TabsTrigger value="prospects" className="py-2">Prospects</TabsTrigger>}
       </TabsList>
+      {scope.productKey === "omniqora" && (
+        <TabsContent value="prospects">
+          {brand && campaign ? (
+            <Prospects key={[scope.tenantId, brand.id, brand.revision, campaign.id, campaign.revision].join(":")}
+              brand={brand} campaign={campaign} review={data.access.canReview} />
+          ) : (
+            <Button onClick={() => setTab(brand ? "campaigns" : "brand")}>
+              {brand ? "Create a campaign brief first" : "Save a brand first"}
+            </Button>
+          )}
+        </TabsContent>
+      )}
       <TabsContent value="brand" forceMount className="mt-0 data-[state=inactive]:hidden">
         <div className="grid items-start gap-5 xl:grid-cols-[1.05fr_1fr]">
           <BrandEditor
