@@ -241,7 +241,7 @@ function Bubble({ side, children }: { side: "in" | "out" | "ai"; children: React
       : "ml-auto bg-primary text-primary-foreground";
   return (
     <div className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-sm shadow-sm ${styles}`}>
-      {side === "ai" && <div className="mb-0.5 text-[10px] font-medium uppercase tracking-wide text-primary">AI · Aida</div>}
+      {side === "ai" && <div className="mb-0.5 text-[10px] font-medium uppercase tracking-wide text-primary">OmniQora Intelligence</div>}
       {children}
     </div>
   );
