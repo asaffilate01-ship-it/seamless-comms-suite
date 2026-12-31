@@ -22,7 +22,7 @@ import { exams } from "./intelligence.mjs";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { DatabaseSync } from "node:sqlite";
-import { createHash } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { operations } from "./operations.mjs";
 import { pack } from "../curriculum/pilots.mjs";
@@ -466,6 +466,14 @@ export function delivery(config, send = fetch, readSource) {
         const schedules = ["session","moveSession"].includes(action);
         if(schedules && org==="unipathway" && config.runs[id].scheduleLecture)check(false);
         if(action==="enrol" || schedules)check(!releaseIssues(scope,id,course).length);
+        if(["tdMove","tdCancel","tdDecline"].includes(action)){
+          const proof=headers.get("x-td-plan");
+          check(typeof config.tdPlanKey==="string" && /^[a-f0-9]{64}$/.test(config.tdPlanKey) &&
+            typeof proof==="string" && /^[a-f0-9]{64}$/.test(proof) &&
+            timingSafeEqual(Buffer.from(config.tdPlanKey),Buffer.from(proof)) &&
+            org==="traindirekt" && config.requireRelease===true && config.runs[id].trainDirektReview===true &&
+            actor.role==="tutor" && config.planning && !releaseIssues(scope,id,course).length);
+        }
         if (action === "enrol" && config.runs[id].requireAdmission === true)
           check(accounts.view(id, actor).admission === "accepted");
 
@@ -665,10 +673,9 @@ if (
   process.umask(0o077);
   const e = process.env;
   if(!e.EDU_LRS_URL||!e.EDU_LRS_WRITE_KEY)throw Error('Central LRS connection required')
-  const svc = delivery({...runtime(e),lrs:{url:e.EDU_LRS_URL,key:e.EDU_LRS_WRITE_KEY}});
+  const svc = delivery({...runtime(e),tdPlanKey:e.TD_PLAN_KEY,lrs:{url:e.EDU_LRS_URL,key:e.EDU_LRS_WRITE_KEY}});
   httpService(svc).listen(
     Number(e.PORT || 3041),
     e.RENDER === "true" || e.EDU_BIND_ALL === "true" ? "0.0.0.0" : "127.0.0.1",
   );
 }
-

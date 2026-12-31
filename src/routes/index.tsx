@@ -1,3 +1,4 @@
+import {WorkflowTour} from "@/components/promo/WorkflowTour";
 import {takeWorkspace} from "@/components/app/return-path";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,7 +12,6 @@ import {
   ChartNoAxesCombined,
   Check,
   ChevronDown,
-  KeyRound,
   MessagesSquare,
   Network,
   ShieldCheck,
@@ -248,9 +248,9 @@ function UnifiedHome() {
         <ProductPreview lang={lang} />
 
         <WaysToWork lang={lang} />
-        <PricingSection lang={lang} onCta={() => scrollToSection("access")} />
+        <PricingSection lang={lang} />
         <Faq />
-        <AccessSection />
+        <ContactSection />
       </main>
       <PromoFooter />
       <PromoBottomNav />
@@ -266,41 +266,22 @@ function scrollToSection(id: string) {
 function Hero() {
   const { c, lang } = usePromo();
   const copy = mergedCopy[lang];
+  const open = {en:"Open workspace",de:"Arbeitsbereich öffnen",fr:"Ouvrir mon espace",tr:"Çalışma alanını aç",ar:"افتح مساحة العمل"}[lang];
   return (
-    <section id="top" className="relative overflow-hidden border-b border-border/70">
-      <div className="absolute inset-0 bg-grid opacity-30" />
-      <div className="relative mx-auto grid min-h-[680px] max-w-7xl gap-14 px-6 pb-20 pt-16 lg:grid-cols-[1.12fr_0.88fr] lg:items-center lg:py-24">
-        <div className="max-w-3xl">
-          <p className="mb-6 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.16em] text-sidebar-primary">
-            <span className="h-2 w-2 rounded-full bg-accent" />{copy.eyebrow}
-          </p>
-          <h1 className="font-display text-5xl font-semibold leading-[1.04] text-foreground sm:text-6xl lg:text-7xl">
-            {c.hero.titleA}
-            <span className="block text-sidebar-primary">{c.hero.titleB}</span>
+    <section id="top" className="border-b border-border bg-[#0a1633]">
+      <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-12 sm:px-8 sm:py-16 lg:grid-cols-[1fr_1.02fr] lg:gap-14 lg:py-20">
+        <div className="min-w-0">
+          <p className="mb-6 text-xs font-semibold uppercase tracking-[0.14em] text-[#86e5d8]">{copy.eyebrow}</p>
+          <h1 className="font-display text-[clamp(2.5rem,5vw,4.6rem)] font-semibold leading-[1.05] tracking-[-0.04em] text-white [overflow-wrap:anywhere]">
+            {c.hero.titleA} <span className="block text-[#b8c6ff]">{c.hero.titleB}</span>
           </h1>
-          <p className="mt-7 max-w-2xl text-base leading-8 text-muted-foreground sm:text-lg">{c.hero.sub}</p>
-          <div className="mt-9 flex flex-wrap gap-3">
-            <Button size="lg" onClick={() => scrollToSection("access")} className="h-12 rounded-lg bg-primary px-6 shadow-glow hover:bg-primary/90">
-              {c.hero.ctaPrimary}<ArrowRight />
-            </Button>
-            <Button size="lg" variant="outline" onClick={() => scrollToSection("services")} className="h-12 rounded-lg border-border bg-surface/50 px-6 hover:bg-surface-2">
-              {copy.servicesTitle}
-            </Button>
-          </div>
-          <ul className="mt-9 flex flex-wrap gap-x-6 gap-y-3">
-            {c.hero.trust.map((item) => <li key={item} className="flex items-center gap-2 text-xs text-muted-foreground"><Check className="h-4 w-4 text-accent" />{item}</li>)}
-          </ul>
-        </div>
-        <div className="relative lg:translate-y-8">
-          <div className="absolute inset-8 bg-primary/20 blur-3xl" />
-          <div className="relative overflow-hidden rounded-2xl border border-border bg-surface/70 p-4 shadow-premium backdrop-blur-xl sm:p-6">
-            <div className="mb-5 flex items-center justify-between border-b border-border pb-4">
-              <span className="flex gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-destructive/70" /><i className="h-2.5 w-2.5 rounded-full bg-warning/70" /><i className="h-2.5 w-2.5 rounded-full bg-success/70" /></span>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">OmniQora One</span>
-            </div>
-            <WebAppMockup />
+          <p className="mt-6 max-w-lg text-lg leading-8 text-[#c2cee5]">{c.hero.sub}</p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <a href="#workflows" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#a2eddf] px-5 py-3 font-semibold text-[#0b2335] hover:bg-white" onClick={() => document.getElementById("workflows")?.focus({preventScroll:true})}>{c.hero.ctaPrimary}<ArrowRight size={18}/></a>
+            <a href="/app" className="inline-flex min-h-12 items-center rounded-xl border border-[#6b7c9e] px-5 py-3 font-semibold text-white hover:bg-white/10">{open}</a>
           </div>
         </div>
+        <WorkflowTour lang={lang}/>
       </div>
     </section>
   );
@@ -414,8 +395,19 @@ function Faq() {
   return <section id="faq" className="scroll-mt-24 border-y border-border py-20 sm:py-28"><div className="mx-auto max-w-4xl px-6"><h2 className="font-display text-4xl font-semibold sm:text-5xl">{c.faq.title}</h2><p className="mt-4 text-muted-foreground">{c.faq.sub}</p><div className="mt-10 divide-y divide-border border-y border-border">{c.faq.items.map((item, index) => { const expanded = open === index; return <div key={item.q}><button type="button" onClick={() => setOpen(expanded ? null : index)} className="flex w-full items-center justify-between gap-6 py-6 text-start" aria-expanded={expanded}><span className="font-semibold">{item.q}</span><ChevronDown className={`h-5 w-5 shrink-0 text-sidebar-primary transition ${expanded ? "rotate-180" : ""}`} /></button>{expanded && <p className="max-w-3xl pb-6 text-sm leading-7 text-muted-foreground">{item.a}</p>}</div>; })}</div></div></section>;
 }
 
-function AccessSection() {
-  const { c } = usePromo();
-  const navigate = useNavigate();
-  return <section id="access" className="scroll-mt-24 bg-primary py-20 sm:py-24"><div className="mx-auto grid max-w-7xl gap-12 px-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-center"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary-foreground/70">OMNIQORA</p><h2 className="mt-4 max-w-2xl font-display text-4xl font-semibold text-primary-foreground sm:text-5xl">{c.cta.title}</h2><p className="mt-5 max-w-xl leading-7 text-primary-foreground/75">{c.cta.sub}</p><Button asChild variant="secondary" size="lg" className="mt-8 h-12 rounded-lg"><a href="mailto:hallo@omniqora.com?subject=OmniQora%20enquiry">{c.cta.button}<ArrowRight /></a></Button></div><div className="border border-primary-foreground/20 bg-background/10 p-6 backdrop-blur"><div className="flex items-center gap-2 text-sm font-semibold text-primary-foreground"><KeyRound className="h-4 w-4" />Workspace</div><p className="mt-3 text-sm leading-6 text-primary-foreground/70">Sign in to your OmniQora workspace.</p><Button type="button" onClick={() => navigate({ to: "/auth" })} variant="secondary" className="mt-5 h-11 w-full rounded-md">Sign in<ArrowRight /></Button></div></div></section>;
+function ContactSection() {
+  const { c, lang } = usePromo();
+  const signIn = {en:"Sign in",de:"Anmelden",tr:"Giriş yap",ar:"تسجيل الدخول",fr:"Connexion"}[lang];
+  return <section id="access" className="scroll-mt-24 bg-[#132654]">
+    <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-8 px-6 py-16">
+      <div className="max-w-2xl">
+        <h2 className="font-display text-3xl font-semibold leading-tight text-white sm:text-4xl">{c.cta.title}</h2>
+        <p className="mt-4 text-[#d4dff4]">{c.cta.sub}</p>
+      </div>
+      <div className="flex flex-wrap gap-3">
+        <a className="rounded-xl bg-white px-5 py-3 font-semibold text-[#142551]" href="mailto:hallo@omniqora.com?subject=OmniQora%20enquiry">{c.cta.button}</a>
+        <a className="rounded-xl border border-[#9cacd5] px-5 py-3 font-semibold text-white" href="/auth">{signIn}</a>
+      </div>
+    </div>
+  </section>;
 }

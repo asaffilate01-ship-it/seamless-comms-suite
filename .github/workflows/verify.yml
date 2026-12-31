@@ -96,6 +96,8 @@ jobs:
         run: bun run test:travel-sites
       - name: Verify TraveNexa tenant-isolated landlord supplier gateway
         run: bun run test:travel-core
+      - name: Growth, social moderation and cross-platform launch checks
+        run: node --test --test-concurrency=1 verification/ui/commercial.test.mjs verification/growth-research.test.mjs verification/growth-directories.test.mjs verification/social-desk.test.mjs
       - run: bun run test:security
       - name: Growth runtime, tenant isolation and product gateway
         run: bun run test:growth

@@ -899,6 +899,8 @@ function ControlPlane() {
               title="Ecosystem add-ons"
               description="Attach another SaaS capability without copying its authoritative data. Each card shows the integration mode and data boundary."
             />
+            {catalogue.data?.addonCatalogueAvailable === false || detail.data?.addonCatalogueAvailable === false ?
+              <p role="status" className="mt-3 text-sm">Add-ons are unavailable in this installation. Core products and services are listed separately.</p> :
             <div className="mt-3 grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
               {(catalogue.data?.ecosystemAddons ?? [])
                 .filter((addon) => enabledProducts.has(addon.host_product_key))
@@ -971,7 +973,7 @@ function ControlPlane() {
                   </CardContent>
                 </Card>
               )}
-            </div>
+            </div>}
           </section>
 
           <ProductConnections

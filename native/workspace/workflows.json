@@ -1,0 +1,298 @@
+[
+  {
+    "path": "/app/growth",
+    "labels": {
+      "en": "Growth",
+      "de": "Wachstum",
+      "tr": "Büyüme",
+      "ar": "النمو",
+      "fr": "Croissance"
+    },
+    "steps": {
+      "en": [
+        "Review prospects",
+        "Choose a directory",
+        "Approve a listing"
+      ],
+      "de": [
+        "Kontakte prüfen",
+        "Verzeichnis wählen",
+        "Eintrag freigeben"
+      ],
+      "fr": [
+        "Examiner les prospects",
+        "Choisir un annuaire",
+        "Valider la fiche"
+      ],
+      "tr": [
+        "Adayları incele",
+        "Dizin seç",
+        "Kaydı onayla"
+      ],
+      "ar": [
+        "راجع العملاء المحتملين",
+        "اختر دليلاً",
+        "اعتمد الإدراج"
+      ]
+    }
+  },
+  {
+    "path": "/app/creative-studio",
+    "labels": {
+      "en": "Studio",
+      "de": "Kreativstudio",
+      "tr": "Stüdyo",
+      "ar": "الاستوديو",
+      "fr": "Création"
+    },
+    "steps": {
+      "en": [
+        "Prepare the brief",
+        "Check media rights",
+        "Review the post"
+      ],
+      "de": [
+        "Briefing erstellen",
+        "Medienrechte prüfen",
+        "Beitrag prüfen"
+      ],
+      "fr": [
+        "Préparer le brief",
+        "Vérifier les droits",
+        "Relire la publication"
+      ],
+      "tr": [
+        "Özeti hazırla",
+        "Hakları doğrula",
+        "Gönderiyi incele"
+      ],
+      "ar": [
+        "جهز الملخص",
+        "تحقق من الحقوق",
+        "راجع المنشور"
+      ]
+    }
+  },
+  {
+    "path": "/app/whatsapp",
+    "labels": {
+      "en": "WhatsApp",
+      "de": "WhatsApp",
+      "tr": "WhatsApp",
+      "ar": "واتساب",
+      "fr": "WhatsApp"
+    },
+    "steps": {
+      "en": [
+        "Choose a business",
+        "Assign the conversation",
+        "Review the reply"
+      ],
+      "de": [
+        "Unternehmen wählen",
+        "Gespräch zuweisen",
+        "Antwort prüfen"
+      ],
+      "fr": [
+        "Choisir une entreprise",
+        "Attribuer le fil",
+        "Relire la réponse"
+      ],
+      "tr": [
+        "İşletme seç",
+        "Görüşmeyi ata",
+        "Yanıtı incele"
+      ],
+      "ar": [
+        "اختر النشاط",
+        "عيّن المحادثة",
+        "راجع الرد"
+      ]
+    }
+  },
+  {
+    "path": "/app/education",
+    "labels": {
+      "en": "Education",
+      "de": "Bildung",
+      "tr": "Eğitim",
+      "ar": "التعليم",
+      "fr": "Formation"
+    },
+    "steps": {
+      "en": [
+        "Choose a school",
+        "Review teaching materials",
+        "Map the cohort"
+      ],
+      "de": [
+        "Schule wählen",
+        "Lehrmittel prüfen",
+        "Gruppe zuordnen"
+      ],
+      "fr": [
+        "Choisir une école",
+        "Vérifier les supports",
+        "Associer le groupe"
+      ],
+      "tr": [
+        "Okul seç",
+        "Materyalleri incele",
+        "Grubu eşleştir"
+      ],
+      "ar": [
+        "اختر المدرسة",
+        "راجع المواد",
+        "حدد المجموعة"
+      ]
+    }
+  },
+  {
+    "path": "/app/transformation",
+    "labels": {
+      "en": "M&A",
+      "de": "M&A",
+      "tr": "Birleşme",
+      "ar": "الاستحواذ",
+      "fr": "Acquisitions"
+    },
+    "steps": {
+      "en": [
+        "Review the evidence",
+        "Reconcile costs",
+        "Record a decision"
+      ],
+      "de": [
+        "Belege prüfen",
+        "Kosten abgleichen",
+        "Entscheidung erfassen"
+      ],
+      "fr": [
+        "Vérifier les pièces",
+        "Rapprocher les coûts",
+        "Consigner une décision"
+      ],
+      "tr": [
+        "Belgeleri incele",
+        "Maliyetleri karşılaştır",
+        "Kararı kaydet"
+      ],
+      "ar": [
+        "راجع الأدلة",
+        "طابق التكاليف",
+        "سجّل القرار"
+      ]
+    }
+  },
+  {
+    "path": "/app/finance-connectors",
+    "labels": {
+      "en": "Accounts",
+      "de": "Finanzen",
+      "tr": "Finans",
+      "ar": "الحسابات",
+      "fr": "Comptes"
+    },
+    "steps": {
+      "en": [
+        "Choose a provider",
+        "Check the connection",
+        "Reconcile the statement"
+      ],
+      "de": [
+        "Anbieter wählen",
+        "Verbindung prüfen",
+        "Kontoauszug abgleichen"
+      ],
+      "fr": [
+        "Choisir un fournisseur",
+        "Vérifier la connexion",
+        "Rapprocher le relevé"
+      ],
+      "tr": [
+        "Sağlayıcı seç",
+        "Bağlantıyı denetle",
+        "Hesap özetini karşılaştır"
+      ],
+      "ar": [
+        "اختر المزوّد",
+        "تحقق من الاتصال",
+        "طابق الكشف"
+      ]
+    }
+  },
+  {
+    "path": "/app/tenant-factory",
+    "labels": {
+      "en": "SaaS Factory",
+      "de": "SaaS Factory",
+      "tr": "Fabrika",
+      "ar": "المصنع",
+      "fr": "Fabrique"
+    },
+    "steps": {
+      "en": [
+        "Select a product",
+        "Assign a workspace",
+        "Verify connections"
+      ],
+      "de": [
+        "Produkt wählen",
+        "Bereich zuordnen",
+        "Verbindungen prüfen"
+      ],
+      "fr": [
+        "Choisir un produit",
+        "Attribuer un espace",
+        "Vérifier les connexions"
+      ],
+      "tr": [
+        "Ürün seç",
+        "Çalışma alanı ata",
+        "Bağlantıları denetle"
+      ],
+      "ar": [
+        "اختر المنتج",
+        "عيّن مساحة العمل",
+        "تحقق من الاتصالات"
+      ]
+    }
+  },
+  {
+    "path": "/app/ai-employees",
+    "labels": {
+      "en": "AI workforce",
+      "de": "KI-Team",
+      "tr": "Yapay zekâ",
+      "ar": "الذكاء الاصطناعي",
+      "fr": "IA"
+    },
+    "steps": {
+      "en": [
+        "Choose an agent",
+        "Set permissions",
+        "Review the result"
+      ],
+      "de": [
+        "Agent wählen",
+        "Rechte festlegen",
+        "Ergebnis prüfen"
+      ],
+      "fr": [
+        "Choisir un agent",
+        "Définir les droits",
+        "Vérifier le résultat"
+      ],
+      "tr": [
+        "Temsilci seç",
+        "Yetkileri belirle",
+        "Sonucu incele"
+      ],
+      "ar": [
+        "اختر الوكيل",
+        "حدد الصلاحيات",
+        "راجع النتيجة"
+      ]
+    }
+  }
+]

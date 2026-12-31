@@ -34,7 +34,7 @@ const de: PricingCopy = {
   unlimited: "individuell",
   custom: "Auf Anfrage",
   most: "Beliebteste",
-  cta: "Zugang anfordern",
+  cta: "Arbeitsbereich öffnen",
   ctaEnterprise: "Vertrieb kontaktieren",
   plans: {
     starter: {
@@ -99,7 +99,7 @@ const en: PricingCopy = {
   unlimited: "custom",
   custom: "Custom",
   most: "Most popular",
-  cta: "Request access",
+  cta: "Open workspace",
   ctaEnterprise: "Talk to sales",
   plans: {
     starter: { name: "Starter", fit: "Owner-led", features: ["Shared inbox", "Contacts & cases", "Basic automation", "AI summaries (allowance)"] },
@@ -144,7 +144,7 @@ const tr: PricingCopy = {
   unlimited: "özel",
   custom: "Talebe göre",
   most: "En popüler",
-  cta: "Erişim talep et",
+  cta: "Çalışma alanını aç",
   ctaEnterprise: "Satışla görüşün",
   plans: {
     starter: { name: "Starter", fit: "Tek kişilik işletme", features: ["Ortak gelen kutusu", "Kişiler ve vakalar", "Temel otomasyon", "AI özetleri (kota)"] },
@@ -189,7 +189,7 @@ const ar: PricingCopy = {
   unlimited: "مخصص",
   custom: "حسب الطلب",
   most: "الأكثر اختياراً",
-  cta: "اطلب الوصول",
+  cta: "افتح مساحة العمل",
   ctaEnterprise: "تحدّث مع المبيعات",
   plans: {
     starter: { name: "Starter", fit: "أعمال فردية", features: ["صندوق وارد مشترك", "جهات الاتصال والحالات", "أتمتة أساسية", "ملخصات ذكاء اصطناعي (حصة)"] },
@@ -234,7 +234,7 @@ const fr: PricingCopy = {
   unlimited: "sur mesure",
   custom: "Sur demande",
   most: "Le plus choisi",
-  cta: "Demander un accès",
+  cta: "Ouvrir mon espace",
   ctaEnterprise: "Contacter le service commercial",
   plans: {
     starter: { name: "Starter", fit: "Indépendants", features: ["Boîte partagée", "Contacts et dossiers", "Automatisations de base", "Résumés IA (quota)"] },

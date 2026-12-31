@@ -1,3 +1,4 @@
+import {LaunchInventory} from "@/components/app/LaunchInventory";
 import { PortfolioServices } from "@/components/PortfolioServices";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -74,6 +75,7 @@ function Overview() {
       }
     >
       <DivisionDirectory />
+      {tenantId && (role==="admin" || role==="owner") && <LaunchInventory key={tenantId} tenantId={tenantId}/>}
       {!tenantLoading && !tenantId ? <p role="alert">Workspace unavailable. <a href="/app" className="underline">Reload workspace</a></p> :
        failed ? <div role="alert">Dashboard unavailable. <Button variant="outline" onClick={()=>refresh(n=>n+1)}>Retry</Button></div> :
        busy || !dash ? (
