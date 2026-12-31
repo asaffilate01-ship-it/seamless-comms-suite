@@ -66,9 +66,9 @@ export const archives:Record<string,Archive> = {
   }
 }
 export const batches:Record<string,string> = {
-  "e3fa8def1fff9c9580991c19d164c38f911188872365e19a9d509b8489683262": "unipathway",
-  "e53b87ad8626a15ea68cdda2e72110f538230a510b2bde532878a458154ae76f": "traindirekt",
-  "44dda2bfebff607095ad6501573c9de7cb3dad6a6a08bee79b83396a7eaf30c0": "skillfinch",
+  "78f695cff978306e6805bf90d8cc9e71b228c293684663df1adbf999b8229071": "unipathway",
+  "da7e21120fe5bef0b9685a150f18d8c1d1333ca87c6deedbc3622956f33f517f": "traindirekt",
+  "e9e6b71932ab26b64080295b596a65c835f898aabaaa8919b87880c524ba05b9": "skillfinch",
   "8ee9025e808ea01d867275e4eb8c30a94541809718fa982f1e1d469bb26901bb": "skillfinch",
   "2d2ef9941499006ba94d7a1350fe315afa011e32dde57cd11edf8e63c90f75ef": "unipathway",
   "c5bbfa6e40e412d918f25e14f3cacb6b032db4eda7fd26779f9624813578ff12": "traindirekt"
