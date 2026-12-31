@@ -1,3 +1,4 @@
+import { educationCounts, educationSummary } from "./education";
 import React, { useState } from "react";
 import {
   Alert,
@@ -34,7 +35,7 @@ export default function App() {
   const [language, languageTo] = useState("en");
   const workflow = workflows[tour];
   const [search, set] = useState(""),
-    [health, report] = useState(""),
+    [health, report] = useState(null),
     [busy, wait] = useState(false);
   const { width, fontScale } = useWindowDimensions();
   const columns = width / fontScale >= 720 ? 2 : 1;
@@ -51,34 +52,20 @@ export default function App() {
   async function check() {
     if (busy) return;
     wait(true);
+    report(null);
     const controller = new AbortController(),
-      timer = setTimeout(() => controller.abort(), 10000);
+      timer = setTimeout(() => controller.abort(), 18000);
     try {
       const res = await fetch(origin + "/api/education/v1", {
         signal: controller.signal,
         credentials: "omit",
+        redirect: "error",
+        cache: "no-store",
       });
       if (!res.ok) throw Error();
-      const { storage, receivers } = await res.json();
-      if (
-        ![storage, receivers].every((n) => Number.isInteger(n) && n >= 0 && n <= 10) ||
-        receivers > storage
-      )
-        throw Error();
-      report(
-        storage +
-          (de ? " Speicherverbindungen · " : " storage connections · ") +
-          receivers +
-          (de
-            ? " Empfänger erreichbar. Gespeicherter Prüfstand."
-            : " receivers responding. Cached service check only."),
-      );
+      report(educationCounts(await res.json()));
     } catch {
-      report(
-        de
-          ? "Lerndienst nicht erreichbar. Bitte erneut versuchen."
-          : "Education check unavailable. Please retry.",
-      );
+      report("error");
     } finally {
       clearTimeout(timer);
       wait(false);
@@ -133,7 +120,11 @@ export default function App() {
                 </Pressable>
                 {!!health && (
                   <Text accessibilityLiveRegion="polite" style={s.copy}>
-                    {health}
+                    {health === "error"
+                      ? de
+                        ? "Lerndienst nicht erreichbar. Bitte erneut versuchen."
+                        : "Education check unavailable. Please retry."
+                      : educationSummary(health, de)}
                   </Text>
                 )}
               </View>

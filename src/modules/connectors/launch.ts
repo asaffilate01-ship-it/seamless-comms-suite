@@ -4,13 +4,18 @@ const checks = [
   ["Factory products", "tenant_products", "/app/tenant-factory"],
   ["Service assignments", "tenant_services", "/app/tenant-factory"],
   ["Provider bindings", "provider_bindings", "/app/connector-hub"],
-  ["Connector checks", "connector_health_checks", "/app/connector-hub"],
+  ["Messaging staff assignments", "connect_staff_access", "/app/whatsapp"],
+  ["Order channels", "order_intake_channels", "/app/order-intake"],
   ["WhatsApp channels", "whatsapp_channel_status", "/app/whatsapp"],
   ["Growth brands", "growth_studio_brands", "/app/growth"],
   ["Creative brand kits", "creative_brand_kits", "/app/creative-studio"],
-  ["Teaching institutions", "education_institutions", "/app/education"],
+  ["Growth campaigns", "growth_studio_campaigns", "/app/growth"],
+  ["Campaign evidence", "growth_studio_campaign_evidence", "/app/growth"],
+  ["Practice engagements", "practice_engagements", "/app/practice"],
+  ["Practice audit entries", "practice_work_audit", "/app/practice"],
+  ["Signed finance receipts", "treasury_signed_source_receipts", "/app/treasury-analyst"],
   ["AI team", "ai_employees", "/app/ai-employees"],
-  ["Power BI connections", "bi_powerbi_connections", "/app/analytics"],
+  ["Analytics runs", "bi_powerbi_runs", "/app/analytics"],
 ] as const;
 
 // Never read payloads, credentials or personal records. RLS remains authoritative.

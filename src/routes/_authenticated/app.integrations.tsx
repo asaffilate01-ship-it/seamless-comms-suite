@@ -1,3 +1,4 @@
+import {educationCounts,educationSummary,institutions} from "../../../native/workspace/education";
 import {ApiDirectory} from "@/modules/connect/ApiDirectory";
 import {WorkspaceSetup} from "@/modules/control-plane/WorkspaceSetup";
 import {ConnectUsage} from "@/modules/connect/ConnectUsage";
@@ -87,13 +88,9 @@ function EducationStatus() {
     queryKey: ['education-receiver-health'],
     enabled: false, retry: false,
     queryFn: async () => {
-      const response = await fetch('/api/education/v1', { cache: 'no-store', signal: AbortSignal.timeout(18000) });
+      const response = await fetch('/api/education/v1', { credentials: 'omit', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(18000) });
       if (!response.ok) throw new Error('Health unavailable');
-      const data = await response.json();
-      if (data?.service !== 'Omniqora Education v1' || !Number.isInteger(data.storage) ||
-          !Number.isInteger(data.receivers) || data.receivers < 0 || data.storage < data.receivers)
-        throw new Error('Unexpected result');
-      return {storage: Number(data.storage), receivers: Number(data.receivers)};
+      return educationCounts(await response.json());
     },
   });
   return <section aria-label="Education connections" className="mb-5 rounded-xl border bg-card p-4">
@@ -103,10 +100,10 @@ function EducationStatus() {
         {status.isFetching ? 'Checking…' : 'Check education receivers'}
       </Button>
     </div>
-    <p className="my-2 text-sm">SkillFinch · UniPathway · TrainDirekt · Aldermere · STEMCoach · Aviation · DispatchDeck · Quantminster</p>
+    <p className="my-2 text-sm">{institutions.join(' · ')}</p>
     <p role="status" className="text-sm font-medium">{status.isFetching ? 'Checking storage and delivery endpoints…' :
       status.isError ? 'Health unavailable. Retry before releasing material.' :
-      status.data ? status.data.storage + ' storage spaces · ' + status.data.receivers + ' receivers ready · checked ' +
+      status.data ? educationSummary(status.data) + ' Retrieved at ' +
         new Date(status.dataUpdatedAt).toLocaleTimeString() : 'No check run in this session.'}</p>
     <p className="mt-1 text-xs text-muted-foreground">Aggregate v1 results may be cached for several minutes. Confirm academic approval and the separate v2 delivery receipt before release.</p>
   </section>;
