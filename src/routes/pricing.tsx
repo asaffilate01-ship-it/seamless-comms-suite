@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { MarketingNav, MarketingFooter } from "@/components/marketing/nav";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { PricingSection } from "@/components/promo/pricing-section";
 import { useT, useI18n } from "@/lib/i18n";
 
@@ -36,11 +35,7 @@ function Pricing() {
       <MarketingNav />
       <section className="mx-auto max-w-7xl px-6 pb-4 pt-16">
         <div className="max-w-2xl">
-          <Badge variant="outline" className="border-primary/30 bg-primary/5 text-primary">
-            {t("pricing.badge")}
-          </Badge>
-          <h1 className="mt-4 font-display text-4xl font-semibold md:text-5xl">{t("pricing.title")}</h1>
-          <p className="mt-3 text-muted-foreground">{t("pricing.sub")}</p>
+          <h1 className="mt-4 font-display text-4xl font-semibold md:text-5xl">{lang === "de" ? "OmniQora Preise" : "OmniQora pricing"}</h1>
         </div>
       </section>
 
@@ -51,7 +46,7 @@ function Pricing() {
           <div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-center">
             <div>
               <h2 className="font-display text-xl font-semibold">{t("pricing.enterpriseTitle")}</h2>
-              <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{t("pricing.enterpriseSub")}</p>
+              <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{lang === "de" ? "Besprechen Sie vor der Bestellung die Anforderungen an Hosting, Datenschutz und Beschaffung mit uns." : "Discuss your hosting, data protection and procurement requirements with us before ordering."}</p>
             </div>
             <Link to="/compliance">
               <Button variant="outline">{t("pricing.complianceOverview")}</Button>

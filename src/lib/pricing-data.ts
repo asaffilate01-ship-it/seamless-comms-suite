@@ -18,7 +18,6 @@ export type Plan = {
   price: Record<CurrencyCode, number | null>;
   users: number | null;
   channels: number | null;
-  highlight?: boolean;
 };
 
 export const plans: Plan[] = [
@@ -33,7 +32,6 @@ export const plans: Plan[] = [
     price: { GBP: 99, EUR: 109, USD: 119, AED: 399, PKR: 19900 },
     users: 5,
     channels: 5,
-    highlight: true,
   },
   {
     key: "pro",
@@ -67,7 +65,7 @@ export type AddonKey =
   | "onboarding"
   | "residency";
 
-/** Add-on monthly anchors (EUR-indexed, converted with the same ratios as plans). */
+/** Monthly guide prices by market. Null requires a quote. No exchange rate or billing entitlement is inferred. */
 export const addonPrices: Record<AddonKey, Record<CurrencyCode, number | null>> = {
   webchat: { GBP: 19, EUR: 22, USD: 24, AED: 89, PKR: 4400 },
   commerce: { GBP: 39, EUR: 45, USD: 49, AED: 179, PKR: 8900 },
