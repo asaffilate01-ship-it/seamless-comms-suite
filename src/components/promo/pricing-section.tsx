@@ -132,13 +132,13 @@ export function PricingSection({
                 ].join(" ")}
               >
                 {plan.highlight && (
-                  <span className="absolute -top-3 start-6 inline-flex items-center gap-1 rounded-full bg-gradient-primary px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-primary-foreground shadow-glow">
+                  <span className="absolute -top-3 start-6 inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary-foreground shadow-glow">
                     <Sparkles className="h-3 w-3" />
                     {copy.most}
                   </span>
                 )}
                 <h3 className="font-display text-lg font-semibold text-foreground">{p.name}</h3>
-                <p className="mt-1 text-xs text-muted-foreground">{p.fit}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{p.fit}</p>
                 <div className="mt-5 flex flex-wrap items-baseline gap-1.5">
                   <span className="font-display text-2xl font-semibold text-foreground [overflow-wrap:anywhere]">
                     {formatPrice(plan.price[currency], currency, copy.custom)}
@@ -146,10 +146,10 @@ export function PricingSection({
                   {!isEnterprise && <span className="text-xs text-muted-foreground">{copy.perMonth}</span>}
                 </div>
                 <div className="mt-3 flex flex-wrap gap-1.5">
-                  <span className="rounded-full bg-primary-soft px-2.5 py-1 text-[11px] font-semibold text-primary">
+                  <span className="rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary">
                     {plan.users ?? copy.unlimited} {copy.users}
                   </span>
-                  <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
+                  <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
                     {plan.channels ?? copy.unlimited} {copy.channels}
                   </span>
                 </div>
@@ -169,7 +169,7 @@ export function PricingSection({
                   className={[
                     "mt-6 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-xs font-semibold transition",
                     plan.highlight
-                      ? "bg-gradient-primary text-primary-foreground shadow-glow hover:opacity-95"
+                      ? "bg-primary text-primary-foreground shadow-glow hover:bg-white"
                       : "border border-border text-foreground hover:border-primary/40 hover:text-primary",
                   ].join(" ")}
                 >
@@ -204,7 +204,7 @@ export function PricingSection({
                       copy.onRequest
                     ) : (
                       <>
-                        <span className="block text-[10px] font-normal uppercase tracking-wider text-muted-foreground">
+                        <span className="block text-xs font-normal uppercase tracking-wider text-muted-foreground">
                           {copy.fromLabel}
                         </span>
                         {formatPrice(price, currency, copy.onRequest)}
@@ -227,7 +227,7 @@ export function PricingSection({
               </li>
             ))}
           </ul>
-          <p className="mt-5 text-[11px] leading-relaxed text-muted-foreground">{copy.note}</p>
+          <p className="mt-5 text-xs leading-relaxed text-muted-foreground">{copy.note}</p>
         </div>
       </div>
     </section>
