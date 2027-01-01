@@ -1,3 +1,4 @@
+import {ShortlistProvider, SaveProduct, Comparison, useShortlist} from "@/components/promo/Shortlist";
 import products from "../../native/workspace/workflows.json";
 import "@/components/promo/atlas.css";
 import {WorkflowTour,workflowCopy} from "@/components/promo/WorkflowTour";
@@ -247,8 +248,9 @@ function UnifiedHome() {
     <div dir={dir} className="oq-atlas dark min-h-screen bg-background text-foreground transition-opacity duration-200" style={{ opacity: transitioning ? 0.45 : 1 }}>
       <a href="#omniqora-main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-3 focus:text-primary-foreground">{{en:"Skip to main content",de:"Zum Inhalt springen",fr:"Aller au contenu",tr:"İçeriğe geç",ar:"انتقل إلى المحتوى"}[lang]}</a>
       <PromoHeader />
-      <main id="omniqora-main" tabIndex={-1}>
+      <ShortlistProvider><main id="omniqora-main" tabIndex={-1}>
         <Hero />
+        <Comparison lang={lang} />
         <Services lang={lang} />
         <Platform />
         <Capabilities lang={lang} />
@@ -258,7 +260,7 @@ function UnifiedHome() {
         <PricingSection lang={lang} />
         <Faq />
         <ContactSection />
-      </main>
+      </main></ShortlistProvider>
       <PromoFooter />
       <PromoBottomNav />
     </div>
@@ -355,7 +357,7 @@ function Services({ lang }: { lang: PromoLang }) {
         {matches.map(({service,index})=>{const Icon=serviceIcons[index]??Sparkles;return <details key={service.path}>
           <summary><Icon size={21} aria-hidden/>{service.labels[lang]}<ChevronDown size={20} aria-hidden/></summary>
           <div><p>{service.description[lang]}</p><ol>{service.steps[lang].map(step=><li key={step}>{step}</li>)}</ol>
-          <a href={service.path}>{workflowCopy[lang][1]} · {service.labels[lang]} <ArrowRight size={17}/></a></div>
+          <a href={service.path}>{workflowCopy[lang][1]} · {service.labels[lang]} <ArrowRight size={17}/></a><SaveProduct path={service.path} lang={lang}/></div>
         </details>})}
       </div>
     </div>
@@ -372,6 +374,7 @@ const productSets: Record<string,string[]> = {
 
 function Capabilities({ lang }: { lang: PromoLang }) {
   const copy = capabilitiesContent[lang];
+  const shortlist = useShortlist(lang);
   const [chosen, setChosen] = useState<string[]>([]);
   const [title, prompt, result, draft, reset, sales, campaign] = {
     en:["What does your team need?", "Choose one or more areas to see which products fit.", "Suggested products", "Draft an enquiry", "Clear choices", "Sales and marketing", "Find prospects, prepare campaigns and review creative work before publishing."],
@@ -418,6 +421,7 @@ function Capabilities({ lang }: { lang: PromoLang }) {
         <p>{copy.note}</p>
         {chosen.length>0&&<footer>
           <a href={"mailto:hello@itechlounge.co.uk?subject="+encodeURIComponent("OmniQora · "+copy.nav)+"&body="+encodeURIComponent(brief)}>{draft}<ArrowRight size={17} aria-hidden/></a>
+          <a href="#compare" onClick={()=>shortlist.state?.add(matches.map(p=>p.path))}>{shortlist.suggestions}<ArrowRight size={17} aria-hidden/></a>
           <button type="button" onClick={()=>{setChosen([]);document.querySelector<HTMLButtonElement>(".oq-fit [role=group] button")?.focus()}}>{reset}</button>
         </footer>}
       </div>

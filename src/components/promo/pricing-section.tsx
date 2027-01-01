@@ -1,3 +1,4 @@
+import { useShortlist } from "./Shortlist";
 import { useEffect, useState } from "react";
 import { Check, Sparkles, ArrowRight } from "lucide-react";
 import {
@@ -30,6 +31,8 @@ export function PricingSection({
   lang: PromoLang;
   onCta?: () => void;
 }) {
+  const shortlist = useShortlist(lang);
+  const names = shortlist.items.map((item) => "OmniQora " + item.labels[lang]);
   const copy: PricingCopy = pricingContent[lang] ?? pricingContent.de;
   const [currency, setCurrency] = useState<CurrencyCode>(defaultCurrency(lang));
 
@@ -113,7 +116,23 @@ export function PricingSection({
           Number(channels) +
           " " +
           copy.channels,
+        ...names,
         ...selected.map((key) => copy.addons[key].name + " · " + guide(key)),
+      ].join("\r\n")
+    : "";
+  const fileText = choice
+    ? [
+        draft,
+        "",
+        copy.plans[choice.key].name +
+          " · " +
+          formatPrice(choice.price[currency], currency, copy.custom) +
+          (choice.price[currency] === null ? "" : " " + copy.perMonth),
+        copy.note,
+        ...(names.length ? [shortlist.note] : []),
+        ...copy.rules,
+        "",
+        "hello@itechlounge.co.uk",
       ].join("\r\n")
     : "";
   const enquiry =
@@ -138,6 +157,14 @@ export function PricingSection({
           <h2 className="font-display text-3xl font-semibold text-foreground sm:text-4xl">
             {copy.title}
           </h2>
+          {names.length > 0 && (
+            <a
+              href="#compare"
+              className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary/10 px-4 font-semibold text-primary"
+            >
+              {shortlist.label} ({names.length}) · {shortlist.compare}
+            </a>
+          )}
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
             {copy.sub}
           </p>
@@ -409,6 +436,15 @@ export function PricingSection({
                   {invalid}
                 </a>
               )}
+              {names.length > 0 && (
+                <div className="my-3 border-y border-[#b1c9c7] py-3">
+                  <a href="#compare" className="font-semibold underline">
+                    {shortlist.title} ({names.length})
+                  </a>
+                  <p className="mt-2">{names.join(" · ")}</p>
+                  <p className="mt-2 text-sm">{shortlist.note}</p>
+                </div>
+              )}
               {selected.length > 0 && (
                 <ul className="mt-3 list-inside list-disc text-sm leading-7">
                   {selected.map((key) => (
@@ -428,6 +464,18 @@ export function PricingSection({
                 >
                   {copy.quote}
                   <ArrowRight size={16} aria-hidden />
+                </a>
+              )}
+              {choice && (
+                <a
+                  download="OmniQora.txt"
+                  href={
+                    "data:text/plain;charset=utf-8," +
+                    encodeURIComponent(fileText)
+                  }
+                  className="inline-flex min-h-11 items-center px-2 font-semibold underline"
+                >
+                  {shortlist.download}
                 </a>
               )}
               {(selected.length > 0 || requested) && (
