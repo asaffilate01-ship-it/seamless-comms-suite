@@ -51,8 +51,9 @@ function verifiedFiles() {
   const files = readMigrationFiles(options);
   const entries = files.map((m) => [m.hash, m.folderMillis]);
   requireCheck(
-    entries.length === 40 &&
-      createHash("sha256").update(JSON.stringify(entries)).digest("hex") === tracked &&
+    entries.length === 41 &&
+      createHash("sha256").update(JSON.stringify(entries)).digest("hex") === "7fbd1245d90bc8b9190d9e1d66870023d4f88e5b425b57c5570c7e3489f7f167" &&
+      createHash("sha256").update(JSON.stringify(entries.slice(0,40))).digest("hex") === tracked &&
       createHash("sha256").update(JSON.stringify(entries.slice(0, 36))).digest("hex") === reviewed,
     "The reviewed migration chain changed",
   );

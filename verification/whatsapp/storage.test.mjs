@@ -75,9 +75,9 @@ test("tracked 0035 is atomic, inert and serialised on PostgreSQL", async () => {
       db`select connect_service_append(id,'motoresq','dcrdsarvdlqfcicgwymq','recovery-uk','test',repeat('a',64),gen_random_uuid(),0,gen_random_uuid(),repeat('b',64),'human','{"stage":"staff"}',1) from tenants`,
       /Service denied/,
     );
-    // Only simulate later ledger receipts in this isolated fixture. No Growth SQL runs.
+    // Only simulate later ledger receipts in this isolated fixture. No Growth or Marketplace SQL runs.
     const tail = inventory().slice(36);
-    assert.equal(tail.length, 4);
+    assert.equal(tail.length, 5);
     for (const [hash, time] of tail) {
       await db`insert into drizzle.__drizzle_migrations(hash,created_at) values(${hash},${time})`;
       assert.match(await run(db, "check"), /already/);

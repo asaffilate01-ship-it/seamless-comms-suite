@@ -1,0 +1,38 @@
+name: Operations marketplace concurrency
+on:
+  pull_request:
+    paths:
+      - 'drizzle/migrations/**'
+      - 'verification/operations/**'
+      - 'src/modules/commerce/**'
+      - 'src/routes/_authenticated/app.commerce.tsx'
+      - '.github/workflows/operations-marketplace.yml'
+permissions:
+  contents: read
+jobs:
+  concurrency:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: omniqora_ops_test
+          POSTGRES_PASSWORD: fixture-only
+        ports:
+          - 55438:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d omniqora_ops_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: node verification/operations/marketplace-postgres.mjs
+        env:
+          OPS_DISPOSABLE: "1"

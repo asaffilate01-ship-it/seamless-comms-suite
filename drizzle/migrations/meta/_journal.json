@@ -281,6 +281,13 @@
       "when": 1798731257555,
       "tag": "0039_growth_lookup_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798846500000,
+      "tag": "0040_marketplace_operations",
+      "breakpoints": true
     }
   ]
 }
