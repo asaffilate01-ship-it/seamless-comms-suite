@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { SaveProduct } from "./Shortlist";
+import { useRef, useState } from "react";
 import {
   ArrowUpRight,
   ArrowLeft,
@@ -46,6 +47,8 @@ export const workflowCopy = {
 };
 export function WorkflowTour({ lang }: { lang: PromoLang }) {
   const [active, select] = useState(0);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const direction = lang === "ar" ? -1 : 1;
   const current = workflows[active];
   const [label, open, hint] = workflowCopy[lang];
   const Icon = icons[active];
@@ -60,7 +63,33 @@ export function WorkflowTour({ lang }: { lang: PromoLang }) {
     select((i) => (i + by + workflows.length) % workflows.length);
   return (
     <section aria-label={label} className="oq-tour">
-      <div id="workflows" tabIndex={-1} className="oq-sheet">
+      <div
+        id="workflows"
+        tabIndex={-1}
+        className="oq-sheet"
+        onTouchStart={(e) => {
+          const first = e.touches[0];
+          touch.current =
+            e.touches.length === 1 && first
+              ? { x: first.clientX, y: first.clientY }
+              : null;
+        }}
+        onTouchCancel={() => {
+          touch.current = null;
+        }}
+        onTouchEnd={(e) => {
+          const start = touch.current;
+          touch.current = null;
+          const end = e.changedTouches[0];
+          if (!start || !end || e.touches.length) return;
+          const dx = start.x - end.clientX;
+          if (
+            Math.abs(dx) > 60 &&
+            Math.abs(dx) > 2 * Math.abs(start.y - end.clientY)
+          )
+            move(direction * Math.sign(dx));
+        }}
+      >
         <div className="oq-tools">
           <h2>{label}</h2>
           <span dir="ltr">
@@ -73,6 +102,11 @@ export function WorkflowTour({ lang }: { lang: PromoLang }) {
           <button type="button" aria-label={next} onClick={() => move(1)}>
             <ArrowRight size={18} />
           </button>
+        </div>
+        <div className="oq-track" aria-hidden>
+          {workflows.map((w, i) => (
+            <span key={w.path} data-current={i === active} />
+          ))}
         </div>
         <div aria-live="polite" aria-atomic="true">
           <div key={current.path} className="oq-flow">
@@ -96,6 +130,7 @@ export function WorkflowTour({ lang }: { lang: PromoLang }) {
           <ArrowUpRight size={18} aria-hidden />
         </a>
         <p>{hint}</p>
+        <SaveProduct path={current.path} lang={lang} />
       </div>
       <div role="group" aria-label={label} className="oq-switch">
         {workflows.map((w, i) => {
@@ -105,6 +140,26 @@ export function WorkflowTour({ lang }: { lang: PromoLang }) {
               type="button"
               key={w.path}
               aria-pressed={active === i}
+              onKeyDown={(event) => {
+                if (event.altKey || event.metaKey || event.ctrlKey) return;
+                const key = event.key;
+                if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(key))
+                  return;
+                event.preventDefault();
+                const index =
+                  key === "Home"
+                    ? 0
+                    : key === "End"
+                      ? workflows.length - 1
+                      : (i +
+                          workflows.length +
+                          (key === "ArrowRight" ? 1 : -1) * direction) %
+                        workflows.length;
+                select(index);
+                event.currentTarget.parentElement
+                  ?.querySelectorAll("button")
+                  [index]?.focus();
+              }}
               onClick={() => select(i)}
             >
               <Mark size={19} aria-hidden />

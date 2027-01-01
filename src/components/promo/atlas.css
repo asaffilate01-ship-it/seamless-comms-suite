@@ -918,3 +918,212 @@
     font-size: 1.8rem;
   }
 }
+
+.oq-atlas .oq-save {
+  display: flex;
+  align-items: center;
+  gap: 4px 14px;
+  flex-wrap: wrap;
+  padding: 12px 0 0;
+  margin-top: 14px;
+  border-top: 1px solid #cadae0;
+}
+.oq-atlas .oq-save button,
+.oq-atlas .oq-save a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+.oq-save button {
+  background: #e0ebf1;
+  color: #102743;
+  padding: 8px 13px;
+  border-radius: 12px;
+}
+.oq-save button:hover {
+  background: #d0dfe9;
+}
+.oq-save button[aria-pressed="true"] {
+  background: #b9f4e6;
+  color: #064d43;
+}
+.oq-compare {
+  background: linear-gradient(120deg, #17365a, #142548 70%);
+  scroll-margin-top: 86px;
+}
+.oq-compare > div {
+  max-width: 1328px;
+  margin: auto;
+  padding: clamp(2.5rem, 5vw, 5rem) clamp(1.25rem, 3vw, 2rem);
+}
+.oq-compare h2 {
+  font: 650 clamp(2rem, 4vw, 3rem)/1.25 var(--font-display);
+  margin: 12px 0 28px;
+}
+.oq-matrix article {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr auto;
+  gap: 2rem;
+  align-items: center;
+  padding: 1.25rem 0;
+  border-top: 1px solid #ffffff42;
+}
+.oq-matrix h3 {
+  font-size: 1.375rem;
+  font-weight: 600;
+  color: #95efde;
+}
+.oq-matrix p,
+.oq-compare > div > p:last-of-type {
+  font-size: 0.95rem;
+  color: #d5e6fb;
+  line-height: 1.6;
+}
+.oq-matrix ol {
+  list-style: decimal inside;
+  line-height: 1.75;
+}
+.oq-matrix li::marker {
+  color: #95efde;
+}
+.oq-matrix button,
+.oq-compare footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.oq-matrix button:hover,
+.oq-compare footer a:hover {
+  text-decoration: underline;
+}
+.oq-matrix {
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid #ffffff42;
+}
+.oq-compare footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-top: 20px;
+}
+.oq-compare footer a:first-child {
+  background: #93f2de;
+  color: #091937;
+  border-radius: 12px;
+  padding: 10px 18px;
+}
+.oq-brief footer a:nth-child(2) {
+  background: #99f3df;
+}
+.oq-atlas .oq-flow li {
+  font-size: 1rem;
+}
+.oq-stage {
+  padding-top: clamp(34px, 4vw, 64px);
+}
+.oq-switch {
+  margin-top: clamp(24px, 3vw, 50px);
+}
+.oq-switch button[aria-pressed="true"] {
+  background: linear-gradient(180deg, #214568, #122744);
+}
+.oq-sheet {
+  border-top: 4px solid #88f6df;
+}
+.oq-atlas .oq-sheet a[href^="/app"] {
+  font-size: 1rem;
+}
+@media (max-width: 740px) {
+  .oq-matrix article {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.6rem;
+  }
+  .oq-matrix ol {
+    grid-column: 1/-1;
+  }
+  .oq-matrix button {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: start;
+  }
+  .oq-atlas .oq-save {
+    gap: 6px 10px;
+  }
+  .oq-atlas .oq-save :is(a, button) {
+    font-size: 0.84rem;
+  }
+  .oq-brief footer {
+    display: grid;
+    gap: 0.55rem;
+  }
+  .oq-brief footer a {
+    justify-content: space-between;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .oq-flow li {
+    animation: oq-enter 0.32s ease-out both;
+  }
+  .oq-flow li:nth-child(2) {
+    animation-delay: 0.07s;
+  }
+  .oq-flow li:nth-child(3) {
+    animation-delay: 0.14s;
+  }
+  .oq-switch button svg {
+    transition: transform 0.24s;
+  }
+  .oq-switch button[aria-pressed="true"] svg {
+    transform: scale(1.16);
+  }
+  .oq-compare article {
+    animation: oq-enter 0.25s ease-out;
+  }
+}
+.oq-track {
+  display: flex;
+  gap: 5px;
+  margin-top: 16px;
+}
+.oq-track span {
+  height: 4px;
+  flex: 1;
+  border-radius: 2px;
+  background: #d2dfeb;
+}
+.oq-track [data-current="true"] {
+  flex: 2;
+  background: linear-gradient(100deg, #215aca, #008277);
+}
+.oq-atlas .oq-flow h3 svg {
+  background: #dce9ff;
+  width: 38px;
+  height: 38px;
+  padding: 8px;
+  border-radius: 12px;
+}
+.oq-lead .oq-weave {
+  opacity: 0.84;
+}
+.oq-sheet {
+  background: linear-gradient(145deg, #fff 0%, #f6fbff 55%, #e4faf4);
+  box-shadow:
+    0 0 0 7px #a1e4ff26,
+    0 24px 75px #030a20a3;
+}
+.oq-atlas .oq-compare .oq-matrix li::marker {
+  font-weight: 650;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .oq-track span {
+    transition:
+      flex-grow 0.32s ease-out,
+      background-color 0.32s;
+  }
+}
