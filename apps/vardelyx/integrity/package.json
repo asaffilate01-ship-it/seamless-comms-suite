@@ -1,0 +1,13 @@
+{
+  "name": "vardelyx-integrity",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test *.test.mjs"
+  },
+  "dependencies": {
+    "google-auth-library": "^10.9.1",
+    "node-app-attest": "^2.2.0"
+  }
+}
