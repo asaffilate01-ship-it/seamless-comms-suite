@@ -1,7 +1,12 @@
 {
   "dependencies": {
+    "@capacitor/app": "^8.1.3",
+    "@capacitor/core": "^8.7.2",
+    "@capacitor/geolocation": "^8.2.7",
+    "@capacitor/haptics": "^8.0.3",
     "@supabase/supabase-js": "^2.110.8",
     "jsqr": "^1.4.0",
+    "lucide-react": "^0.575.0",
     "qrcode": "^1.5.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
@@ -12,6 +17,12 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "dev": "vite"
+    "dev": "vite",
+    "native": "npm run build && node native/prepare.mjs"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/cli": "^8.7.2",
+    "@capacitor/ios": "^8.7.2"
   }
 }
