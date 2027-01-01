@@ -22,11 +22,14 @@ test("setup directory has unique official HTTPS destinations and tiered requirem
 
 test("operator health notes cannot activate, authenticate or verify provider bindings",async()=>{
  const functions=await readFile(new URL("../../src/modules/connectors/functions.ts",import.meta.url),"utf8");
+ const reads=await readFile(new URL("../../src/modules/connectors/hub-read.ts",import.meta.url),"utf8");
+ assert.match(functions,/return readHub\(context,data\)/);
+ assert.doesNotMatch(reads,/\.select\("\*"\)/);
  const hub=await readFile(new URL("../../src/routes/_authenticated/app.connector-hub.tsx",import.meta.url),"utf8");
  assert.match(functions,/recordConnectorObservation=createServerFn/);
- assert.match(functions,/provider_bindings"\)\.select\("id,tenant_id,product_key,provider_key,environment,status,last_verified_at"\)/);
+ assert.match(reads,/scoped\(\s*"provider_bindings",\s*"id,tenant_id,product_key,provider_key,environment,status,last_verified_at",?\s*\)/);
  assert.doesNotMatch(functions,/provider_bindings"\)\.select\("\*"\)/);
- assert.match(functions,/connector_health_checks"\)\.select\("id,provider_key,binding_id,status,latency_ms,checked_at"\)/);
+ assert.match(reads,/scoped\(\s*"connector_health_checks",\s*"id,provider_key,binding_id,status,latency_ms,checked_at",?\s*\)/);
  assert.match(functions,/status:z\.literal\("unverified"\)/);
  assert.match(functions,/requireAdminRole\(access\.role\)/);
  assert.match(functions,/\.eq\("provider_key",data\.providerKey\)\.eq\("id",data\.bindingId\)/);
