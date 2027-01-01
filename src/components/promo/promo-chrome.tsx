@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Home, Sparkles, MonitorSmartphone, HelpCircle, KeyRound, Menu, X, Tag, Layers3, Boxes } from "lucide-react";
+import { Home, Sparkles, MonitorSmartphone, HelpCircle, Mail, Menu, X, Tag, Layers3, Boxes } from "lucide-react";
 import { useEffect, useState } from "react";
 import { OmniqoraLogo } from "@/components/brand/omniqora-logo";
 import { usePromo, PromoLanguageSelect } from "@/lib/promo-lang";
@@ -16,7 +16,7 @@ const sections = [
   { id: "screens", key: "screens", icon: MonitorSmartphone },
   { id: "pricing", key: "pricing", icon: Tag },
   { id: "faq", key: "faq", icon: HelpCircle },
-  { id: "access", key: "access", icon: KeyRound },
+  { id: "access", key: "access", icon: Mail },
 ] as const;
 
 /** Five slots only, so the mobile bar stays native-feeling. */
@@ -28,6 +28,10 @@ function scrollTo(id: string) {
   const reduceMotion = typeof window !== "undefined" &&
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (el && id !== "top") {
+    el.tabIndex = -1;
+    el.focus({ preventScroll: true });
+  }
   el?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
 }
 
@@ -85,10 +89,11 @@ export function PromoHeader() {
   return (
     <header
       dir={dir}
+      onBlur={event=>{if(open && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)}}
       onKeyDown={event=>{if(open&&event.key==="Escape"){setOpen(false);event.currentTarget.querySelector<HTMLButtonElement>('[aria-controls="omniqora-mobile-navigation"]')?.focus()}}}
       className="sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-xl"
     >
-      <div className="mx-auto flex h-20 max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-6">
+      <div className="mx-auto flex h-16 sm:h-20 max-w-[1440px] items-center justify-between gap-4 px-5 sm:px-6">
         <Link to="/" className="flex items-center" onClick={() => scrollTo("top")}>
           <OmniqoraLogo slogan={`${c.hero.titleA} ${c.hero.titleB}`} size="sm" showSlogan={false} />
         </Link>
@@ -98,7 +103,7 @@ export function PromoHeader() {
             <button
               key={s.id}
               type="button"
-              aria-current={current===s.id?"location":undefined}
+              aria-current={(current==="screens"?"platform":current)===s.id?"location":undefined}
               onClick={() => scrollTo(s.id)}
                 className="rounded-sm text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
             >
@@ -135,7 +140,7 @@ export function PromoHeader() {
       </div>
 
       {open && (
-        <div id="omniqora-mobile-navigation" className="max-h-[calc(100dvh-6rem)] overflow-y-auto border-t border-border bg-background px-5 py-4 xl:hidden">
+        <div id="omniqora-mobile-navigation" className="absolute inset-x-0 top-full max-h-[calc(100dvh-10rem)] overscroll-contain shadow-2xl overflow-y-auto border-t border-border bg-background px-5 py-4 xl:hidden">
           <div className="grid gap-1">
             <button type="button" onClick={() => { setOpen(false); scrollTo("solutions"); }} className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm hover:bg-surface-2">
               <Boxes aria-hidden="true" className="h-4 w-4 text-primary" />{solutionLabel}
@@ -190,10 +195,10 @@ export function PromoBottomNav() {
             type="button"
             aria-current={current===s.id?"location":undefined}
               onClick={() => scrollTo(s.id)}
-            className="flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-2.5 text-[10px] font-medium text-muted-foreground transition-colors active:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-2.5 text-[11px] font-semibold text-muted-foreground transition-colors active:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <s.icon className="h-[18px] w-[18px]" />
-            <span className="w-full truncate text-center">{labels[s.key]}</span>
+            <span className="w-full text-center leading-tight [overflow-wrap:anywhere]">{labels[s.key]}</span>
           </button>
         ))}
       </div>
@@ -213,7 +218,7 @@ export function PromoFooter() {
           <p className="mt-3 max-w-xs text-xs text-muted-foreground">{c.footer.trading}</p>
         </div>
         <div>
-          <h4 className="text-sm font-semibold text-foreground">{c.footer.legal}</h4>
+          <h2 className="text-sm font-semibold text-foreground">{c.footer.legal}</h2>
           <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
             <li><Link to="/impressum" className="hover:text-foreground">{legal.imprint.title}</Link></li>
             <li><Link to="/datenschutz" className="hover:text-foreground">{legal.privacy.title}</Link></li>
@@ -227,7 +232,7 @@ export function PromoFooter() {
           </ul>
         </div>
         <div>
-          <h4 className="text-sm font-semibold text-foreground">{c.footer.contact}</h4>
+          <h2 className="text-sm font-semibold text-foreground">{c.footer.contact}</h2>
           <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
             <li>ItechLounge Ltd · United Kingdom</li>
 
@@ -240,8 +245,8 @@ export function PromoFooter() {
       </div>
       <div className="border-t border-border/60">
         <div className="mx-auto flex max-w-7xl flex-col gap-1 px-6 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <span>© 2026 ItechLounge Ltd · {c.footer.rights}</span>
-          <span>Omnichannel-Plattform · EU &amp; UK · International service</span>
+          <span>© {new Date().getUTCFullYear()} ItechLounge Ltd · {c.footer.rights}</span>
+          <span>{c.hero.titleA} {c.hero.titleB}</span>
         </div>
       </div>
     </footer>

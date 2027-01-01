@@ -20,7 +20,6 @@ import {
   Sparkles,
 } from "lucide-react";
 import { PromoHeader, PromoFooter, PromoBottomNav } from "@/components/promo/promo-chrome";
-import { WebAppMockup, MobileAppMockup } from "@/components/promo/mockups";
 import { PricingSection } from "@/components/promo/pricing-section";
 import { Button } from "@/components/ui/button";
 import { usePromo } from "@/lib/promo-lang";
@@ -246,7 +245,7 @@ function UnifiedHome() {
   const { dir, transitioning, lang } = usePromo();
   return (
     <div dir={dir} className="oq-atlas dark min-h-screen bg-background text-foreground transition-opacity duration-200" style={{ opacity: transitioning ? 0.45 : 1 }}>
-      <a href="#omniqora-main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-3 focus:text-primary-foreground">{lang === "de" ? "Zum Inhalt springen" : "Skip to main content"}</a>
+      <a href="#omniqora-main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-3 focus:text-primary-foreground">{{en:"Skip to main content",de:"Zum Inhalt springen",fr:"Aller au contenu",tr:"İçeriğe geç",ar:"انتقل إلى المحتوى"}[lang]}</a>
       <PromoHeader />
       <main id="omniqora-main" tabIndex={-1}>
         <Hero />
@@ -427,12 +426,49 @@ function Capabilities({ lang }: { lang: PromoLang }) {
 }
 
 function ProductPreview({ lang }: { lang: PromoLang }) {
-  const copy = mergedCopy[lang];
+  const { c } = usePromo();
+  const [step, setStep] = useState(0);
+  const [label, title, info, request, review, reply, next, restart] = {
+    en:["Interactive demo", "From enquiry to booking", "Follow a sample conversation. Nothing is sent or booked.", "Enquiry", "Suggestion", "Reply", "Next step", "Start again"],
+    de:["Interaktive Demo", "Von der Anfrage zur Buchung", "Beispielgespräch ohne Versand oder Buchung.", "Anfrage", "Vorschlag", "Antwort", "Weiter", "Neu starten"],
+    fr:["Démo interactive", "De la demande à la réservation", "Conversation fictive, sans envoi ni réservation.", "Demande", "Suggestion", "Réponse", "Étape suivante", "Recommencer"],
+    tr:["Etkileşimli demo", "Talepten rezervasyona", "Örnek konuşma. Mesaj gönderilmez veya rezervasyon yapılmaz.", "Talep", "Öneri", "Yanıt", "Sonraki adım", "Baştan başla"],
+    ar:["عرض تفاعلي", "من الاستفسار إلى الحجز", "محادثة تجريبية لا ترسل رسائل ولا تنشئ حجوزات.", "الاستفسار", "الاقتراح", "الرد", "الخطوة التالية", "البدء مجددًا"],
+  }[lang];
+  const mock = c.mock;
   return (
-    <section id="screens" className="scroll-mt-24 border-y border-border py-20 sm:py-28">
-      <div className="mx-auto grid max-w-7xl gap-12 px-6 lg:grid-cols-[1fr_1.6fr] lg:items-center">
-        <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">OMNIQORA ONE</p><h2 className="mt-4 font-display text-4xl font-semibold leading-tight sm:text-5xl">{copy.previewTitle}</h2><p className="mt-5 text-base leading-7 text-muted-foreground">{copy.previewSub}</p><div className="mt-9 hidden lg:block"><MobileAppMockup /></div></div>
-        <WebAppMockup />
+    <section id="screens" className="oq-example">
+      <div>
+        <div>
+          <p className="oq-kicker">{label}</p>
+          <h2>{title}</h2>
+          <p>{info}</p>
+          <div role="group" aria-label={label}>
+            {[request, review, reply].map((name, i) => (
+              <button type="button" key={i} aria-pressed={step === i} onClick={() => setStep(i)}>
+                <span>0{i+1}</span>{name}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="oq-case">
+          <div className="oq-person">
+            <MessagesSquare aria-hidden />
+            <div><strong>{mock.conversations[0].name}</strong><p>{mock.caseTitle}</p></div>
+          </div>
+          <div aria-live="polite" aria-atomic="true">
+            {mock.messages.slice(0,step===2 ? undefined : 1).map((message,i) =>
+              <p key={i} className={message.out ? "oq-out" : "oq-in"}>{message.text}</p>
+            )}
+            {step===1 && <div className="oq-suggestion">
+              <strong><Sparkles size={17} aria-hidden/>{mock.aiLabel}</strong>
+              {mock.aiSuggestion}
+            </div>}
+          </div>
+          <button type="button" onClick={()=>setStep((step+1)%3)}>
+            {step===2 ? restart : next}<ArrowRight size={18} aria-hidden/>
+          </button>
+        </div>
       </div>
     </section>
   );
