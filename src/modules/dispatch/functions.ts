@@ -7,25 +7,75 @@ import { requireService, requireAdminRole } from "@/modules/platform/access";
 const uuid = z.string().uuid();
 export const listDispatch = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: { tenantId: string }) => z.object({ tenantId: uuid }).parse(i))
+  .inputValidator((i: { tenantId: string }) =>
+    z.object({ tenantId: uuid }).parse(i),
+  )
   .handler(async ({ context, data }) => {
+    await requireService(context, data.tenantId, "omniqora.dispatch");
     const db = context.supabase as any;
     const [jobs, agents, vehicles] = await Promise.all([
       db
         .from("dispatch_jobs")
-        .select("*,stops:dispatch_job_stops(*)")
+        .select(
+          "id,tenant_id,product_key,job_type,status,external_ref,assigned_agent_id,assigned_vehicle_id,required_skills,required_vehicle_types,capacity_demand",
+        )
         .eq("tenant_id", data.tenantId)
         .order("created_at", { ascending: false })
         .limit(200),
-      db.from("dispatch_agents").select("*").eq("tenant_id", data.tenantId).order("name"),
-      db.from("dispatch_vehicles").select("*").eq("tenant_id", data.tenantId).order("registration"),
+      db
+        .from("dispatch_agents")
+        .select("id,tenant_id,product_key,name,status,skills,capacity")
+        .eq("tenant_id", data.tenantId)
+        .order("name"),
+      db
+        .from("dispatch_vehicles")
+        .select(
+          "id,tenant_id,product_key,registration,vehicle_type,status,capacity",
+        )
+        .eq("tenant_id", data.tenantId)
+        .order("registration"),
     ]);
-    for (const r of [jobs, agents, vehicles]) if (r.error) throw new Error(r.error.message);
-    return { jobs: jobs.data ?? [], agents: agents.data ?? [], vehicles: vehicles.data ?? [] };
+    for (const r of [jobs, agents, vehicles])
+      if (r.error) throw new Error(r.error.message);
+    const rows = jobs.data ?? [];
+    const stops = await db
+      .from("dispatch_job_stops")
+      .select("id,job_id,position,stop_kind,latitude,longitude,address")
+      .eq("tenant_id", data.tenantId)
+      .in(
+        "job_id",
+        rows.length
+          ? rows.map((j: any) => j.id)
+          : ["00000000-0000-0000-0000-000000000000"],
+      )
+      .order("position")
+      .limit(1000);
+    const stopsUnavailable =
+      Boolean(stops.error) ||
+      !Array.isArray(stops.data) ||
+      stops.data.length >= 1000;
+    const grouped = new Map<string, any[]>();
+    if (!stopsUnavailable)
+      for (const stop of stops.data) {
+        const list = grouped.get(stop.job_id) ?? [];
+        list.push(stop);
+        grouped.set(stop.job_id, list);
+      }
+    return {
+      jobs: rows.map((job: any) => ({
+        ...job,
+        stops: grouped.get(job.id) ?? [],
+      })),
+      agents: agents.data ?? [],
+      vehicles: vehicles.data ?? [],
+      stopsUnavailable,
+    };
   });
 export const listRoutingProposals = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: { tenantId: string }) => z.object({ tenantId: uuid }).parse(i))
+  .inputValidator((i: { tenantId: string }) =>
+    z.object({ tenantId: uuid }).parse(i),
+  )
   .handler(async ({ context, data }) => {
     const r = await (context.supabase as any)
       .from("routing_plan_proposals")
@@ -40,27 +90,33 @@ export const listRoutingProposals = createServerFn({ method: "POST" })
   });
 export const reviewRoutingProposal = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: { proposalId: string; decision: string; note?: string | null }) =>
-    z
-      .object({
-        proposalId: uuid,
-        decision: z.enum(["approved", "rejected"]),
-        note: z.string().max(1000).nullish(),
-      })
-      .parse(i),
+  .inputValidator(
+    (i: { proposalId: string; decision: string; note?: string | null }) =>
+      z
+        .object({
+          proposalId: uuid,
+          decision: z.enum(["approved", "rejected"]),
+          note: z.string().max(1000).nullish(),
+        })
+        .parse(i),
   )
   .handler(async ({ context, data }) => {
-    const r = await (context.supabase as any).rpc("review_routing_plan_proposal", {
-      _proposal: data.proposalId,
-      _decision: data.decision,
-      _note: data.note ?? null,
-    });
+    const r = await (context.supabase as any).rpc(
+      "review_routing_plan_proposal",
+      {
+        _proposal: data.proposalId,
+        _decision: data.decision,
+        _note: data.note ?? null,
+      },
+    );
     if (r.error) throw new Error(r.error.message);
     return r.data;
   });
 export const listOperationsControl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: { tenantId: string }) => z.object({ tenantId: uuid }).parse(i))
+  .inputValidator((i: { tenantId: string }) =>
+    z.object({ tenantId: uuid }).parse(i),
+  )
   .handler(async ({ context, data }) => {
     const db = context.supabase as any;
     const [policies, jobs, exceptions, recommendations] = await Promise.all([
@@ -138,26 +194,32 @@ export const createSlaPolicy = createServerFn({ method: "POST" })
 export const evaluateSlaOperations = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: { tenantId: string; productKey: string }) =>
-    z.object({ tenantId: uuid, productKey: z.string().min(2).max(80) }).parse(i),
+    z
+      .object({ tenantId: uuid, productKey: z.string().min(2).max(80) })
+      .parse(i),
   )
   .handler(async ({ context, data }) => {
-    const r = await (context.supabase as any).rpc("evaluate_external_dispatch_slas", {
-      _tenant: data.tenantId,
-      _product: data.productKey,
-    });
+    const r = await (context.supabase as any).rpc(
+      "evaluate_external_dispatch_slas",
+      {
+        _tenant: data.tenantId,
+        _product: data.productKey,
+      },
+    );
     if (r.error) throw new Error(r.error.message);
     return { evaluated: r.data as number };
   });
 export const reviewDispatchException = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: { exceptionId: string; decision: string; note?: string | null }) =>
-    z
-      .object({
-        exceptionId: uuid,
-        decision: z.enum(["acknowledged", "resolved", "dismissed"]),
-        note: z.string().max(1000).nullish(),
-      })
-      .parse(i),
+  .inputValidator(
+    (i: { exceptionId: string; decision: string; note?: string | null }) =>
+      z
+        .object({
+          exceptionId: uuid,
+          decision: z.enum(["acknowledged", "resolved", "dismissed"]),
+          note: z.string().max(1000).nullish(),
+        })
+        .parse(i),
   )
   .handler(async ({ context, data }) => {
     const r = await (context.supabase as any).rpc("review_dispatch_exception", {
@@ -171,33 +233,42 @@ export const reviewDispatchException = createServerFn({ method: "POST" })
 export const generateOperationsIntelligence = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: { tenantId: string; productKey: string }) =>
-    z.object({ tenantId: uuid, productKey: z.string().min(2).max(80) }).parse(i),
+    z
+      .object({ tenantId: uuid, productKey: z.string().min(2).max(80) })
+      .parse(i),
   )
   .handler(async ({ context, data }) => {
-    const r = await (context.supabase as any).rpc("generate_operations_recommendations", {
-      _tenant: data.tenantId,
-      _product: data.productKey,
-    });
+    const r = await (context.supabase as any).rpc(
+      "generate_operations_recommendations",
+      {
+        _tenant: data.tenantId,
+        _product: data.productKey,
+      },
+    );
     if (r.error) throw new Error(r.error.message);
     return { generated: r.data as number };
   });
 export const reviewOperationsRecommendation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: { recommendationId: string; decision: string; note?: string | null }) =>
-    z
-      .object({
-        recommendationId: uuid,
-        decision: z.enum(["approved", "dismissed"]),
-        note: z.string().max(1000).nullish(),
-      })
-      .parse(i),
+  .inputValidator(
+    (i: { recommendationId: string; decision: string; note?: string | null }) =>
+      z
+        .object({
+          recommendationId: uuid,
+          decision: z.enum(["approved", "dismissed"]),
+          note: z.string().max(1000).nullish(),
+        })
+        .parse(i),
   )
   .handler(async ({ context, data }) => {
-    const r = await (context.supabase as any).rpc("review_operations_recommendation", {
-      _recommendation: data.recommendationId,
-      _decision: data.decision,
-      _note: data.note ?? null,
-    });
+    const r = await (context.supabase as any).rpc(
+      "review_operations_recommendation",
+      {
+        _recommendation: data.recommendationId,
+        _decision: data.decision,
+        _note: data.note ?? null,
+      },
+    );
     if (r.error) throw new Error(r.error.message);
     return { ok: true };
   });
@@ -212,8 +283,8 @@ const create = z.object({
     .array(
       z.object({
         kind: z.enum(["pickup", "dropoff", "service", "return"]),
-        lat: z.number(),
-        lng: z.number(),
+        lat: z.number().min(-90).max(90),
+        lng: z.number().min(-180).max(180),
         address: z.string().optional(),
         contactName: z.string().optional(),
         contactPhone: z.string().optional(),
@@ -226,6 +297,21 @@ export const createDispatchJob = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: z.input<typeof create>) => create.parse(i))
   .handler(async ({ context, data }) => {
+    const access = await requireService(
+      context,
+      data.tenantId,
+      "omniqora.dispatch",
+    );
+    requireAdminRole(access.role);
+    const product = await (context.supabase as any)
+      .from("tenant_products")
+      .select("product_key")
+      .eq("tenant_id", data.tenantId)
+      .eq("product_key", data.productKey)
+      .eq("status", "active")
+      .maybeSingle();
+    if (product.error || !product.data)
+      throw new Error("Active product required");
     const r = await (context.supabase as any).rpc("dispatch_create_job", {
       _tenant: data.tenantId,
       _product: data.productKey,
@@ -242,7 +328,12 @@ export const createDispatchJob = createServerFn({ method: "POST" })
 export const createTrackingToken = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (i: { tenantId: string; subjectType: string; subjectId: string; hours?: number }) =>
+    (i: {
+      tenantId: string;
+      subjectType: string;
+      subjectId: string;
+      hours?: number;
+    }) =>
       z
         .object({
           tenantId: uuid,
@@ -253,12 +344,21 @@ export const createTrackingToken = createServerFn({ method: "POST" })
         .parse(i),
   )
   .handler(async ({ context, data }) => {
-    const access = await requireService(context, data.tenantId, "omniqora.tracking");
+    const access = await requireService(
+      context,
+      data.tenantId,
+      "omniqora.tracking",
+    );
     requireAdminRole(access.role);
     const db = context.supabase as any;
-    const { data: job, error: jobError } = await db.from("dispatch_jobs")
-      .select("id").eq("tenant_id", data.tenantId).eq("id", data.subjectId).maybeSingle();
-    if (jobError || !job) throw new Error("Tracking subject not found in tenant");
+    const { data: job, error: jobError } = await db
+      .from("dispatch_jobs")
+      .select("id")
+      .eq("tenant_id", data.tenantId)
+      .eq("id", data.subjectId)
+      .maybeSingle();
+    if (jobError || !job)
+      throw new Error("Tracking subject not found in tenant");
     const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>
       b.toString(16).padStart(2, "0"),
     ).join("");
@@ -287,6 +387,21 @@ export const createDispatchAgent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: z.input<typeof agentSchema>) => agentSchema.parse(i))
   .handler(async ({ context, data }) => {
+    const access = await requireService(
+      context,
+      data.tenantId,
+      "omniqora.dispatch",
+    );
+    requireAdminRole(access.role);
+    const product = await (context.supabase as any)
+      .from("tenant_products")
+      .select("product_key")
+      .eq("tenant_id", data.tenantId)
+      .eq("product_key", data.productKey)
+      .eq("status", "active")
+      .maybeSingle();
+    if (product.error || !product.data)
+      throw new Error("Active product required");
     const db = context.supabase as any;
     const { data: row, error } = await db
       .from("dispatch_agents")
@@ -315,6 +430,21 @@ export const createDispatchVehicle = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: z.input<typeof vehicleSchema>) => vehicleSchema.parse(i))
   .handler(async ({ context, data }) => {
+    const access = await requireService(
+      context,
+      data.tenantId,
+      "omniqora.dispatch",
+    );
+    requireAdminRole(access.role);
+    const product = await (context.supabase as any)
+      .from("tenant_products")
+      .select("product_key")
+      .eq("tenant_id", data.tenantId)
+      .eq("product_key", data.productKey)
+      .eq("status", "active")
+      .maybeSingle();
+    if (product.error || !product.data)
+      throw new Error("Active product required");
     const db = context.supabase as any;
     const { data: row, error } = await db
       .from("dispatch_vehicles")
@@ -333,8 +463,11 @@ export const createDispatchVehicle = createServerFn({ method: "POST" })
   });
 export const assignDispatchJob = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: { jobId: string; agentId: string; vehicleId?: string | null }) =>
-    z.object({ jobId: uuid, agentId: uuid, vehicleId: uuid.nullish() }).parse(i),
+  .inputValidator(
+    (i: { jobId: string; agentId: string; vehicleId?: string | null }) =>
+      z
+        .object({ jobId: uuid, agentId: uuid, vehicleId: uuid.nullish() })
+        .parse(i),
   )
   .handler(async ({ context, data }) => {
     const r = await (context.supabase as any).rpc("dispatch_assign_job", {

@@ -1,3 +1,4 @@
+import {covers,bookable} from "./operations";
 import {z} from "zod";
 import {
   authoriseServiceScope,
@@ -131,7 +132,7 @@ async function executeQuotes(db:any,input:{tenantId:string;productKey:string;req
   if(error)throw new Error(error.message);
 
   const candidates=(accounts??[]).filter((row:any)=>
-    row.location_id==null||req.location_id==null||row.location_id===req.location_id
+    covers(req,row)
   );
   if(!candidates.length)throw new Error("No delivery provider account configured");
 
@@ -233,12 +234,13 @@ async function executeQuotes(db:any,input:{tenantId:string;productKey:string;req
 }
 
 async function executeBooking(db:any,input:{tenantId:string;productKey:string;requestId:string}){
-  const req=await loadRequest(db,input.tenantId,input.productKey,input.requestId);
+  let req=await loadRequest(db,input.tenantId,input.productKey,input.requestId);
   let quoteId=req.selected_quote_id as string|null;
   if(!quoteId){
     const{data,error}=await db.rpc("delivery_select_best_quote",{_request:req.id});
     if(error)throw new Error(error.message);
     quoteId=String(data);
+    req=await loadRequest(db,input.tenantId,input.productKey,input.requestId);
   }
   const{data:quote,error:quoteError}=await db.from("delivery_quotes")
     .select("*").eq("id",quoteId).single();
@@ -246,7 +248,7 @@ async function executeBooking(db:any,input:{tenantId:string;productKey:string;re
   const{data:account,error:accountError}=await db.from("delivery_provider_accounts")
     .select("*").eq("id",quote.provider_account_id).maybeSingle();
   if(accountError)throw new Error(accountError.message);
-  if(!account)throw new Error("Delivery provider account not found");
+  if(req.selected_quote_id!==quoteId||!account||!bookable(req,account,quote))throw new Error("Delivery quote is no longer eligible. Request a fresh quote.");
 
   const provider=String(quote.provider_key);
   let externalRef="";

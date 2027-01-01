@@ -1,3 +1,4 @@
+import {OperationsDesk} from "@/components/app/OperationsDesk";
 import { WorkspaceEntry } from "@/components/app/WorkspaceEntry";
 import {LaunchInventory} from "@/components/app/LaunchInventory";
 import { PortfolioServices } from "@/components/PortfolioServices";
@@ -80,7 +81,7 @@ function Overview() {
       }
     >
       <DivisionDirectory />
-      {tenantId && (role==="admin" || role==="owner") && <LaunchInventory key={tenantId} tenantId={tenantId}/>}
+      {tenantId && (role==="admin" || role==="owner") && <><OperationsDesk key={"ops"+tenantId} tenantId={tenantId}/><LaunchInventory key={tenantId} tenantId={tenantId}/></>}
       {failed ? <div role="alert">Dashboard unavailable. <Button variant="outline" onClick={()=>refresh(n=>n+1)}>Retry</Button></div> :
        busy || !dash ? (
         <div className="grid gap-4 md:grid-cols-4">
@@ -200,4 +201,3 @@ function Overview() {
     </AppShell>
   );
 }
-
