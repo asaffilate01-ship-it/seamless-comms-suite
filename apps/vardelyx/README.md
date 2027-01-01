@@ -4,12 +4,18 @@ Standalone Vite client with Capacitor Android and iOS projects. See [the integra
 
 ## Start a private pilot
 
-1. Use a disposable Omniqora database and apply migrations in order through `20270101090500_vardelyx_control.sql` with pgcrypto available in a trusted schema. Keep production activation separate. The migration installs tables, RLS, scoped functions and triggers. It creates no customer, membership or entitlement.
+1. Use a disposable Omniqora database and apply migrations in order through `20270101101500_vardelyx_timesheets.sql` with pgcrypto available in a trusted schema. Keep production activation separate. The migration installs tables, RLS, scoped functions and triggers. It creates no customer, membership or entitlement.
 2. Configure the existing tenant with an owner, an agent and an active Aegis product using your authorised provisioning process. Use synthetic records only for rehearsal.
 3. In this directory run `npm ci` on Node 24. Set `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (public key only) and `VITE_OMNIQORA_URL` (HTTPS origin). Run `npm run dev` or `npm run build` and serve dist. Never expose a service-role key. Sessions are memory only. Records opens protected Omniqora pages with their own sign-in.
 4. As admin create and activate a site. Register points by surveyed coordinates. Download each new QR or write its NFC text record before dismissing the one-time value. Disable lost tags. Select a tenant member, enter a manual eligibility reference and expiry covering the shift and activate it. Use local browser time. Protected assignments remain admin only.
 5. As that member register this browser under My shift. Have another tenant administrator verify and approve it in Patrol log. Clock in online, check welfare, scan, log an incident and clock out. Verify that the supervisor sees the same engagement, that post-shift position submissions fail and that another organisation cannot see it. Raise an asset service job, complete with evidence and inspect its successor.
 6. Run `node --test sensors.test.mjs`. From repository root with root dependencies installed run `node --test verification/aegis/*.test.mjs`, `node verification/aegis/operations.database.mjs` and `npm run test:security`. The database suite uses disposable PGlite. No real deployments or hardware are exercised.
+
+## Supervisor checks and finance
+
+Open **Records → Check connections** for a read-only check of the current tenant’s Omniqora data and financial registers. The field log loads 50 events at a time. Open attendance comes from the roster joined to the assigned officer’s clock events, independently of the size of the log.
+
+Finish the shift in Roster after clock-out. Set the rates in **Analysis → Costs & rates**, then select **Review & export** to submit unpaid minutes and request an independent decision. Check the [review procedure and limits](INTEGRATION.md#shift-review-and-accounting-files) before preparing files. Only synthetic evaluation has been performed.
 
 ## Recovery map
 

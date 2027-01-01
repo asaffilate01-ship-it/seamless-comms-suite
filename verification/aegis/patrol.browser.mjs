@@ -1,10 +1,12 @@
 // Use only the synthetic build command in the acceptance guide. No real network or sensor calls.
+import { readFile as readDownload } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { prepare } from "./patrol-fixture.mjs";
 const { db, admin, user, t, as, enrol, act, submit, call } = await prepare();
+const reviewer = crypto.randomUUID();
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
   headless: true,
@@ -22,6 +24,7 @@ let actor = user,
   lost = true,
   attempts = [],
   refuse = false;
+let truncate = false;
 const app = "http://localhost:4197";
 const btn = (name) => page.getByRole("button", { name, exact: true });
 const visible = async (text) =>
@@ -72,6 +75,8 @@ await ctx.route("**/*", async (route) => {
         user: { id: actor, email: "pilot@example.invalid" },
       });
     const name = url.pathname.split("/").at(-1);
+    if (name === "vx_control_snapshot")
+      return respond(await call(actor, "select vx_control_snapshot($1) v", t));
     if (name === "vx_enrol") {
       const record = await enrol();
       device = record.device;
@@ -93,11 +98,45 @@ await ctx.route("**/*", async (route) => {
       await call(actor, "select vx_decide($1,$2,$3,$4,$5)", t, u, req, outcome, note);
       return respond(null);
     }
+    if (
+      ["vx_prepare_sheet", "vx_review_sheet", "vx_price", "vx_batch", "vx_field_page"].includes(
+        name,
+      )
+    ) {
+      const v = request.postDataJSON();
+      if (name === "vx_field_page")
+        return respond(
+          await as(actor, "select * from vx_field_page($1,$2,$3)", t, v.stamp, v.cursor_id),
+        );
+      const params = {
+        vx_prepare_sheet: [t, v.op, v.expected, v.unpaid],
+        vx_price: [t, v.op, v.expected, v.labour, v.client],
+        vx_review_sheet: [t, v.sheet, v.outcome, v.note],
+        vx_batch: [t, v.req, v.kind, v.ids],
+      }[name];
+      return respond(
+        await call(
+          actor,
+          "select " + name + "(" + params.map((_, i) => "$" + (i + 1)).join(",") + ") v",
+          ...params,
+        ),
+      );
+    }
+    if (name === "vx_export_batches" && url.searchParams.has("id"))
+      return respond(
+        (
+          await as(
+            actor,
+            "select * from vx_export_batches where id=$1",
+            url.searchParams.get("id").slice(3),
+          )
+        )[0],
+      );
     if (name === "tenant_members")
       return respond([
         {
           tenant_id: t,
-          role: actor === admin ? "owner" : "agent",
+          role: actor === admin ? "owner" : actor === reviewer ? "admin" : "agent",
           user_id: actor,
           tenants: { name: "Synthetic firm" },
         },
@@ -110,7 +149,10 @@ await ctx.route("**/*", async (route) => {
         "aegis_checkpoints",
         "vx_devices",
         "aegis_handovers",
-        "vx_cost_rates",
+        "vx_current_rates",
+        "vx_timesheets",
+        "vx_export_batches",
+        "vx_attendance",
         "vx_patrol_receipts",
         "vx_points",
         "vx_jobs",
@@ -128,7 +170,12 @@ await ctx.route("**/*", async (route) => {
         ),
       );
     const cols = name === "vx_points" ? "checkpoint_id,method,radius,one_use" : "*";
-    return respond(await as(actor, "select " + cols + " from " + name + " where tenant_id=$1", t));
+    const rows = await as(actor, "select " + cols + " from " + name + " where tenant_id=$1", t);
+    if (request.headers().prefer?.includes("count=exact")) {
+      headers["Content-Range"] = (rows.length ? "0-" + (rows.length - 1) : "*") + "/" + rows.length;
+      if (truncate && name === "vx_timesheets") return respond([]);
+    }
+    return respond(rows);
   } catch (e) {
     errors.push(e.message);
     return respond({ message: "Fixture error" }, 500);
@@ -293,6 +340,75 @@ try {
   assert.equal(attempts.length, 2);
   assert.equal((await inspect()).count, 1);
   console.log("PASS refusal and corrupt ciphertext held with no upload or silent discard");
+  assert.equal(await btn("Analysis").count(), 0);
+  await db.query("insert into auth.users(id) values($1)", [reviewer]);
+  await db.query("insert into tenant_members values($1,$2,'admin')", [t, reviewer]);
+  const op = await call(user, "select operation_id v from vx_attendance");
+  await db.exec(
+    "update aegis_field_events set recorded_at=now()-interval '1 hour' where kind='attendance_in'",
+  );
+  await as(
+    user,
+    "insert into aegis_field_events(tenant_id,operation_id,kind,request_id) select $1,$2,'welfare_check',gen_random_uuid() from generate_series(1,1001)",
+    t,
+    op,
+  );
+  await as(
+    user,
+    "insert into aegis_field_events(tenant_id,operation_id,kind,request_id) values($1,$2,'attendance_out',gen_random_uuid())",
+    t,
+    op,
+  );
+  await as(admin, "update aegis_operations set status='completed',revision=4 where id=$1", op);
+  actor = admin;
+  await login();
+  await btn("Records").click();
+  await btn("Check connections").click();
+  await visible("All six counters returned");
+  await visible("Financial registers responded");
+  await visible("Disabled in this build");
+  await btn("Older events").click();
+  await visible("Field log · page 2");
+  await btn("Newer events").click();
+  await visible("Field log · page 1");
+  await btn("Analysis").click();
+  await page.getByLabel("Labour £/hour").fill("15.25");
+  await page.getByLabel("Client £/hour").fill("24");
+  await btn("Save rates").click();
+  await visible("Estimated balance");
+  await btn("Review & export").click();
+  await page.getByLabel("Unpaid minutes").fill("10");
+  await btn("Submit for review").click();
+  await visible("Waiting for another authorised reviewer.");
+  await layout();
+  actor = reviewer;
+  await login();
+  await btn("Analysis").click();
+  await page.getByLabel("Review outcome").selectOption("approved");
+  await page.getByLabel("Decision reason").fill("Checked synthetic shift");
+  await btn("Record timesheet decision").click();
+  await visible("Checked synthetic shift");
+  truncate = true;
+  await btn("Costs & rates").click();
+  await btn("Review & export").click();
+  await visible("Could not verify the full review register");
+  assert.equal(await btn("Prepare payroll batch").count(), 0);
+  truncate = false;
+  await btn("Retry register").click();
+  await visible("Checked synthetic shift");
+  console.log("PASS partial financial list blocks preparation until successful reload");
+  page.once("dialog", async (d) => d.accept());
+  await btn("Prepare payroll batch").click();
+  await visible("Batch history · all sites and dates (1)");
+  await page.locator("summary").filter({ hasText: "Batch history" }).click();
+  await layout();
+  const downloading = page.waitForEvent("download");
+  await btn("Download payroll CSV").click();
+  const csv = await readDownload(await (await downloading).path(), "utf8");
+  assert(csv.includes(user) && csv.includes("labour_gbp") && !csv.includes("client_gbp"));
+  console.log(
+    "PASS field paging at 1,000+ events and supervisor rate, submit, independent approval, batch and CSV journey",
+  );
   assert.deepEqual(errors, []);
 } catch (e) {
   console.error(errors, (await page.locator("body").innerText()).slice(0, 1400));

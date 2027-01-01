@@ -53,7 +53,7 @@ const db = {
 };
 try {
   const fixture = await prepare(db);
-  const { t, user, op, cp, admin, submit, act, enrol, point, call, attendance } = fixture;
+  const { as, t, user, op, cp, admin, submit, act, enrol, point, call, attendance } = fixture;
   if (process.env.POSTGREST) {
     await (await import("./patrol.rest.mjs")).verifyRest(config, db, fixture);
     await db.exec("delete from vx_patrol_receipts");
@@ -181,6 +181,36 @@ try {
     0,
   );
   console.log("PASS clock-out race, revocation blocks in-flight write");
+  await as(admin, "update aegis_operations set status='completed',revision=4 where id=$1", op);
+  if (!process.env.POSTGREST) await call(admin, "select vx_price($1,$2,0,1525,2400)", t, op);
+  const reviewer = randomUUID();
+  await db.query("insert into auth.users(id) values($1)", [reviewer]);
+  await db.query("insert into tenant_members values($1,$2,'admin')", [t, reviewer]);
+  const ids = await race(() => call(admin, "select vx_prepare_sheet($1,$2,1,10) v", t, op));
+  assert.equal(new Set(ids).size, 1);
+  const id = ids[0];
+  const reviews = await Promise.allSettled(
+    ["approved", "returned"].map((x) =>
+      call(reviewer, "select vx_review_sheet($1,$2,$3,'Review complete')", t, id, x),
+    ),
+  );
+  assert.equal(reviews.filter((x) => x.status === "fulfilled").length, 1);
+  let approved = id;
+  if (reviews[1].status === "fulfilled") {
+    await call(admin, "select vx_price($1,$2,1,1525,2400)", t, op);
+    approved = await call(admin, "select vx_prepare_sheet($1,$2,2,10) v", t, op);
+    await call(reviewer, "select vx_review_sheet($1,$2,'approved','Review complete')", t, approved);
+  }
+  const batches = await Promise.allSettled(
+    ids.map(() =>
+      call(admin, "select vx_batch($1,$2,'payroll',$3) v", t, randomUUID(), [approved]),
+    ),
+  );
+  assert.equal(batches.filter((x) => x.status === "fulfilled").length, 1);
+  assert.equal((await as(admin, "select * from vx_export_batches")).length, 1);
+  console.log(
+    "PASS 12 concurrent submissions, competing decisions and 12 payroll reservations produce one approved batch",
+  );
 } finally {
   await pool.end();
   await instance.stop();

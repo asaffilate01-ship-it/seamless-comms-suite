@@ -122,6 +122,18 @@ export async function verifyRest(config, db, { t, user, op, admin, viewer, outsi
     await assert.rejects(rpc(admin, "price", rate), /Rates changed/);
     assert.equal((await call(user, "vx_cost_rates")).length, 0);
     assert.equal((await call(admin, "vx_cost_rates")).length, 1);
+    assert.equal((await call(user, "vx_current_rates")).length, 0);
+    assert.equal((await call(admin, "vx_current_rates"))[0].revision, 1);
+    assert.equal((await call(user, "vx_attendance"))[0].clock_out, null);
+    assert.equal((await call(outsider, "vx_attendance")).length, 0);
+    assert.equal(
+      (await rpc(user, "field_page", { t, stamp: null, cursor_id: null }))[0].kind,
+      "attendance_in",
+    );
+    await assert.rejects(
+      rpc(admin, "prepare_sheet", { t, op, expected: 1, unpaid: 0 }),
+      /attendance/,
+    );
     const header = { Prefer: "return=representation" };
     const [h] = await call(
       admin,
