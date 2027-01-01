@@ -322,8 +322,8 @@ function AgentDesk({ tenant }: { tenant: ReturnType<typeof useTenant> }) {
       )}
       <p className="mt-6 flex items-start gap-2 text-xs text-muted-foreground">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-        GPS is shared only when you tap Share GPS once; there is no background
-        tracking. Delivery confirmation is a driver attestation, not a verified
+        Tap Share GPS once to share a location. There is no background tracking.
+        Delivery confirmation is a driver attestation, not a verified
         recipient signature, PIN or photograph.
       </p>
     </AppShell>

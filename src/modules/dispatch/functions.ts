@@ -328,12 +328,7 @@ export const createDispatchJob = createServerFn({ method: "POST" })
 export const createTrackingToken = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (i: {
-      tenantId: string;
-      subjectType: string;
-      subjectId: string;
-      hours?: number;
-    }) =>
+    (i: { tenantId: string; subjectType: string; subjectId: string; hours?: number }) =>
       z
         .object({
           tenantId: uuid,
@@ -344,21 +339,12 @@ export const createTrackingToken = createServerFn({ method: "POST" })
         .parse(i),
   )
   .handler(async ({ context, data }) => {
-    const access = await requireService(
-      context,
-      data.tenantId,
-      "omniqora.tracking",
-    );
+    const access = await requireService(context, data.tenantId, "omniqora.tracking");
     requireAdminRole(access.role);
     const db = context.supabase as any;
-    const { data: job, error: jobError } = await db
-      .from("dispatch_jobs")
-      .select("id")
-      .eq("tenant_id", data.tenantId)
-      .eq("id", data.subjectId)
-      .maybeSingle();
-    if (jobError || !job)
-      throw new Error("Tracking subject not found in tenant");
+    const { data: job, error: jobError } = await db.from("dispatch_jobs")
+      .select("id").eq("tenant_id", data.tenantId).eq("id", data.subjectId).maybeSingle();
+    if (jobError || !job) throw new Error("Tracking subject not found in tenant");
     const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>
       b.toString(16).padStart(2, "0"),
     ).join("");
