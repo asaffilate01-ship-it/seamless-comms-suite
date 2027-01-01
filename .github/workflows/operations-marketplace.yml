@@ -5,6 +5,7 @@ on:
       - 'drizzle/migrations/**'
       - 'verification/operations/**'
       - 'src/modules/commerce/**'
+      - 'src/modules/dispatch/**'
       - 'src/routes/_authenticated/app.commerce.tsx'
       - '.github/workflows/operations-marketplace.yml'
 permissions:
@@ -34,5 +35,8 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: node verification/operations/marketplace-postgres.mjs
+        env:
+          OPS_DISPOSABLE: "1"
+      - run: node verification/operations/field-postgres.mjs
         env:
           OPS_DISPOSABLE: "1"

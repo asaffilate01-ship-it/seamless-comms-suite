@@ -5,6 +5,12 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireService, requireAdminRole } from "@/modules/platform/access";
 
 const uuid = z.string().uuid();
+async function field(context:{supabase:any;userId:string},data:{tenantId:string},action:string){
+ const {tenantId,...input}=data;
+ const {data:result,error}=await context.supabase.rpc("field_desk",{_tenant:tenantId,_action:action,_input:input});
+ if(error||!result)throw new Error("The field action was not accepted. Refresh to check the latest assignment.");
+ return result;
+}
 const scope = z.object({tenantId:uuid}).strict();
 const jobScope = scope.extend({jobId:uuid});
 
@@ -13,21 +19,7 @@ export const listMyAgentJobs = createServerFn({method:"POST"})
 .inputValidator((input:unknown)=>scope.parse(input))
 .handler(async({context,data})=>{
   await requireService(context,data.tenantId,"omniqora.agent");
-  const db=context.supabase as any;
-  const agents=await db.from("dispatch_agents")
-    .select("id,name,product_key,agent_role,status")
-    .eq("tenant_id",data.tenantId).eq("user_id",context.userId);
-  if(agents.error)throw new Error(agents.error.message);
-  const active=(agents.data??[]).filter((x:any)=>x.status!=="suspended");
-  if(active.length===0)return{agents:[],jobs:[]};
-  const ids=active.map((agent:any)=>agent.id);
-  const jobs=await db.from("dispatch_jobs")
-    .select("id,product_key,job_type,status,priority,scheduled_at,external_ref,assigned_agent_id,stops:dispatch_job_stops(id,position,stop_kind,address,latitude,longitude,instructions)")
-    .eq("tenant_id",data.tenantId).in("assigned_agent_id",ids)
-    .not("status","in","(completed,failed,cancelled)")
-    .order("scheduled_at",{ascending:true}).limit(100);
-  if(jobs.error)throw new Error(jobs.error.message);
-  return{agents:active,jobs:jobs.data??[]};
+  return field(context,data,"mine");
 });
 
 export const progressAgentJob = createServerFn({method:"POST"})
@@ -38,9 +30,7 @@ export const progressAgentJob = createServerFn({method:"POST"})
 }).parse(input))
 .handler(async({context,data})=>{
   await requireService(context,data.tenantId,"omniqora.agent");
-  const {data:result,error}=await(context.supabase as any)
-    .rpc("agent_portal_status",{_job:data.jobId,_new_status:data.status});
-  if(error)throw new Error(error.message);return result;
+  return field(context,data,"progress");
 });
 
 export const shareAgentLocation = createServerFn({method:"POST"})
@@ -52,10 +42,7 @@ export const shareAgentLocation = createServerFn({method:"POST"})
 }).parse(input))
 .handler(async({context,data})=>{
   await requireService(context,data.tenantId,"omniqora.agent");
-  const {data:result,error}=await(context.supabase as any)
-    .rpc("agent_portal_position",{_job:data.jobId,_lat:data.latitude,
-      _lng:data.longitude,_observed:data.observedAt,_accuracy:data.accuracy??null});
-  if(error)throw new Error(error.message);return result;
+  return field(context,data,"position");
 });
 
 export const attestAgentDelivery = createServerFn({method:"POST"})
@@ -65,9 +52,7 @@ export const attestAgentDelivery = createServerFn({method:"POST"})
 }).parse(input))
 .handler(async({context,data})=>{
   await requireService(context,data.tenantId,"omniqora.agent");
-  const {data:result,error}=await(context.supabase as any)
-    .rpc("agent_portal_pod",{_job:data.jobId,_recipient:data.recipient,_note:data.note??null});
-  if(error)throw new Error(error.message);return result;
+  return field(context,data,"attest");
 });
 
 export const linkAgentToUser = createServerFn({method:"POST"})
@@ -76,12 +61,5 @@ export const linkAgentToUser = createServerFn({method:"POST"})
 .handler(async({context,data})=>{
   const access=await requireService(context,data.tenantId,"omniqora.dispatch");
   requireAdminRole(access.role);
-  const db=context.supabase as any;
-  const agent=await db.from("dispatch_agents").select("id")
-    .eq("tenant_id",data.tenantId).eq("id",data.agentId).maybeSingle();
-  if(agent.error||!agent.data)throw new Error("Agent is not in the selected tenant");
-  const {error}=await db.rpc("agent_portal_bind_user",
-    {_agent:data.agentId,_user:data.userId});
-  if(error)throw new Error(error.message);
-  return{ok:true};
+  return field(context,data,"bind");
 });

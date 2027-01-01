@@ -1,3 +1,4 @@
+import { nextSteps } from "@/modules/dispatch/next-step";
 /* eslint-disable @typescript-eslint/no-explicit-any -- Fleetora data is typed at API/SQL boundary. */
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -29,6 +30,7 @@ export const Route = createFileRoute("/_authenticated/app/agent")({
   }),
 });
 type AgentJob = {
+  attested?: boolean;
   id: string;
   product_key: string;
   job_type: string;
@@ -46,17 +48,6 @@ type AgentJob = {
     instructions?: string | null;
   }>;
 };
-const next: Record<string, readonly string[]> = {
-  assigned: ["accepted"],
-  accepted: ["en_route"],
-  en_route: ["arrived"],
-  arrived: ["in_progress", "collected"],
-  in_progress: ["collected", "completed"],
-  collected: ["en_route_dropoff", "completed"],
-  en_route_dropoff: ["arrived_dropoff"],
-  arrived_dropoff: ["completed"],
-};
-
 function FieldAgentWorkspace() {
   const tenant = useTenant();
   return <AgentDesk key={tenant.tenantId} tenant={tenant} />;
@@ -107,7 +98,7 @@ function AgentDesk({ tenant }: { tenant: ReturnType<typeof useTenant> }) {
     try {
       setBusy(true);
       await fn();
-      await jobs.refetch();
+      await Promise.all([jobs.refetch(),admin?all.refetch():Promise.resolve()]);
       toast.success(description);
     } catch (e) {
       toast.error("Action not confirmed. Refresh before retrying.");
@@ -281,7 +272,7 @@ function AgentDesk({ tenant }: { tenant: ReturnType<typeof useTenant> }) {
               Administrator: link a driver account
             </h2>
             <p className="text-sm text-muted-foreground">
-              Select an agent and enter an existing verified tenant member's
+              Link a driver only when available for assignment. Enter an existing staff member's
               user UUID. Cross-tenant mappings are rejected.
             </p>
             <select
@@ -291,7 +282,7 @@ function AgentDesk({ tenant }: { tenant: ReturnType<typeof useTenant> }) {
               onChange={(e) => setSelectedAgent(e.target.value)}
             >
               <option value="">Select driver</option>
-              {(all.data?.agents ?? []).map((a: any) => (
+              {(all.data?.agents ?? []).filter((a:any)=>!a.linked&&["available","offline"].includes(a.status)).map((a: any) => (
                 <option value={a.id} key={a.id}>
                   {a.name} · {a.product_key}
                 </option>
@@ -406,7 +397,7 @@ function JobPanel({
             })}
         </ol>
         <div className="flex flex-wrap gap-2">
-          {(next[job.status] ?? []).map((status) => (
+          {nextSteps(job).map((status) => (
             <Button
               key={status}
               size="sm"
@@ -422,7 +413,8 @@ function JobPanel({
             Share GPS once
           </Button>
         </div>
-        {eligibleProof && (
+        {job.attested && <p className="text-sm">Driver attestation saved. Recipient verification is separate.</p>}
+        {eligibleProof && !job.attested && (
           <div className="space-y-2 border-t pt-3">
             <p className="font-medium text-sm">Driver delivery attestation</p>
             <Input

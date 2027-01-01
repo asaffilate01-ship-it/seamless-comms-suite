@@ -1,3 +1,4 @@
+import { nextSteps } from "@/modules/dispatch/next-step";
 import { recommend, validStop } from "@/modules/dispatch/operations";
 /* eslint-disable @typescript-eslint/no-explicit-any -- Dispatch view models are returned by post-generation migrations. */
 import { createFileRoute } from "@tanstack/react-router";
@@ -388,7 +389,7 @@ function DispatchBoard({ tenantId }: { tenantId: string }) {
                             },
                           });
                           setAgentName("");
-                        }, "Agent created")
+                        }, "Driver created. Link a staff member in Field agent to make them available.")
                       }
                     >
                       <UserRound className="mr-2 h-4 w-4" />
@@ -443,6 +444,22 @@ function DispatchBoard({ tenantId }: { tenantId: string }) {
                               </p>
                             </div>
                             <StatusBadge status={job.status} />
+                            {job.position && (
+                              <p className="text-sm">
+                                Last manual position ·{" "}
+                                {new Date(
+                                  job.position.observedAt,
+                                ).toLocaleString()}{" "}
+                                · {job.position.latitude.toFixed(4)},{" "}
+                                {job.position.longitude.toFixed(4)}
+                              </p>
+                            )}
+                            {job.status === "arrived_dropoff" &&
+                              !job.attested && (
+                                <p className="text-sm">
+                                  Waiting for driver attestation.
+                                </p>
+                              )}
                           </div>
                           <div className="mt-3 flex flex-wrap gap-2">
                             {(job.stops ?? [])
@@ -467,6 +484,7 @@ function DispatchBoard({ tenantId }: { tenantId: string }) {
                                     () =>
                                       assignFn({
                                         data: {
+                                          tenantId,
                                           jobId: job.id,
                                           agentId: match.agent.id,
                                           vehicleId: match.vehicle?.id ?? null,
@@ -491,20 +509,7 @@ function DispatchBoard({ tenantId }: { tenantId: string }) {
                               </p>
                             ))}
                           <div className="mt-3 flex flex-wrap gap-2">
-                            {(
-                              (
-                                {
-                                  assigned: ["accepted"],
-                                  accepted: ["en_route"],
-                                  en_route: ["arrived"],
-                                  arrived: ["in_progress", "collected"],
-                                  in_progress: ["collected", "completed"],
-                                  collected: ["en_route_dropoff"],
-                                  en_route_dropoff: ["arrived_dropoff"],
-                                  arrived_dropoff: ["completed"],
-                                } as Record<string, string[]>
-                              )[job.status] ?? []
-                            ).map((nextStatus) => (
+                            {nextSteps(job).map((nextStatus) => (
                               <Button
                                 key={nextStatus}
                                 size="sm"
@@ -520,6 +525,7 @@ function DispatchBoard({ tenantId }: { tenantId: string }) {
                                     () =>
                                       statusFn({
                                         data: {
+                                          tenantId,
                                           jobId: job.id,
                                           status: nextStatus as any,
                                         },
@@ -531,34 +537,36 @@ function DispatchBoard({ tenantId }: { tenantId: string }) {
                                 {nextStatus}
                               </Button>
                             ))}
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={async () => {
-                                try {
-                                  const result = await trackFn({
-                                    data: {
-                                      tenantId,
-                                      subjectType: "dispatch_job",
-                                      subjectId: job.id,
-                                      hours: 24,
-                                    },
-                                  });
-                                  setTrackingToken(result.token);
-                                  toast.success(
-                                    "Tracking link token generated",
-                                  );
-                                } catch (error) {
-                                  toast.error(
-                                    error instanceof Error
-                                      ? error.message
-                                      : String(error),
-                                  );
-                                }
-                              }}
-                            >
-                              Tracking link
-                            </Button>
+                            {data.data?.trackingAvailable && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={async () => {
+                                  try {
+                                    const result = await trackFn({
+                                      data: {
+                                        tenantId,
+                                        subjectType: "dispatch_job",
+                                        subjectId: job.id,
+                                        hours: 24,
+                                      },
+                                    });
+                                    setTrackingToken(result.token);
+                                    toast.success(
+                                      "Tracking link token generated",
+                                    );
+                                  } catch (error) {
+                                    toast.error(
+                                      error instanceof Error
+                                        ? error.message
+                                        : String(error),
+                                    );
+                                  }
+                                }}
+                              >
+                                Tracking link
+                              </Button>
+                            )}
                           </div>
                         </div>
                       );

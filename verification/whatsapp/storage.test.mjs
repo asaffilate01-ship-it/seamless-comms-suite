@@ -77,7 +77,7 @@ test("tracked 0035 is atomic, inert and serialised on PostgreSQL", async () => {
     );
     // Only simulate later ledger receipts in this isolated fixture. No Growth or Marketplace SQL runs.
     const tail = inventory().slice(36);
-    assert.equal(tail.length, 5);
+    assert.equal(tail.length, 6);
     for (const [hash, time] of tail) {
       await db`insert into drizzle.__drizzle_migrations(hash,created_at) values(${hash},${time})`;
       assert.match(await run(db, "check"), /already/);

@@ -5,72 +5,20 @@ import { createHash } from "node:crypto";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireService, requireAdminRole } from "@/modules/platform/access";
 const uuid = z.string().uuid();
+async function field(context:{supabase:any;userId:string},data:{tenantId:string},action:string){
+ const access=await requireService(context,data.tenantId,"omniqora.dispatch");
+ requireAdminRole(access.role);
+ const {tenantId,...input}=data;
+ const {data:result,error}=await context.supabase.rpc("field_desk",{_tenant:tenantId,_action:action,_input:input});
+ if(error||!result)throw new Error("Dispatch unavailable. Refresh and verify staff and product access.");
+ return result;
+}
 export const listDispatch = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: { tenantId: string }) =>
     z.object({ tenantId: uuid }).parse(i),
   )
-  .handler(async ({ context, data }) => {
-    await requireService(context, data.tenantId, "omniqora.dispatch");
-    const db = context.supabase as any;
-    const [jobs, agents, vehicles] = await Promise.all([
-      db
-        .from("dispatch_jobs")
-        .select(
-          "id,tenant_id,product_key,job_type,status,external_ref,assigned_agent_id,assigned_vehicle_id,required_skills,required_vehicle_types,capacity_demand",
-        )
-        .eq("tenant_id", data.tenantId)
-        .order("created_at", { ascending: false })
-        .limit(200),
-      db
-        .from("dispatch_agents")
-        .select("id,tenant_id,product_key,name,status,skills,capacity")
-        .eq("tenant_id", data.tenantId)
-        .order("name"),
-      db
-        .from("dispatch_vehicles")
-        .select(
-          "id,tenant_id,product_key,registration,vehicle_type,status,capacity",
-        )
-        .eq("tenant_id", data.tenantId)
-        .order("registration"),
-    ]);
-    for (const r of [jobs, agents, vehicles])
-      if (r.error) throw new Error(r.error.message);
-    const rows = jobs.data ?? [];
-    const stops = await db
-      .from("dispatch_job_stops")
-      .select("id,job_id,position,stop_kind,latitude,longitude,address")
-      .eq("tenant_id", data.tenantId)
-      .in(
-        "job_id",
-        rows.length
-          ? rows.map((j: any) => j.id)
-          : ["00000000-0000-0000-0000-000000000000"],
-      )
-      .order("position")
-      .limit(1000);
-    const stopsUnavailable =
-      Boolean(stops.error) ||
-      !Array.isArray(stops.data) ||
-      stops.data.length >= 1000;
-    const grouped = new Map<string, any[]>();
-    if (!stopsUnavailable)
-      for (const stop of stops.data) {
-        const list = grouped.get(stop.job_id) ?? [];
-        list.push(stop);
-        grouped.set(stop.job_id, list);
-      }
-    return {
-      jobs: rows.map((job: any) => ({
-        ...job,
-        stops: grouped.get(job.id) ?? [],
-      })),
-      agents: agents.data ?? [],
-      vehicles: vehicles.data ?? [],
-      stopsUnavailable,
-    };
-  });
+  .handler(async ({ context, data }) => field(context,data,"board"));
 export const listRoutingProposals = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: { tenantId: string }) =>
@@ -296,35 +244,7 @@ const create = z.object({
 export const createDispatchJob = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: z.input<typeof create>) => create.parse(i))
-  .handler(async ({ context, data }) => {
-    const access = await requireService(
-      context,
-      data.tenantId,
-      "omniqora.dispatch",
-    );
-    requireAdminRole(access.role);
-    const product = await (context.supabase as any)
-      .from("tenant_products")
-      .select("product_key")
-      .eq("tenant_id", data.tenantId)
-      .eq("product_key", data.productKey)
-      .eq("status", "active")
-      .maybeSingle();
-    if (product.error || !product.data)
-      throw new Error("Active product required");
-    const r = await (context.supabase as any).rpc("dispatch_create_job", {
-      _tenant: data.tenantId,
-      _product: data.productKey,
-      _location: data.locationId ?? null,
-      _job_type: data.jobType,
-      _priority: data.priority,
-      _external_ref: data.externalRef ?? null,
-      _metadata: {},
-      _stops: data.stops,
-    });
-    if (r.error) throw new Error(r.error.message);
-    return { jobId: r.data as string };
-  });
+  .handler(async ({ context, data }) => field(context,data,"create"));
 export const createTrackingToken = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
@@ -372,39 +292,7 @@ const agentSchema = z.object({
 export const createDispatchAgent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: z.input<typeof agentSchema>) => agentSchema.parse(i))
-  .handler(async ({ context, data }) => {
-    const access = await requireService(
-      context,
-      data.tenantId,
-      "omniqora.dispatch",
-    );
-    requireAdminRole(access.role);
-    const product = await (context.supabase as any)
-      .from("tenant_products")
-      .select("product_key")
-      .eq("tenant_id", data.tenantId)
-      .eq("product_key", data.productKey)
-      .eq("status", "active")
-      .maybeSingle();
-    if (product.error || !product.data)
-      throw new Error("Active product required");
-    const db = context.supabase as any;
-    const { data: row, error } = await db
-      .from("dispatch_agents")
-      .insert({
-        tenant_id: data.tenantId,
-        product_key: data.productKey,
-        name: data.name,
-        agent_role: data.agentRole,
-        status: "available",
-        skills: data.skills,
-        phone: data.phone ?? null,
-      })
-      .select("*")
-      .single();
-    if (error) throw new Error(error.message);
-    return row;
-  });
+  .handler(async ({ context, data }) => field(context,data,"driver"));
 const vehicleSchema = z.object({
   tenantId: uuid,
   productKey: z.string().min(2).max(80),
@@ -415,61 +303,22 @@ const vehicleSchema = z.object({
 export const createDispatchVehicle = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: z.input<typeof vehicleSchema>) => vehicleSchema.parse(i))
-  .handler(async ({ context, data }) => {
-    const access = await requireService(
-      context,
-      data.tenantId,
-      "omniqora.dispatch",
-    );
-    requireAdminRole(access.role);
-    const product = await (context.supabase as any)
-      .from("tenant_products")
-      .select("product_key")
-      .eq("tenant_id", data.tenantId)
-      .eq("product_key", data.productKey)
-      .eq("status", "active")
-      .maybeSingle();
-    if (product.error || !product.data)
-      throw new Error("Active product required");
-    const db = context.supabase as any;
-    const { data: row, error } = await db
-      .from("dispatch_vehicles")
-      .insert({
-        tenant_id: data.tenantId,
-        product_key: data.productKey,
-        registration: data.registration ?? null,
-        vehicle_type: data.vehicleType,
-        capacity: data.capacity ?? null,
-        status: "available",
-      })
-      .select("*")
-      .single();
-    if (error) throw new Error(error.message);
-    return row;
-  });
+  .handler(async ({ context, data }) => field(context,data,"vehicle"));
 export const assignDispatchJob = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (i: { jobId: string; agentId: string; vehicleId?: string | null }) =>
+    (i: { tenantId:string; jobId: string; agentId: string; vehicleId?: string | null }) =>
       z
-        .object({ jobId: uuid, agentId: uuid, vehicleId: uuid.nullish() })
+        .object({ tenantId:uuid,jobId: uuid, agentId: uuid, vehicleId: uuid.nullish() })
         .parse(i),
   )
-  .handler(async ({ context, data }) => {
-    const r = await (context.supabase as any).rpc("dispatch_assign_job", {
-      _job: data.jobId,
-      _agent: data.agentId,
-      _vehicle: data.vehicleId ?? null,
-    });
-    if (r.error) throw new Error(r.error.message);
-    return { ok: true };
-  });
+  .handler(async ({ context, data }) => field(context,data,"assign"));
 export const updateDispatchStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: { jobId: string; status: string }) =>
+  .inputValidator((i: { tenantId:string; jobId: string; status: string }) =>
     z
       .object({
-        jobId: uuid,
+        tenantId:uuid,jobId: uuid,
         status: z.enum([
           "unassigned",
           "offered",
@@ -488,11 +337,4 @@ export const updateDispatchStatus = createServerFn({ method: "POST" })
       })
       .parse(i),
   )
-  .handler(async ({ context, data }) => {
-    const r = await (context.supabase as any).rpc("dispatch_update_status", {
-      _job: data.jobId,
-      _status: data.status,
-    });
-    if (r.error) throw new Error(r.error.message);
-    return { ok: true };
-  });
+  .handler(async ({ context, data }) => field(context,data,"status"));
