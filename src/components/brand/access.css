@@ -1,0 +1,310 @@
+.oq-access {
+  --primary: #91f2df;
+  --muted-foreground: #cad7eb;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 12% 55%, #152f56, transparent 55%), #091429;
+  color: #f6faff;
+}
+.oq-access > header,
+.oq-access > footer,
+.oq-entry {
+  width: min(1160px, 91%);
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.oq-access > header,
+.oq-access > footer {
+  padding-block: 16px;
+}
+.oq-access > header {
+  border-bottom: 1px solid #ffffff26;
+}
+.oq-access > footer {
+  border-top: 1px solid #ffffff26;
+  justify-content: flex-start;
+  font-size: 0.9rem;
+  color: #d1ddef;
+}
+.oq-access > footer a:first-child {
+  margin-inline-end: auto;
+}
+.oq-access a,
+.oq-access button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  font-weight: 600;
+}
+.oq-access button {
+  cursor: pointer;
+  white-space: normal;
+}
+.oq-access button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.oq-access > header [role="group"] button {
+  min-height: 38px;
+  min-width: 38px;
+}
+.oq-access a:hover,
+.oq-access-form button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.oq-entry {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr minmax(370px, 470px);
+  gap: 5%;
+  padding-block: clamp(2rem, 5vw, 5rem);
+}
+.oq-arrival {
+  position: relative;
+  isolation: isolate;
+  min-height: 535px;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  min-width: 0;
+}
+.oq-arrival svg[viewBox="0 0 600 600"] {
+  position: absolute;
+  width: 94%;
+  bottom: 0;
+  inset-inline-start: 0;
+  z-index: -1;
+  opacity: 0.88;
+  mask-image: linear-gradient(transparent 39%, #000 67%);
+}
+.oq-arrival h2,
+.oq-access-form h1 {
+  font-family: var(--font-display);
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  line-height: 1.06;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.oq-arrival h2 {
+  font-size: clamp(3rem, 5vw, 4.65rem);
+}
+.oq-arrival em {
+  display: block;
+  font:
+    italic 1.08em/1.1 Georgia,
+    serif;
+  color: #90f5df;
+}
+.oq-arrival p {
+  font-size: 0.83rem;
+  letter-spacing: 0.08em;
+  color: #c8e1fc;
+  margin-bottom: 15px;
+}
+.oq-arrival > div {
+  margin-top: 18px;
+  max-width: 380px;
+  line-height: 1.6;
+  color: #dfebfc;
+}
+.oq-arrival a {
+  margin-top: 16px;
+  background: #0e213eeb;
+  padding: 8px 16px;
+  border: 1px solid #7490b2;
+  border-radius: 12px;
+}
+.oq-access-form {
+  --foreground: #101e38;
+  --muted-foreground: #425670;
+  --primary: #1d46ba;
+  --background: white;
+  --border: #899bb4;
+  --input: #8697aa;
+  background: #f6fafc;
+  color: #0b1c36;
+  border-radius: 24px;
+  padding: clamp(22px, 3.5vw, 46px);
+  box-shadow: 0 22px 80px #01061360;
+}
+.oq-access-form h1 {
+  font-size: clamp(1.9rem, 3vw, 2.7rem);
+}
+.oq-access-form > p {
+  margin: 12px 0 20px;
+  line-height: 1.5;
+  color: #445671;
+}
+.oq-access-form label {
+  font-size: 0.93rem;
+  font-weight: 650;
+}
+.oq-access-form input {
+  border: 1px solid #8294ab;
+  background: white;
+  color: #0b1c36;
+  font-size: 1rem;
+  height: 50px;
+  margin-top: 7px;
+  border-radius: 10px;
+  padding-inline: 14px;
+}
+.oq-access-form form > div + div {
+  margin-top: 18px;
+}
+.oq-access-form .oq-google,
+.oq-access-form [type="submit"] {
+  width: 100%;
+  height: auto;
+  min-height: 50px;
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 1rem;
+}
+.oq-access-form .oq-google {
+  border: 1px solid #90a0b5;
+  color: #112747;
+  background: white;
+}
+.oq-access-form [type="submit"] {
+  background: #193fc1;
+  color: white;
+  margin-top: 18px;
+}
+.oq-access-form [type="submit"]:hover {
+  background: #102e96;
+}
+.oq-secret {
+  position: relative;
+}
+.oq-access-form .oq-secret input {
+  padding-inline-end: 50px;
+}
+.oq-secret button {
+  position: absolute;
+  inset-inline-end: 3px;
+  top: 3px;
+  width: 44px;
+  color: #183e85;
+}
+.oq-access-form small {
+  display: block;
+  margin-top: 6px;
+  color: #435770;
+}
+.oq-divider {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-block: 16px;
+  color: #536784;
+  font-size: 0.92rem;
+}
+.oq-divider:before,
+.oq-divider:after {
+  content: "";
+  height: 1px;
+  background: #cad4e3;
+  flex: 1;
+}
+.oq-access-form .oq-forgot,
+.oq-access-form .oq-switch-mode {
+  font-size: 0.925rem;
+  color: #183e85;
+}
+.oq-access-form .oq-forgot {
+  display: flex;
+  margin-inline-start: auto;
+  color: #1944aa;
+}
+.oq-access-form .oq-switch-mode {
+  width: 100%;
+  margin-top: 10px;
+  color: #173d98;
+}
+.oq-feedback:not(:empty) {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 18px;
+  background: #ffebe5;
+  color: #8b2a20;
+}
+.oq-feedback[data-success="true"]:not(:empty) {
+  background: #d4f6ee;
+  color: #0a5547;
+}
+.oq-access :is(button, input, a):focus-visible {
+  outline: 3px solid #82edff;
+  outline-offset: 3px;
+}
+.oq-access .oq-access-form :is(button, input):focus-visible {
+  outline-color: #3155b1;
+  box-shadow: none;
+}
+.oq-access[dir="rtl"] :is(h1, h2, em, p) {
+  letter-spacing: normal;
+  line-height: 1.35;
+  font-style: normal;
+}
+.oq-access[dir="rtl"] :is(.lucide-arrow-left, .lucide-arrow-right) {
+  transform: scaleX(-1);
+}
+@media (max-width: 850px) {
+  .oq-entry {
+    display: block;
+    width: min(91%, 500px);
+    padding: 24px 0;
+  }
+  .oq-arrival {
+    min-height: auto;
+    margin-bottom: 20px;
+  }
+  .oq-arrival > svg,
+  .oq-arrival a,
+  .oq-arrival > div {
+    display: none;
+  }
+  .oq-arrival:has(h2:first-of-type:nth-child(2)) {
+    display: none;
+  }
+  .oq-arrival h2 {
+    font-size: 1.7rem;
+  }
+  .oq-arrival em {
+    display: inline;
+  }
+  .oq-arrival p {
+    margin-bottom: 4px;
+  }
+  .oq-access > header {
+    gap: 10px;
+    justify-content: center;
+  }
+  .oq-access > footer {
+    gap: 8px 16px;
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .oq-arrival > svg {
+    animation: oq-arrive 1s ease-out;
+  }
+  @keyframes oq-arrive {
+    from {
+      transform: translateY(16px) rotate(4deg);
+      opacity: 0.4;
+    }
+  }
+}

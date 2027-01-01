@@ -19,3 +19,11 @@ export function takeWorkspace() {
     return "/app";
   }
 }
+
+export function pendingWorkspace() {
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}

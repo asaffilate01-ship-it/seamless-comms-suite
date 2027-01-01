@@ -1,6 +1,6 @@
 import { useShortlist } from "./Shortlist";
 import { useEffect, useState } from "react";
-import { Check, Sparkles, ArrowRight } from "lucide-react";
+import { Check, Sparkles, ArrowRight, X } from "lucide-react";
 import {
   addonOrder,
   addonPrices,
@@ -95,7 +95,62 @@ export function PricingSection({
 
   const [requested, request] = useState<PlanKey>();
   const [selected, setSelected] = useState<AddonKey[]>([]);
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(
+        sessionStorage.getItem("omniqora.quote.v1") ?? "null",
+      );
+      const valid = (value: unknown) =>
+        typeof value === "string" &&
+        /^\d+$/.test(value) &&
+        Number.isSafeInteger(Number(value)) &&
+        Number(value) > 0;
+      if (valid(saved?.users) && valid(saved?.channels)) {
+        setUsers(saved.users);
+        setChannels(saved.channels);
+        request(
+          plans.find(
+            (plan) =>
+              plan.key === saved.plan &&
+              (plan.users === null || plan.users >= Number(saved.users)) &&
+              (plan.channels === null ||
+                plan.channels >= Number(saved.channels)),
+          )?.key,
+        );
+      }
+      if (Array.isArray(saved?.modules)) {
+        setSelected(addonOrder.filter((key) => saved.modules.includes(key)));
+      }
+    } catch {
+      /* The calculator also works without browser storage. */
+    }
+    setRestored(true);
+  }, []);
+  useEffect(() => {
+    if (!restored) return;
+    try {
+      sessionStorage.setItem(
+        "omniqora.quote.v1",
+        JSON.stringify({
+          users: match ? String(Number(users)) : undefined,
+          channels: match ? String(Number(channels)) : undefined,
+          plan: requested,
+          modules: selected,
+        }),
+      );
+    } catch {
+      /* Storage is optional. */
+    }
+  }, [users, channels, match, requested, selected, restored]);
   const choice = plans.find((p) => p.key === requested) ?? match;
+  const [edit, remove, review] = {
+    en: ["Edit team size", "Remove", "Review your selection"],
+    de: ["Teamgröße ändern", "Entfernen", "Auswahl prüfen"],
+    fr: ["Modifier les effectifs", "Retirer", "Vérifier ma sélection"],
+    tr: ["Ekip boyutunu değiştir", "Kaldır", "Seçimi incele"],
+    ar: ["تعديل حجم الفريق", "إزالة", "مراجعة الاختيارات"],
+  }[lang];
   const guide = (key: AddonKey) => {
     const price = addonPrices[key][currency];
     return price === null
@@ -168,6 +223,20 @@ export function PricingSection({
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
             {copy.sub}
           </p>
+          {choice &&
+          (requested ||
+            selected.length ||
+            names.length ||
+            users !== "2" ||
+            channels !== "2") ? (
+            <a
+              href="#quote-summary"
+              className="mt-4 flex min-h-12 flex-wrap items-center justify-center gap-2 rounded-xl border border-primary/50 px-4 py-3 text-sm font-semibold text-primary hover:bg-primary/10"
+            >
+              {review} · {copy.plans[choice.key].name}{" "}
+              <ArrowRight size={16} aria-hidden />
+            </a>
+          ) : null}
         </div>
 
         <div className="mt-8 flex justify-center">
@@ -200,6 +269,8 @@ export function PricingSection({
               {copy.users}
               <input
                 className="mt-2 block min-h-12 w-full rounded-lg border border-[#869b9e] bg-white px-3 text-lg"
+                id="team-size"
+                style={{ scrollMarginTop: "130px" }}
                 inputMode="numeric"
                 value={users}
                 onChange={(event) => {
@@ -426,11 +497,23 @@ export function PricingSection({
             <h4 className="text-lg font-semibold">{copy.selection}</h4>
             <div aria-live="polite" aria-atomic="true">
               {choice ? (
-                <p className="mt-2 font-semibold">
-                  {copy.plans[choice.key].name} · {currency} ·{" "}
-                  {formatPrice(choice.price[currency], currency, copy.custom)}{" "}
-                  {choice.price[currency] !== null && copy.perMonth}
-                </p>
+                <div>
+                  <p className="mt-2 font-semibold">
+                    {copy.plans[choice.key].name} · {currency} ·{" "}
+                    {formatPrice(choice.price[currency], currency, copy.custom)}{" "}
+                    {choice.price[currency] !== null && copy.perMonth}
+                  </p>
+                  <p className="mt-1">
+                    {Number(users)} {copy.users} · {Number(channels)}{" "}
+                    {copy.channels}
+                  </p>
+                  <a
+                    href="#team-size"
+                    className="inline-flex min-h-11 items-center text-sm font-semibold underline"
+                  >
+                    {edit}
+                  </a>
+                </div>
               ) : (
                 <a href="#pricing" className="underline">
                   {invalid}
@@ -448,8 +531,26 @@ export function PricingSection({
               {selected.length > 0 && (
                 <ul className="mt-3 list-inside list-disc text-sm leading-7">
                   {selected.map((key) => (
-                    <li key={key}>
-                      {copy.addons[key].name} · <bdi>{guide(key)}</bdi>
+                    <li
+                      key={key}
+                      className="flex items-center justify-between gap-2 border-t border-[#bdcece] py-1"
+                    >
+                      <span>
+                        {copy.addons[key].name} · <bdi>{guide(key)}</bdi>
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={remove + " " + copy.addons[key].name}
+                        className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-[#d2e6e3]"
+                        onClick={() => {
+                          setSelected(selected.filter((item) => item !== key));
+                          document
+                            .getElementById("quote-summary")
+                            ?.focus({ preventScroll: true });
+                        }}
+                      >
+                        <X aria-hidden size={17} />
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -478,15 +579,20 @@ export function PricingSection({
                   {shortlist.download}
                 </a>
               )}
-              {(selected.length > 0 || requested) && (
+              {(selected.length > 0 ||
+                requested ||
+                users !== "2" ||
+                channels !== "2") && (
                 <button
                   type="button"
                   className="min-h-11 underline"
                   onClick={() => {
                     setSelected([]);
+                    setUsers("2");
+                    setChannels("2");
                     request(undefined);
                     document
-                      .querySelector<HTMLButtonElement>("#modules button")
+                      .querySelector<HTMLInputElement>("#pricing input")
                       ?.focus();
                   }}
                 >
