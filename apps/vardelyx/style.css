@@ -597,3 +597,66 @@ header,
     font-size: 1.7rem;
   }
 }
+
+.financeTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 20px 0;
+  padding: 5px;
+  background: #e2e9f4;
+  border-radius: 16px;
+}
+.financeTabs button {
+  flex: 1;
+  min-width: min(100%, 9rem);
+  background: transparent;
+  color: #233858;
+}
+.financeTabs button[aria-pressed="true"] {
+  background: #152948;
+  color: white;
+}
+.batch,
+[data-register] details {
+  padding: 16px 0 0;
+  margin-top: 16px;
+  border-top: 1px solid #ccd5e6;
+}
+[data-register] summary {
+  font-weight: 650;
+  cursor: pointer;
+  padding: 12px 0;
+}
+[data-register] .metrics section {
+  overflow-wrap: anywhere;
+}
+[data-register] .metrics b {
+  font-size: clamp(1rem, 2vw, 1.6rem);
+}
+@media (max-width: 620px) {
+  [data-register] .metrics {
+    grid-template-columns: 1fr;
+  }
+}
+.connections dl {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) 2fr;
+  gap: 12px;
+  margin: 1.25rem 0 0;
+}
+.connections dt {
+  font-weight: 650;
+}
+.connections dd {
+  margin: 0;
+  color: #364969;
+}
+@media (max-width: 620px) {
+  .connections dl {
+    display: block;
+  }
+  .connections dd {
+    margin-bottom: 1rem;
+  }
+}

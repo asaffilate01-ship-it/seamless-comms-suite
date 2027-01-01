@@ -1,3 +1,4 @@
+import { Timesheets } from "./finance.jsx";
 import React, { useState } from "react";
 import {
   Menu,
@@ -76,6 +77,17 @@ export function Priorities({ data, late, admin, user, page }) {
       ? [
           ["Roster", late.length, "Missing starts"],
           [
+            "Roster",
+            data.slots.filter((s) => s.clock_in && !s.clock_out && new Date(s.ends) < data.time)
+              .length,
+            "Missing clock-outs",
+          ],
+          [
+            "Analysis",
+            data.rates.filter((r) => r.review_id && !r.decision).length,
+            "Timesheets awaiting review",
+          ],
+          [
             "Patrol log",
             data.devices.filter((d) => !d.approved && !d.revoked).length,
             "Device approvals",
@@ -118,7 +130,8 @@ export function Priorities({ data, late, admin, user, page }) {
     </section>
   );
 }
-export function Analysis({ data, rows, rpc, t, form }) {
+export function Analysis({ data, rows, rpc, t, form, user, go, read, db, run }) {
+  const [review, switchView] = useState(data.rates.some((r) => r.review_id && !r.decision));
   const [site, setSite] = useState("");
   const scope = rows.filter((r) => !site || site === r.op.parent_id);
   const { items, missing, labour, billed } = costs(scope, data.rates);
@@ -141,72 +154,94 @@ export function Analysis({ data, rows, rpc, t, form }) {
             ))}
         </select>
       </label>
-      <h2>Recorded delivery</h2>
-      <div className="metrics">
-        {[
-          [hours.toFixed(2), "Clocked hours"],
-          [done.length ? Math.round((100 * onTime) / done.length) + "%" : "—", "Jobs on time"],
-          [missing, "Rates missing"],
-        ].map(([v, k]) => (
-          <section key={k}>
-            <b>{v}</b>
-            {k}
-          </section>
-        ))}
+      <div role="group" aria-label="Financial workspace" className="financeTabs">
+        <button aria-pressed={!review} onClick={() => switchView(false)}>
+          Costs & rates
+        </button>
+        <button aria-pressed={review} onClick={() => switchView(true)}>
+          Review & export
+        </button>
       </div>
-      <p>
-        {items.length} completed attendance pairs · {onTime} of {done.length} completed jobs met
-        their deadline. All loaded dates.
-      </p>
-      <article>
-        <small>GBP · Planning estimates</small>
-        <h2>{measured ? gbp(billed - labour) : "Awaiting rates"}</h2>
-        <p>
-          {measured
-            ? `Estimated balance on rated shifts · Client ${gbp(billed)} less direct labour ${gbp(labour)}.`
-            : "Enter rates against completed shifts to calculate costs."}{" "}
-          Excludes unrated shifts, breaks, tax, overheads and overtime rules. No payment or invoice
-          is created.
-        </p>
-      </article>
-      {items.map(({ op, s, hours, rate, labour, billed }) => (
-        <article key={op.id + ":" + (rate?.revision ?? 0)}>
-          <strong>
-            {op.title} · {hours.toFixed(2)} h
-          </strong>
-          <p>
-            {new Date(s.starts).toLocaleString("en-GB")} ·{" "}
-            {rate ? `Labour ${gbp(labour)} · Client ${gbp(billed)}` : "Awaiting rates"}
-          </p>
-          <form
-            onSubmit={form((v) =>
-              rpc("price", {
-                t,
-                op: op.id,
-                expected: rate?.revision ?? 0,
-                labour: Math.round(Number(v.labour) * 100),
-                client: Math.round(Number(v.client) * 100),
-              }),
-            )}
-          >
-            {["labour", "client"].map((name) => (
-              <label key={name}>
-                {name === "labour" ? "Labour" : "Client"} £/hour
-                <input
-                  name={name}
-                  defaultValue={rate ? rate[name + "_pence"] / 100 : ""}
-                  type="number"
-                  min="0"
-                  max="10000"
-                  step="0.01"
-                  required
-                />
-              </label>
+      {review ? (
+        <Timesheets
+          {...{ items, site, t, user, go, rpc, form, run, read, db }}
+          version={data.time}
+          pricing={() => switchView(false)}
+        />
+      ) : (
+        <>
+          <h2>Recorded delivery</h2>
+          <div className="metrics">
+            {[
+              [hours.toFixed(2), "Clocked hours"],
+              [done.length ? Math.round((100 * onTime) / done.length) + "%" : "—", "Jobs on time"],
+              [missing, "Rates missing"],
+            ].map(([v, k]) => (
+              <section key={k}>
+                <b>{v}</b>
+                {k}
+              </section>
             ))}
-            <button>Save rates</button>
-          </form>
-        </article>
-      ))}
+          </div>
+          <p>
+            {items.length} completed attendance pairs · {onTime} of {done.length} completed jobs met
+            their deadline. All loaded dates.
+          </p>
+          <article>
+            <small>GBP · Planning estimates</small>
+            <h2>{measured ? gbp(billed - labour) : "Awaiting rates"}</h2>
+            <p>
+              {measured
+                ? `Estimated balance on rated shifts · Client ${gbp(billed)} less direct labour ${gbp(labour)}.`
+                : "Enter rates against completed shifts to calculate costs."}{" "}
+              Excludes unrated shifts, breaks, tax, overheads and overtime rules. No payment or
+              invoice is created.
+            </p>
+          </article>
+          {items.map(({ op, s, hours, rate, labour, billed }) => (
+            <article key={op.id + ":" + (rate?.revision ?? 0)}>
+              <strong>
+                {op.title} · {hours.toFixed(2)} h
+              </strong>
+              <p>
+                {new Date(s.starts).toLocaleString("en-GB")} ·{" "}
+                {rate ? `Labour ${gbp(labour)} · Client ${gbp(billed)}` : "Awaiting rates"}
+              </p>
+              {rate?.review_id && rate.decision !== "returned" ? (
+                <p>Rates locked · {rate.decision || "in review"}</p>
+              ) : (
+                <form
+                  onSubmit={form((v) =>
+                    rpc("price", {
+                      t,
+                      op: op.id,
+                      expected: rate?.revision ?? 0,
+                      labour: Math.round(Number(v.labour) * 100),
+                      client: Math.round(Number(v.client) * 100),
+                    }),
+                  )}
+                >
+                  {["labour", "client"].map((name) => (
+                    <label key={name}>
+                      {name === "labour" ? "Labour" : "Client"} £/hour
+                      <input
+                        name={name}
+                        defaultValue={rate ? rate[name + "_pence"] / 100 : ""}
+                        type="number"
+                        min="0"
+                        max="10000"
+                        step="0.01"
+                        required
+                      />
+                    </label>
+                  ))}
+                  <button>Save rates</button>
+                </form>
+              )}
+            </article>
+          ))}
+        </>
+      )}
     </>
   );
 }

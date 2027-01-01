@@ -1,3 +1,5 @@
+import { Connections, secureOrigin } from "./connections.jsx";
+import { FieldLog } from "./finance.jsx";
 import { onPause, native } from "./bridge";
 import { Navigation, Priorities, Analysis, Handover } from "./work.jsx";
 import { filterJobs } from "./work.js";
@@ -27,6 +29,14 @@ async function read(p) {
     throw error;
   }
   return data;
+}
+// PostgREST caps can be lower than the application guard. Avoid silent partial totals.
+function complete(query) {
+  return query.then((result) => {
+    if (!result.error && (!Array.isArray(result.data) || result.count !== result.data.length))
+      throw Error("Incomplete workspace list. Check API row limits and refresh.");
+    return result;
+  });
 }
 const rpc = (name, args) => read(db.rpc("vx_" + name, args));
 function Brand() {
@@ -194,7 +204,6 @@ function Desk({ t, user, role }) {
       const [
         ops,
         slots,
-        events,
         cps,
         points,
         fixes,
@@ -207,9 +216,20 @@ function Desk({ t, user, role }) {
         staff,
       ] = await Promise.all(
         [
-          query("aegis_operations").order("updated_at", { ascending: false }),
-          query("vx_rota").order("starts", { ascending: false }),
-          query("aegis_field_events").order("recorded_at", { ascending: false }),
+          complete(
+            db
+              .from("aegis_operations")
+              .select("*", { count: "exact" })
+              .eq("tenant_id", t)
+              .order("updated_at", { ascending: false }),
+          ),
+          complete(
+            db
+              .from("vx_attendance")
+              .select("*", { count: "exact" })
+              .eq("tenant_id", t)
+              .order("starts", { ascending: false }),
+          ),
           query("aegis_checkpoints").eq("status", "active"),
           query("vx_points", "checkpoint_id,method,radius,one_use"),
           query("vx_fixes").order("logged", { ascending: false }).limit(250),
@@ -222,7 +242,13 @@ function Desk({ t, user, role }) {
             .order("received", { ascending: false }),
           query("aegis_handovers").order("updated_at", { ascending: false }),
           admin
-            ? query("vx_cost_rates").order("revision", { ascending: false })
+            ? complete(
+                db
+                  .from("vx_current_rates")
+                  .select("*", { count: "exact" })
+                  .eq("tenant_id", t)
+                  .order("revision", { ascending: false }),
+              )
             : Promise.resolve({ data: [] }),
           admin
             ? query("tenant_members", "user_id,role").in("role", ["owner", "admin", "agent"])
@@ -231,7 +257,7 @@ function Desk({ t, user, role }) {
       );
       if (
         seq === serial.current &&
-        [ops, slots, events, cps, points, jobs, staff, devices, awaiting, handovers, rates].some(
+        [ops, slots, cps, points, jobs, staff, devices, awaiting, handovers, rates].some(
           (batch) => batch.length >= 1000,
         )
       )
@@ -244,7 +270,6 @@ function Desk({ t, user, role }) {
         set({
           ops,
           slots,
-          events,
           cps,
           points,
           fixes,
@@ -421,7 +446,7 @@ function Desk({ t, user, role }) {
         </button>
       </main>
     );
-  const { ops, slots, events, cps, points, fixes, jobs, staff, time } = data;
+  const { ops, slots, cps, points, fixes, jobs, staff, time } = data;
   const sites = ops
     .filter((o) => o.kind === "site" && o.status === "active")
     .map((o) => [o.id, o.title]);
@@ -430,9 +455,8 @@ function Desk({ t, user, role }) {
     .map((s) => {
       const op = ops.find((o) => o.id === s.operation_id);
       if (!op) return null;
-      const ev = events.filter((e) => e.operation_id === op.id && e.actor === s.officer);
-      const start = ev.find((e) => e.kind === "attendance_in"),
-        end = ev.find((e) => e.kind === "attendance_out");
+      const start = s.clock_in && { recorded_at: s.clock_in },
+        end = s.clock_out && { recorded_at: s.clock_out };
       return {
         s,
         op,
@@ -524,7 +548,9 @@ function Desk({ t, user, role }) {
           <button onClick={() => control.current.abort()}>Cancel {scanning} check</button>
         )}
         <fieldset disabled={busy}>
-          {tab === "Analysis" && admin && <Analysis {...{ data, rows, rpc, t, form }} />}
+          {tab === "Analysis" && admin && (
+            <Analysis {...{ data, rows, rpc, t, form, run, user, go, read, db }} />
+          )}
           {tab === "Handover" && canPatrol && (
             <Handover
               {...{ data, sites, members, user, form, admin }}
@@ -572,7 +598,12 @@ function Desk({ t, user, role }) {
                 <article key={op.id}>
                   <h3>{op.title}</h3>
                   <p>
-                    {s.service} · {short(s.officer)} · {on ? "Clocked in" : "Start missing"}
+                    {s.service} · {short(s.officer)} ·{" "}
+                    {on
+                      ? new Date(s.ends) < time
+                        ? "Clock-out overdue"
+                        : "Clocked in"
+                      : "Start missing"}
                   </p>
                   {fix ? (
                     <p>
@@ -1113,12 +1144,13 @@ function Desk({ t, user, role }) {
           )}
           {tab === "Records" && (
             <>
+              {admin && <Connections {...{ rpc, t, db }} />}
               <h2>Omniqora workspace</h2>
               <p>
                 Open your organisation’s protected workspace for supervisor reviews. Select the same
                 tenant after signing in.
               </p>
-              {env.VITE_OMNIQORA_URL?.startsWith("https://") ? (
+              {secureOrigin(env.VITE_OMNIQORA_URL) ? (
                 Object.entries({
                   "aegis-command": "Control room",
                   "aegis-field": "Field operations",
@@ -1149,13 +1181,7 @@ function Desk({ t, user, role }) {
                     {o.title} · {o.status} · {when(o.updated_at)}
                   </article>
                 ))}
-              <h2>Field log</h2>
-              <p>Operator reports only. Check the Patrol log for device evidence.</p>
-              {events.map((e) => (
-                <article key={e.id}>
-                  {e.kind.replaceAll("_", " ")} · {short(e.actor)} · {when(e.recorded_at)}
-                </article>
-              ))}
+              <FieldLog {...{ rpc, t }} />
             </>
           )}
         </fieldset>
