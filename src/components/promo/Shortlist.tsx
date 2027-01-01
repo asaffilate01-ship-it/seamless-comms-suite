@@ -173,7 +173,13 @@ export function SaveProduct({ path, lang }: { path: string; lang: PromoLang }) {
     </div>
   );
 }
-export function Comparison({ lang }: { lang: PromoLang }) {
+export function Comparison({
+  lang,
+  pricingPath = "",
+}: {
+  lang: PromoLang;
+  pricingPath?: string;
+}) {
   const { state, items, label, title, remove, plan, review, note } =
     useShortlist(lang);
   if (!items.length) return null;
@@ -221,11 +227,11 @@ export function Comparison({ lang }: { lang: PromoLang }) {
         </div>
         <p>{note}</p>
         <footer>
-          <a href="#pricing">
+          <a href={pricingPath + "#pricing"}>
             {plan}
             <ArrowRight size={17} aria-hidden />
           </a>
-          <a href="#quote-summary">{review}</a>
+          <a href={pricingPath + "#quote-summary"}>{review}</a>
         </footer>
       </div>
     </section>
