@@ -1,4 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
-  <circle cx="48" cy="48" r="36" fill="none" stroke="#174fff" stroke-width="19"/>
-  <path d="M64 65L86 87" stroke="#00e4ce" stroke-width="18" stroke-linecap="round"/>
+  <defs>
+    <linearGradient id="arc" x1="0" y1="1" x2=".85" y2=".1">
+      <stop stop-color="#2264ee"/><stop offset=".53" stop-color="#2343cc"/><stop offset="1" stop-color="#528aff"/>
+    </linearGradient>
+    <linearGradient id="crest" x1="0" y1="1" x2=".75" y2=".1">
+      <stop stop-color="#08aeba"/><stop offset="1" stop-color="#51ffdf"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#arc)" fill-rule="evenodd" d="M46 3a43 43 0 1 1 0 86 43 43 0 1 1 0-86Zm0 17a26 26 0 1 0 0 52 26 26 0 1 0 0-52Z"/>
+  <path fill="url(#crest)" d="M10 69A43 43 0 0 1 81 21C54 7 7 34 10 69Z"/>
+  <path fill="#112c99" d="M52 71 65 85 75 78 66 65Z"/>
+  <path fill="#3676ff" d="M40 57h17q6 0 10 4l31 33-18-4q-8-2-14-8Z"/>
 </svg>

@@ -313,10 +313,10 @@ function Platform() {
           <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">{c.nav.features}</p><h2 className="mt-4 font-display text-4xl font-semibold leading-tight sm:text-5xl">{copy.platformTitle}</h2></div>
           <div className="lg:pb-1"><p className="max-w-2xl text-base leading-7 text-muted-foreground">{copy.platformSub}</p><button type="button" onClick={() => scrollToSection("screens")} className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-sidebar-primary hover:text-accent">{copy.platformLink}<ArrowRight className="h-4 w-4" /></button></div>
         </div>
-        <div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-12 grid gap-4 md:grid-cols-2">
           {cards.map((card, index) => {
             const Icon = [MessagesSquare, Sparkles, AudioLines, ShieldCheck][index] ?? Sparkles;
-            return <article key={card.title} className={`group border border-border bg-surface/55 p-6 transition hover:-translate-y-1 hover:border-primary/60 ${index === 0 ? "md:col-span-2" : ""}`}><span className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-sidebar-primary"><Icon className="h-5 w-5" /></span><h3 className="mt-6 text-xl font-semibold">{card.title}</h3><p className="mt-3 max-w-xl text-sm leading-7 text-muted-foreground">{card.desc}</p></article>;
+            return <article key={card.title} className={`group border border-border bg-surface/55 p-6 transition hover:-translate-y-1 hover:border-primary/60 `}><span className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-sidebar-primary"><Icon className="h-5 w-5" /></span><h3 className="mt-6 text-xl font-semibold">{card.title}</h3><p className="mt-3 max-w-xl text-sm leading-7 text-muted-foreground">{card.desc}</p></article>;
           })}
         </div>
       </div>
@@ -331,12 +331,21 @@ function Services({ lang }: { lang: PromoLang }) {
   const norm=(s:string)=>s.toLocaleLowerCase(lang).normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   const terms=norm(query.trim()).split(/\s+/);
   const matches=products.map((service,index)=>({service,index})).filter(({service:s})=>{
-    const text=norm(["OmniQora",s.labels[lang],s.description[lang],...s.steps[lang]].join(" "));
+    const text=norm(["OmniQora",s.labels[lang],s.description[lang],...s.steps[lang], ...(({
+      Insight:["M&A","audit","acquisition","due diligence","Prüfung"],
+      Connect:["calls","voice","chat","reception","inbox","callbacks","Telefon"],
+      Learning:["courses","LMS","education","Kurse"],
+      Growth:["sales","leads","prospects","CRM","Vertrieb"],
+      Buzz:["marketing","social media","campaigns","Kampagnen"],
+      Accounts:["finance","payments","bank","Buchhaltung"],
+      Intelligence:["AI","KI","agents"], One:["tasks","operations","Aufgaben"],
+    } as Record<string,string[]>)[s.labels.en] ?? [])].join(" "));
     return terms.every(term=>text.includes(term));
   });
   return <section id="services" className="oq-directory">
     <div className="oq-directory-inner">
       <div><p className="oq-kicker">{copy.servicesEyebrow}</p><h2>{copy.servicesTitle}</h2><p>{copy.servicesSub}</p>
+        <a href="#capabilities">{capabilitiesContent[lang].nav} <ArrowRight size={18}/></a>
         <a href="#access">{copy.serviceLink} <ArrowRight size={18}/></a>
       </div>
       <div>
@@ -354,40 +363,67 @@ function Services({ lang }: { lang: PromoLang }) {
   </section>
 }
 
+const productSets: Record<string,string[]> = {
+  reception: ["Connect", "Intelligence"],
+  ecosystem: ["One", "Connect"],
+  procurement: ["Learning", "One"],
+  governance: ["Accounts", "Insight"],
+  intelligence: ["Growth", "Buzz"],
+};
+
 function Capabilities({ lang }: { lang: PromoLang }) {
   const copy = capabilitiesContent[lang];
-  return (
-    <section id="capabilities" className="scroll-mt-24 border-y border-border py-20 sm:py-28">
-      <div className="mx-auto max-w-7xl px-6">
-        <div className="max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">{copy.nav}</p>
-          <h2 className="mt-4 font-display text-4xl font-semibold sm:text-5xl">{copy.title}</h2>
-        </div>
-        <div className="mt-12 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {copy.groups.map((group, index) => {
-            const Icon = capabilityIcons[group.key] ?? Sparkles;
-            return (
-              <article
-                key={group.key}
-                className={`rounded-xl border border-border bg-surface/55 p-6 transition hover:-translate-y-1 hover:border-primary/60 `}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-sidebar-primary">
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <span className="text-xs text-muted-foreground">{String(index + 1).padStart(2, "0")}</span>
-                </div>
-                <h3 className="mt-6 text-xl font-semibold">{group.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">{group.intro}</p>
-
-              </article>
-            );
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [title, prompt, result, draft, reset, sales, campaign] = {
+    en:["What does your team need?", "Choose one or more areas to see which products fit.", "Suggested products", "Draft an enquiry", "Clear choices", "Sales and marketing", "Find prospects, prepare campaigns and review creative work before publishing."],
+    de:["Was braucht Ihr Team?", "Wählen Sie einen oder mehrere Bereiche für passende Vorschläge.", "Passende Produkte", "Anfrage entwerfen", "Auswahl löschen", "Vertrieb und Marketing", "Kontakte finden, Kampagnen planen und Inhalte vor der Veröffentlichung prüfen."],
+    fr:["De quoi votre équipe a-t-elle besoin ?", "Choisissez un ou plusieurs domaines pour découvrir les produits adaptés.", "Produits suggérés", "Préparer un e-mail", "Tout effacer", "Ventes et marketing", "Identifiez des prospects, préparez des campagnes et vérifiez vos contenus avant publication."],
+    tr:["Ekibinizin neye ihtiyacı var?", "Uygun ürünleri görmek için bir veya daha fazla alan seçin.", "Önerilen ürünler", "E-posta taslağı hazırla", "Seçimi temizle", "Satış ve pazarlama", "Potansiyel müşterileri bulun, kampanyalar hazırlayın ve içerikleri yayından önce inceleyin."],
+    ar:["ماذا يحتاج فريقك؟", "اختر مجالاً أو أكثر لعرض المنتجات المناسبة.", "المنتجات المقترحة", "إعداد رسالة استفسار", "مسح الاختيارات", "المبيعات والتسويق", "ابحث عن عملاء محتملين وجهّز الحملات وراجع المحتوى قبل نشره."],
+  }[lang];
+  const areas = [...copy.groups, {key:"intelligence",title:sales,intro:campaign}];
+  const selected = areas.filter(a=>chosen.includes(a.key));
+  const names = new Set(chosen.flatMap(key=>productSets[key]));
+  const matches = products.filter(p=>names.has(p.labels.en));
+  const brief = [...selected.map(a=>a.title), "", result, ...matches.map(p=>"OmniQora "+p.labels[lang])].join("\r\n");
+  return <section id="capabilities" className="oq-fit">
+    <div>
+      <div>
+        <p className="oq-kicker">{copy.nav}</p>
+        <h2>{title}</h2>
+        <p>{prompt}</p>
+        <div role="group" aria-label={title}>
+          {areas.map(area=>{
+            const Icon=capabilityIcons[area.key] ?? Sparkles;
+            const on=chosen.includes(area.key);
+            return <button type="button" key={area.key} aria-pressed={on}
+              onClick={()=>setChosen(on?chosen.filter(k=>k!==area.key):[...chosen,area.key])}>
+              <Icon size={20} aria-hidden/>{area.title}<span>{on&&<Check size={16} aria-hidden/>}</span>
+            </button>
           })}
         </div>
-        <p className="mt-8 max-w-4xl text-xs leading-6 text-muted-foreground">{copy.note}</p>
       </div>
-    </section>
-  );
+      <div className="oq-brief">
+        <div aria-live="polite">
+          {chosen.length===0 ? <>
+            <img alt="" width="96" height="96" src="/brand/omniqora-mark.svg"/>
+            <h3>{copy.title}</h3><p>{prompt}</p>
+          </> : <>
+            {selected.map(a=><p key={a.key}>{a.intro}</p>)}
+            <h3>{result}</h3>
+            {matches.map(p=><a href={p.path} key={p.path} aria-label={workflowCopy[lang][1]+" · "+p.labels[lang]}>
+              {p.labels[lang]} <ArrowRight size={17} aria-hidden/>
+            </a>)}
+          </>}
+        </div>
+        <p>{copy.note}</p>
+        {chosen.length>0&&<footer>
+          <a href={"mailto:hello@itechlounge.co.uk?subject="+encodeURIComponent("OmniQora · "+copy.nav)+"&body="+encodeURIComponent(brief)}>{draft}<ArrowRight size={17} aria-hidden/></a>
+          <button type="button" onClick={()=>{setChosen([]);document.querySelector<HTMLButtonElement>(".oq-fit [role=group] button")?.focus()}}>{reset}</button>
+        </footer>}
+      </div>
+    </div>
+  </section>;
 }
 
 function ProductPreview({ lang }: { lang: PromoLang }) {
