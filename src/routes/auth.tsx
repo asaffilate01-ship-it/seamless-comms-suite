@@ -1,13 +1,21 @@
-import { takeWorkspace } from "@/components/app/return-path";
+import { pendingWorkspace, takeWorkspace } from "@/components/app/return-path";
 import { screenPreset } from "@/modules/screens/sources";
-import { createFileRoute, useLocation, useNavigate } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  useLocation,
+  useNavigate,
+} from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card } from "@/components/ui/card";
+import { ArrowRight, ArrowLeft, Eye, EyeOff } from "lucide-react";
+import { usePromo, PromoLanguageSelect } from "@/lib/promo-lang";
+import { accessCopy } from "@/components/brand/access-copy";
+import products from "../../native/workspace/workflows.json";
+import "@/components/brand/access.css";
 import { OmniqoraLogo } from "@/components/brand/omniqora-logo";
 
 export const Route = createFileRoute("/auth")({
@@ -23,16 +31,24 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const navigate = useNavigate();
+  const { lang, dir, c } = usePromo();
+  const copy = accessCopy[lang];
+  const [target, setTarget] = useState<string | null>(null);
+  const [caps, setCaps] = useState(false);
+  useEffect(() => setTarget(pendingWorkspace()), []);
   const hash = useLocation({ select: (location) => location.hash });
   const launch = screenPreset("#" + hash) ? hash : "";
-  const [mode, setMode] = useState<"signin" | "signup" | "request" | "reset">("signin");
+  const product = !launch && products.find((p) => p.path === target);
+  const [mode, setMode] = useState<"signin" | "signup" | "request" | "reset">(
+    "signin",
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [visible, showPassword] = useState(false);
   useEffect(() => showPassword(false), [mode]);
   const [busy, setBusy] = useState(false);
 
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<keyof typeof copy | "">("");
 
   const [recoveryUser, setRecoveryUser] = useState("");
   const [destination] = useState(() => ({ path: "" }));
@@ -40,9 +56,7 @@ function AuthPage() {
     const callback = new URLSearchParams(window.location.hash.slice(1));
     if (callback.has("error") || callback.has("error_code")) {
       window.history.replaceState(window.history.state, "", "/auth");
-      setNotice(
-        "This link expired or could not be verified. Try signing in or request a new link.",
-      );
+      setNotice("invalid");
     }
     let recovering = false;
     const {
@@ -61,28 +75,30 @@ function AuthPage() {
       .getSession()
       .then(async ({ data, error }) => {
         if (!active) return;
-        if (error) return setNotice("Your session has expired. Please sign in again.");
+        if (error) return setNotice("invalid");
         if (!recovering && callback.get("type") === "recovery") {
-          if (!data.session)
-            setNotice("This recovery link is invalid or expired. Please request a new link.");
+          if (!data.session) setNotice("invalid");
           return;
         }
         if (!recovering && data.session) {
           const current = await supabase.auth.getUser();
           if (!active || recovering) return;
           if (current.error || current.data.user?.id !== data.session.user.id) {
-            setNotice("Your session could not be verified. Please sign in again.");
+            setNotice("invalid");
             return;
           }
           navigate(
             launch
               ? { to: "/app/connected-operations", hash: launch }
-              : { to: (destination.path ||= takeWorkspace()) as "/app", replace: true },
+              : {
+                  to: (destination.path ||= takeWorkspace()) as "/app",
+                  replace: true,
+                },
           );
         }
       })
       .catch(() => {
-        if (active) setNotice("Unable to check your session. Please sign in again.");
+        if (active) setNotice("invalid");
       });
     return () => {
       active = false;
@@ -97,22 +113,33 @@ function AuthPage() {
     setBusy(true);
     try {
       if (mode === "request") {
-        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: new URL("/auth", window.location.origin).href,
-        });
+        const { error } = await supabase.auth.resetPasswordForEmail(
+          email.trim(),
+          {
+            redirectTo: new URL("/auth", window.location.origin).href,
+          },
+        );
         if (error) throw error;
         setMode("signin");
-        setNotice("If this email is registered, check your inbox for a recovery link.");
+        setNotice("sent");
         return;
       }
       if (mode === "reset") {
         const current = await supabase.auth.getUser();
-        if (!recoveryUser || current.error || current.data.user?.id !== recoveryUser) throw Error();
+        if (
+          !recoveryUser ||
+          current.error ||
+          current.data.user?.id !== recoveryUser
+        )
+          throw Error();
         const { error } = await supabase.auth.updateUser({ password });
         if (error) throw error;
         setPassword("");
         setRecoveryUser("");
-        await navigate({ to: (destination.path ||= takeWorkspace()) as "/app", replace: true });
+        await navigate({
+          to: (destination.path ||= takeWorkspace()) as "/app",
+          replace: true,
+        });
         return;
       }
       if (mode === "signup") {
@@ -125,7 +152,7 @@ function AuthPage() {
         if (!data.session) {
           setPassword("");
           setMode("signin");
-          setNotice("Check your inbox for a confirmation link before signing in.");
+          setNotice("confirm");
           return;
         }
       } else {
@@ -138,15 +165,18 @@ function AuthPage() {
       navigate(
         launch
           ? { to: "/app/connected-operations", hash: launch }
-          : { to: (destination.path ||= takeWorkspace()) as "/app", replace: true },
+          : {
+              to: (destination.path ||= takeWorkspace()) as "/app",
+              replace: true,
+            },
       );
     } catch {
       setNotice(
         mode === "reset" || mode === "request"
-          ? "Recovery did not complete. Request a fresh link and try again."
+          ? "recoveryError"
           : mode === "signin"
-            ? "Sign-in failed. Check your email, password and connection, then try again."
-            : "Could not create your account. Check your details and try again.",
+            ? "loginError"
+            : "signupError",
       );
     } finally {
       setBusy(false);
@@ -169,137 +199,199 @@ function AuthPage() {
       await navigate(
         launch
           ? { to: "/app/connected-operations", hash: launch }
-          : { to: (destination.path ||= takeWorkspace()) as "/app", replace: true },
+          : {
+              to: (destination.path ||= takeWorkspace()) as "/app",
+              replace: true,
+            },
       );
     } catch {
-      setNotice("Google sign-in did not complete. Retry or use your email and password.");
+      setNotice("googleError");
     } finally {
       setBusy(false);
     }
   };
 
+  const submitLabel = {
+    signin: copy.submit,
+    signup: copy.join,
+    request: copy.send,
+    reset: copy.save,
+  }[mode];
+  const changeMode = (next: "signin" | "request" | "signup") => {
+    setPassword("");
+    showPassword(false);
+    setNotice("");
+    setCaps(false);
+    setMode(next);
+  };
   return (
-    <div className="flex min-h-screen items-center justify-center bg-surface-2 px-4">
-      <Card className="w-full max-w-md p-5 sm:p-8">
-        <a
-          href="/"
-          aria-label="OmniQora home"
-          className="mb-6 inline-flex rounded-md focus-visible:outline-ring"
-        >
+    <main dir={dir} className="oq-access dark">
+      <header>
+        <a href="/" aria-label={copy.home}>
           <OmniqoraLogo size="sm" showSlogan={false} />
         </a>
-        <h1 className="font-display text-2xl font-semibold">
-          {mode === "request"
-            ? "Recover access"
-            : mode === "reset"
-              ? "Choose a new password"
-              : mode === "signin"
-                ? "Welcome back"
-                : "Create your workspace"}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {mode === "request"
-            ? "Enter your account email."
-            : mode === "reset"
-              ? "Use at least eight characters."
-              : mode === "signin"
-                ? "Sign in to your OmniQora workspace."
-                : "One workspace per company. You can invite teammates later."}
-        </p>
-
-        {(mode === "signin" || mode === "signup") && (
-          <>
-            {" "}
-            <Button variant="outline" className="mt-6 w-full" onClick={google} disabled={busy}>
-              Continue with Google
-            </Button>
-            <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
-              <div className="h-px flex-1 bg-border" /> or <div className="h-px flex-1 bg-border" />
-            </div>
-          </>
-        )}
-
-        <p role="status" className="text-sm text-foreground empty:sr-only mb-3">
-          {notice}
-        </p>
-        <form aria-busy={busy} onSubmit={submit} className="space-y-4">
-          {mode !== "reset" && (
-            <div>
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                autoComplete="email"
+        <PromoLanguageSelect compact />
+      </header>
+      <div className="oq-entry">
+        <section className="oq-arrival">
+          <svg aria-hidden viewBox="0 0 600 600" fill="none">
+            <defs>
+              <linearGradient id="access-ink">
+                <stop stopColor="#6082ff" />
+                <stop offset="1" stopColor="#50ffd9" />
+              </linearGradient>
+            </defs>
+            {Array.from({ length: 42 }, (_, i) => (
+              <ellipse
+                key={i}
+                cx={315 + i * 2}
+                cy={320 + i * 1.5}
+                rx={258 - i * 2.6}
+                ry={163 - i * 1.3}
+                transform={`rotate(${-38 + i * 1.9} 320 350)`}
+                stroke="url(#access-ink)"
+                strokeWidth="1.4"
               />
-            </div>
+            ))}
+          </svg>
+          {product ? (
+            <>
+              <p>{copy.next}</p>
+              <h2 dir="ltr">
+                OmniQora <em>{product.labels[lang]}</em>
+              </h2>
+              <div>{product.description[lang]}</div>
+            </>
+          ) : (
+            <h2>
+              {c.hero.titleA} <em>{c.hero.titleB}</em>
+            </h2>
           )}
-          {mode !== "request" && (
-            <div>
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type={visible ? "text" : "password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                minLength={mode !== "signin" ? 8 : undefined}
-                autoComplete={mode === "signin" ? "current-password" : "new-password"}
-              />
-              <button
+          <a href="/features">
+            {copy.products}
+            <ArrowRight size={18} aria-hidden />
+          </a>
+        </section>
+        <section className="oq-access-form" aria-labelledby="access-heading">
+          <h1 id="access-heading" aria-live="polite">
+            {copy[mode]}
+          </h1>
+          <p>
+            {
+              copy[
+                (mode + "Help") as
+                  "signinHelp" | "requestHelp" | "signupHelp" | "resetHelp"
+              ]
+            }
+          </p>
+          {(mode === "signin" || mode === "signup") && (
+            <>
+              <Button
                 type="button"
-                className="min-h-11 text-sm font-medium text-primary"
-                aria-controls="password"
-                onClick={() => showPassword(!visible)}
+                className="oq-google"
+                onClick={google}
+                disabled={busy}
               >
-                {visible ? "Hide password" : "Show password"}
-              </button>
-            </div>
+                {copy.google}
+              </Button>
+              <div className="oq-divider">{copy.or}</div>
+            </>
           )}
-          <Button type="submit" className="w-full" disabled={busy}>
-            {busy
-              ? "…"
-              : mode === "request"
-                ? "Send recovery link"
-                : mode === "reset"
-                  ? "Save password"
-                  : mode === "signin"
-                    ? "Sign in"
-                    : "Create account"}
-          </Button>
-        </form>
-
-        {mode === "signin" && (
-          <button
-            type="button"
-            className="mt-2 min-h-11 w-full text-sm font-medium text-primary"
-            disabled={busy}
-            onClick={() => {
-              setNotice("");
-              setPassword("");
-              setMode("request");
-            }}
+          <div
+            role="status"
+            className="oq-feedback"
+            data-success={notice === "sent" || notice === "confirm"}
           >
-            Forgot password?
-          </button>
-        )}
-        {mode !== "reset" && (
-          <button
-            type="button"
-            className="mt-4 min-h-11 w-full text-center text-sm text-muted-foreground hover:text-foreground"
-            disabled={busy}
-            onClick={() => {
-              setNotice("");
-              setPassword("");
-              setMode(mode === "signin" ? "signup" : "signin");
-            }}
-          >
-            {mode === "signin" ? "Need an account? Sign up" : "Already have an account? Sign in"}
-          </button>
-        )}
-      </Card>
-    </div>
+            {notice && copy[notice]}
+          </div>
+          <form aria-busy={busy} onSubmit={submit}>
+            {mode !== "reset" && (
+              <div>
+                <Label htmlFor="email">{copy.email}</Label>
+                <Input
+                  id="email"
+                  name="email"
+                  dir="ltr"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  autoComplete="email"
+                  disabled={busy}
+                />
+              </div>
+            )}
+            {mode !== "request" && (
+              <div>
+                <Label htmlFor="password">
+                  {mode === "reset" ? copy.newPassword : copy.password}
+                </Label>
+                <div className="oq-secret">
+                  <Input
+                    id="password"
+                    name="password"
+                    type={visible ? "text" : "password"}
+                    value={password}
+                    required
+                    autoComplete={
+                      mode === "signin" ? "current-password" : "new-password"
+                    }
+                    minLength={mode !== "signin" ? 8 : undefined}
+                    disabled={busy}
+                    onChange={(e) => setPassword(e.target.value)}
+                    onKeyUp={(e) => setCaps(e.getModifierState("CapsLock"))}
+                    onBlur={() => setCaps(false)}
+                  />
+                  <button
+                    type="button"
+                    aria-label={visible ? copy.hide : copy.show}
+                    aria-controls="password"
+                    onClick={() => showPassword(!visible)}
+                  >
+                    {visible ? <EyeOff size={20} /> : <Eye size={20} />}
+                  </button>
+                </div>
+                {caps && <small role="status">{copy.caps}</small>}
+                {mode === "signup" && <small>{copy.resetHelp}</small>}
+                {mode === "signin" && (
+                  <button
+                    className="oq-forgot"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => changeMode("request")}
+                  >
+                    {copy.forgot}
+                  </button>
+                )}
+              </div>
+            )}
+            <Button type="submit" disabled={busy}>
+              {busy ? copy.wait : submitLabel}
+              {!busy && <ArrowRight size={18} aria-hidden />}
+            </Button>
+          </form>
+          {mode !== "reset" && (
+            <button
+              type="button"
+              className="oq-switch-mode"
+              disabled={busy}
+              onClick={() =>
+                changeMode(mode === "signin" ? "signup" : "signin")
+              }
+            >
+              {mode === "signin" ? copy.register : copy.back}
+            </button>
+          )}
+        </section>
+      </div>
+      <footer>
+        <a href="/">
+          <ArrowLeft size={16} aria-hidden />
+          {copy.home}
+        </a>
+        <a href="/datenschutz">{copy.privacy}</a>
+        <a href="/agb">{copy.terms}</a>
+      </footer>
+    </main>
   );
 }

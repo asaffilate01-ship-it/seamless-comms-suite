@@ -106,3 +106,36 @@ test("public guide destinations exist and lookup stays on the public catalogue",
  const pricing=read("src/components/promo/pricing-section.tsx")
  for(const id of ["modules","quote-summary","pricing"]) assert(pricing.includes('id="'+id+'"'),id)
 })
+
+import { accessCopy } from '../../src/components/brand/access-copy.ts'
+import { pendingWorkspace, rememberWorkspace, takeWorkspace } from '../../src/components/app/return-path.ts'
+
+test("all five sign-in languages cover the same actions and recovery states",()=>{
+ for(const lang of ["en","de","ar","fr","tr"]){
+   assert.deepEqual(Object.keys(accessCopy[lang]).sort(),Object.keys(accessCopy.en).sort())
+   for(const value of Object.values(accessCopy[lang]))assert(value.trim().length)
+ }
+})
+
+test("showing the destination does not consume the one-time return path",()=>{
+ const previous=Object.getOwnPropertyDescriptor(globalThis,"sessionStorage")
+ const data=new Map()
+ try{
+   Object.defineProperty(globalThis,"sessionStorage",{configurable:true,value:{
+     setItem:(key,value)=>data.set(key,value),getItem:key=>data.get(key)??null,removeItem:key=>data.delete(key)
+   }})
+   for(const [, , path] of JSON.parse(read("native/workspace/pages.json"))){
+     rememberWorkspace(path)
+     assert.equal(pendingWorkspace(),path)
+     assert.equal(takeWorkspace(),path)
+     assert.equal(pendingWorkspace(),null)
+     assert.equal(takeWorkspace(),"/app")
+   }
+   Object.defineProperty(globalThis,"sessionStorage",{configurable:true,get(){throw new Error("unavailable")}})
+   assert.equal(pendingWorkspace(),null)
+   assert.equal(takeWorkspace(),"/app")
+ }finally{
+   if(previous)Object.defineProperty(globalThis,"sessionStorage",previous)
+   else delete globalThis.sessionStorage
+ }
+})
