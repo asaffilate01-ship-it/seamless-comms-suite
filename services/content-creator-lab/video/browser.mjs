@@ -84,17 +84,26 @@ try {
     );
     await page.locator("#videoStudio summary").first().click();
     assert.equal(await h("title").inputValue(), "");
+    assert.equal(await h("cut-name").textContent(), schools[org]);
     assert.equal(await h("cut-school").textContent(), org);
+    assert.ok(await h("cut-plan").isDisabled());
     assert.equal(await h("cut-verified").textContent(), "");
     if(org==="skillfinch"){
-      await h("cut-tool").locator("..").locator("summary").first().click();
-      const panel = h("cut-windows").locator("..");
+      await page.locator(".cut-desk > summary").click();
+      const panel = page.locator(".cut-desk");
       for (const width of [360,390,768,1440]) {
         await page.setViewportSize({width,height:850});
         assert.ok(await panel.evaluate(el=>el.scrollWidth <= el.clientWidth+1), "Cut overflow at "+width);
         await h("cut-windows").focus();
         assert.ok(await h("cut-windows").evaluate(el=>document.activeElement===el));
       }
+      await h("cut-right").click();
+      assert.match(await h("cut-cue").textContent(), /right ear/);
+      await h("cut-both").click();
+      assert.equal(await h("cut-right").getAttribute("aria-pressed"),"false");
+      assert.match(await h("cut-cue").textContent(), /both ears/);
+      await h("cut-copy").click();
+      await h("cut-copied").getByText(/copied|manually/).waitFor();
       await panel.getByText("Already have the Windows ZIP?", {exact:true}).click();
       await page.route(origin + "/cut-windows", r=>r.fulfill({status:403,json:{}}));
       await h("cut-windows").click();
@@ -103,6 +112,11 @@ try {
       await page.route(origin + "/cut-windows", r=>r.abort());
       await h("cut-windows").click();
       await h("cut-result").getByText(/interrupted/).waitFor();
+      await page.unroute(origin + "/cut-windows");
+      await page.route(origin + "/cut-windows", r=>r.fulfill({contentType:"application/zip",body:"PK"}));
+      await h("cut-windows").click();
+      await h("cut-result").getByText(/incomplete/).waitFor();
+      assert.ok(await h("cut-meter").isHidden());
       await page.unroute(origin + "/cut-windows");
       await h("cut-verify").setInputFiles({name:"other.zip",mimeType:"application/zip",buffer:Buffer.from("PK")});
       await h("cut-verified").getByText(/does not match/).waitFor();

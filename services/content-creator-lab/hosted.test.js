@@ -119,8 +119,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { windowsKit } from "./web/cut.js";
 
-async function kitFixture(t, path, cloud = false) {
-  const grants = { staff: ["skillfinch"] };
+async function kitFixture(t, path, cloud = false, school = "skillfinch") {
+  const grants = { staff: [school] };
   const app = hosted({
     OQ_AUTH_URL: "https://example.invalid",
     OQ_AUTH_PUBLIC_KEY: "sb_publishable_mock",
@@ -177,15 +177,22 @@ test("Windows kit rejects truncated and same-length substitutes without returnin
   assert.equal(response.headers.has("content-disposition"),false);
 });
 
-test("Verified Windows ZIP is a private attachment", {skip:!process.env.OQ_TEST_CUT_WINDOWS_ZIP}, async t => {
-  const {request} = await kitFixture(t,process.env.OQ_TEST_CUT_WINDOWS_ZIP,true);
-  const response = await request();
-  assert.equal(response.status,200);
-  assert.equal(response.headers.get("cache-control"),"no-store, private");
-  assert.equal(response.headers.get("content-type"),"application/zip");
-  assert.equal(response.headers.get("content-disposition"),'attachment; filename="'+windowsKit.name+'"');
-  assert.equal(Number(response.headers.get("content-length")),windowsKit.size);
-  const hash = createHash("sha256");
-  for await (const chunk of response.body) hash.update(chunk);
-  assert.equal(hash.digest("hex"),windowsKit.sha256);
-});
+// Every institution gets only its own grant. Use the actual release when provisioned.
+const kitPath = process.env.OQ_TEST_CUT_WINDOWS_ZIP;
+const keys = Object.keys(schools);
+for (const [index, org] of keys.entries()) {
+  test("Windows kit scope and private attachment for " + org, async t => {
+    const {request} = await kitFixture(t, kitPath, true, org);
+    assert.equal((await request({org: keys[(index + 1) % keys.length]})).status,403);
+    const response = await request({org});
+    assert.equal(response.headers.get("cache-control"),"no-store, private");
+    if (!kitPath) return assert.equal(response.status,503);
+    assert.equal(response.status,200);
+    assert.equal(response.headers.get("content-type"),"application/zip");
+    assert.equal(response.headers.get("content-disposition"),'attachment; filename="'+windowsKit.name+'"');
+    assert.equal(Number(response.headers.get("content-length")),windowsKit.size);
+    const hash = createHash("sha256");
+    for await (const chunk of response.body) hash.update(chunk);
+    assert.equal(hash.digest("hex"),windowsKit.sha256);
+  });
+}
