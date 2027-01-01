@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {launchInventory} from '../../src/modules/connectors/launch.ts'
+import {launchInventory,commercialSignals} from '../../src/modules/connectors/launch.ts'
 import {workspacePath} from '../../src/components/app/return-path.ts'
 
 const read=path=>readFileSync(path,'utf8')
@@ -138,4 +138,46 @@ test("showing the destination does not consume the one-time return path",()=>{
    if(previous)Object.defineProperty(globalThis,"sessionStorage",previous)
    else delete globalThis.sessionStorage
  }
+})
+
+test("commercial checks enforce admin access before any count",async()=>{
+ const {queries,context}=fixture("viewer")
+ await assert.rejects(commercialSignals(context,"abc"),/admin/i)
+ assert.equal(queries.length,0)
+})
+
+test("commercial signals scope every query, isolate failures and prioritise exceptions",async()=>{
+ const {context}=fixture("admin")
+ const original=context.supabase.from
+ const calls=[]
+ context.supabase.from=table=>{
+  if(table==="tenant_members") return original(table)
+  const q={table}
+  calls.push(q)
+  return {
+   select(fields,options){Object.assign(q,{fields,options});return this},
+   eq(k,v){q[k]=v;return this},
+   in(k,v){q[k]=v;return this},
+   then(resolve,reject){
+    if(table==="connector_sync_state")return reject(Error("private detail"))
+    if(table==="tenant_services")return resolve({count:0,error:{detail:"private detail"}})
+    resolve({count:q.status.includes("past_due")?3:table==="provider_bindings"&&q.status.includes("active")?1:0})
+   }
+  }
+ }
+ const report=await commercialSignals(context,"abc")
+ assert.equal(calls.length,7)
+ for(const q of calls){
+  assert.deepEqual(q.options,{count:"exact",head:true})
+  assert.equal(q.fields,"tenant_id")
+  assert.equal(q.tenant_id,"abc")
+  if(q.table==="provider_bindings")assert.equal(q.environment,"production")
+ }
+ assert.deepEqual(calls.filter(q=>q.table==="billing_subscriptions").map(q=>q.status),[["past_due"],["active"]])
+ assert.deepEqual(report.rows.map(({id,count,state})=>[id,count,state]),[
+  ["payments",3,"review"],["sync",null,"unavailable"],["provisioning",null,"unavailable"],
+  ["services",null,"unavailable"],["plans",0,"missing"],["production",1,"visible"],["connections",0,"clear"]
+ ])
+ assert(!JSON.stringify(report).includes("private detail"))
+ for(const {path} of report.rows)assert(read("src/routeTree.gen.ts").includes("'"+path+"'"),path)
 })
