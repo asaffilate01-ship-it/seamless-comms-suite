@@ -1,31 +1,15 @@
+import {readHub} from "./hub-read";
 import {createServerFn} from "@tanstack/react-start";
 import {z} from "zod";
 import {requireSupabaseAuth} from "@/integrations/supabase/auth-middleware";
-import {requireAdminRole,requireService,requireTenantMembership,requireWriteRole} from "@/modules/platform/access";
+import {requireAdminRole,requireService,requireWriteRole} from "@/modules/platform/access";
 
 const uuid=z.string().uuid(),product=z.string().min(2).max(80);
 const scope=z.object({tenantId:uuid,productKey:product});
 
 export const getConnectorHub=createServerFn({method:"POST"}).middleware([requireSupabaseAuth])
-.inputValidator((i:z.infer<typeof scope>)=>scope.parse(i)).handler(async({context,data})=>{
- await requireTenantMembership(context,data.tenantId);const db=context.supabase as any;
- const rs=await Promise.all([
-  db.from("provider_catalogue").select("*").neq("status","retired").order("provider_kind").order("name"),
-  db.from("product_provider_requirements").select("*").eq("product_key",data.productKey).order("provider_key"),
-  db.from("provider_bindings").select("id,tenant_id,product_key,provider_key,environment,status,last_verified_at").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("provider_key"),
-  db.from("connector_health_checks").select("id,provider_key,binding_id,status,latency_ms,checked_at").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("checked_at",{ascending:false}).limit(100),
-  db.from("connector_sync_state").select("*").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("provider_key"),
-  db.from("connector_webhook_inbox").select("*").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("received_at",{ascending:false}).limit(100),
-  db.from("connector_reconciliations").select("*").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("created_at",{ascending:false}).limit(100),
-  db.from("communication_identities").select("*").eq("tenant_id",data.tenantId).or(`product_key.eq.${data.productKey},product_key.is.null`).order("channel"),
-  db.from("communication_events").select("*").eq("tenant_id",data.tenantId).or(`product_key.eq.${data.productKey},product_key.is.null`).order("occurred_at",{ascending:false}).limit(100),
-  db.from("reception_settings").select("*").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).maybeSingle(),
-  db.from("reception_requests").select("*").eq("tenant_id",data.tenantId).eq("product_key",data.productKey).order("created_at",{ascending:false}).limit(100)
- ]);
- for(const r of rs)if(r.error)throw new Error(r.error.message);
- return{catalogue:rs[0].data??[],requirements:rs[1].data??[],bindings:rs[2].data??[],health:rs[3].data??[],sync:rs[4].data??[],
-  webhookInbox:rs[5].data??[],reconciliations:rs[6].data??[],communicationIdentities:rs[7].data??[],communicationEvents:rs[8].data??[],
-  receptionSettings:rs[9].data??null,receptionRequests:rs[10].data??[]};
+.inputValidator((i:z.infer<typeof scope>)=>scope.extend({productKey:product.regex(/^[a-zA-Z0-9_.:-]+$/)}).parse(i)).handler(async({context,data})=>{
+ return readHub(context,data);
 });
 
 // A browser operator can flag a provider binding for review, but cannot promote

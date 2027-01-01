@@ -2,7 +2,10 @@ import { OrderReview } from "@/modules/connectors/OrderReview";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { lastObservation, selectedProduct } from "@/modules/connectors/evidence";
+import {
+  lastObservation,
+  selectedProduct,
+} from "@/modules/connectors/evidence";
 import { useState } from "react";
 import { AppShell, StatusBadge } from "@/components/app/shell";
 import { Card, CardContent } from "@/components/ui/card";
@@ -26,7 +29,10 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/app/connector-hub")({
   component: ConnectorHub,
   head: () => ({
-    meta: [{ title: "Connector Hub — Omniqora" }, { name: "robots", content: "noindex" }],
+    meta: [
+      { title: "Connector Hub — Omniqora" },
+      { name: "robots", content: "noindex" },
+    ],
   }),
 });
 
@@ -71,7 +77,12 @@ function ScopedHub({ t }: { t: ReturnType<typeof useTenant> }) {
   const current =
     form.product === productKey
       ? form
-      : { product: productKey, channel: "whatsapp" as const, address: "", provider: "" };
+      : {
+          product: productKey,
+          channel: "whatsapp" as const,
+          address: "",
+          provider: "",
+        };
   const { channel, address, provider } = current;
   async function run(fn: () => Promise<unknown>, msg: string) {
     try {
@@ -92,7 +103,9 @@ function ScopedHub({ t }: { t: ReturnType<typeof useTenant> }) {
           variant="outline"
           disabled={tenant.isFetching || q.isFetching}
           onClick={() =>
-            productKey && !tenant.isError ? q.refetch() : tenant.refetch().then(() => undefined)
+            productKey && !tenant.isError
+              ? q.refetch()
+              : tenant.refetch().then(() => undefined)
           }
         >
           <RefreshCw className="mr-2 h-4 w-4" />
@@ -123,11 +136,33 @@ function ScopedHub({ t }: { t: ReturnType<typeof useTenant> }) {
             </CardContent>
           </Card>
           {q.isError ? (
-            <p role="alert">Connector data unavailable. Refresh to try again.</p>
+            <p role="alert">
+              Connector data unavailable. Refresh to try again.
+            </p>
           ) : q.isPending ? (
             <p role="status">Checking bindings…</p>
           ) : (
             <div key={productKey}>
+              {[
+                q.data.bindings,
+                q.data.requirements,
+                q.data.health,
+                q.data.sync,
+                q.data.webhookCount,
+                ...(q.data.admin
+                  ? [
+                      q.data.settings,
+                      q.data.communicationIdentities,
+                      q.data.receptionRequests,
+                    ]
+                  : []),
+              ].includes(null) && (
+                <p role="status" className="mb-4 rounded-lg border p-4 text-sm">
+                  Some sources are unavailable. Check workspace access and
+                  database setup, then refresh. Available results are shown
+                  below.
+                </p>
+              )}
               <ConnectorIntelligenceWorkbench />
               {tenantId && productKey && (
                 <WebIntelligencePanel
@@ -137,21 +172,25 @@ function ScopedHub({ t }: { t: ReturnType<typeof useTenant> }) {
                 />
               )}
               <div className="mt-6 grid gap-4 md:grid-cols-4">
-                <Metric icon={Cable} label="Bindings" value={q.data?.bindings?.length ?? 0} />
+                <Metric
+                  icon={Cable}
+                  label="Bindings"
+                  value={q.data.bindings?.length}
+                />
                 <Metric
                   icon={HeartPulse}
-                  label="Health checks"
-                  value={q.data?.health?.length ?? 0}
+                  label="Health · latest 100"
+                  value={q.data.health?.length}
                 />
                 <Metric
                   icon={Inbox}
-                  label="Webhook inbox"
-                  value={q.data?.webhookInbox?.length ?? 0}
+                  label="Webhooks · latest 100"
+                  value={q.data.webhookCount}
                 />
                 <Metric
                   icon={Radio}
-                  label="Channel IDs"
-                  value={q.data?.communicationIdentities?.length ?? 0}
+                  label={q.data.admin ? "Channel IDs" : "Channel IDs · admin only"}
+                  value={q.data.communicationIdentities?.length}
                 />
               </div>
               <div className="mt-6 grid gap-6 xl:grid-cols-2">
@@ -159,11 +198,16 @@ function ScopedHub({ t }: { t: ReturnType<typeof useTenant> }) {
                   <CardContent className="p-5">
                     <h2 className="font-semibold">Provider bindings</h2>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Binding status describes configuration, not current external provider success.
-                      Historical manually entered health checks are not accepted as verified
-                      receipts.
+                      Binding status describes configuration, not current
+                      external provider success. Historical manually entered
+                      health checks are not accepted as verified receipts.
                     </p>
                     <div className="mt-3 space-y-2">
+                      {!q.data.bindings ? (
+                        <p>Bindings unavailable</p>
+                      ) : !q.data.bindings.length ? (
+                        <p>No visible bindings for this product.</p>
+                      ) : null}
                       {(q.data?.bindings ?? []).map((b: any) => {
                         const last = lastObservation(b, q.data?.health ?? []);
                         return (
@@ -178,8 +222,11 @@ function ScopedHub({ t }: { t: ReturnType<typeof useTenant> }) {
                               </p>
                               <p className="text-xs">
                                 {last?.checked_at
-                                  ? "Observed " + new Date(last.checked_at).toLocaleString()
-                                  : "No observation for this binding"}
+                                  ? "Observed " +
+                                    new Date(last.checked_at).toLocaleString()
+                                  : q.data?.health
+                                    ? "No recent observation for this binding"
+                                    : "Health checks unavailable"}
                               </p>
                             </div>
                             <div className="flex gap-2">
@@ -192,6 +239,11 @@ function ScopedHub({ t }: { t: ReturnType<typeof useTenant> }) {
                               />
                               <Button
                                 size="sm"
+                                disabled={
+                                  !q.data?.admin ||
+                                  !q.data.health ||
+                                  q.isFetching
+                                }
                                 variant="outline"
                                 onClick={() =>
                                   run(
@@ -218,8 +270,12 @@ function ScopedHub({ t }: { t: ReturnType<typeof useTenant> }) {
                       })}
                     </div>
                     <div className="mt-4 flex flex-wrap gap-2">
+                      {!q.data.requirements && <p>Requirements unavailable</p>}
                       {(q.data?.requirements ?? []).map((r: any) => (
-                        <Badge key={r.provider_key} variant={r.required ? "default" : "outline"}>
+                        <Badge
+                          key={r.provider_key}
+                          variant={r.required ? "default" : "outline"}
+                        >
                           {r.provider_key}
                           {r.required ? " · required" : ""}
                         </Badge>
@@ -229,189 +285,286 @@ function ScopedHub({ t }: { t: ReturnType<typeof useTenant> }) {
                 </Card>
                 <Card>
                   <CardContent className="p-5">
-                    <h2 className="font-semibold">Communication identity</h2>
-                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                      <select
-                        className="h-10 rounded-md border bg-background px-3 text-sm"
-                        value={channel}
-                        onChange={(e) =>
-                          setForm({ ...current, channel: e.target.value as typeof channel })
-                        }
-                      >
-                        {["whatsapp", "sms", "email", "voice", "push"].map((x) => (
-                          <option key={x}>{x}</option>
-                        ))}
-                      </select>
-                      <Input
-                        placeholder="Provider key"
-                        value={provider}
-                        onChange={(e) => setForm({ ...current, provider: e.target.value })}
-                      />
-                    </div>
-                    <Input
-                      className="mt-2"
-                      placeholder="Number, email or channel address"
-                      value={address}
-                      onChange={(e) => setForm({ ...current, address: e.target.value })}
-                    />
-                    <Button
-                      className="mt-3"
-                      disabled={!address.trim()}
-                      onClick={() =>
-                        run(
-                          () =>
-                            identityFn({
-                              data: {
-                                tenantId,
-                                productKey,
-                                channel,
-                                providerKey: provider || null,
-                                address,
-                                displayName: null,
-                                config: {},
-                              },
-                            }),
-                          "Communication identity saved",
-                        )
-                      }
-                    >
-                      Save identity
-                    </Button>
-                    <div className="mt-4 space-y-2">
-                      {(q.data?.communicationIdentities ?? []).map((x: any) => (
+                    <h2 className="font-semibold">Synchronisation</h2>
+                    {!q.data.sync ? (
+                      <p className="mt-3 text-sm">Sync history unavailable</p>
+                    ) : !q.data.sync.length ? (
+                      <p className="mt-3 text-sm">No visible sync history.</p>
+                    ) : (
+                      q.data.sync.map((item: any) => (
                         <div
-                          key={x.id}
-                          className="flex items-center justify-between rounded-lg bg-muted p-3 text-sm"
+                          key={item.provider_key}
+                          className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-sm"
                         >
-                          <div>
-                            <b>{x.channel}</b>
-                            <p className="text-xs text-muted-foreground">{x.address}</p>
+                          <div className="min-w-0 [overflow-wrap:anywhere]">
+                            <strong>{item.provider_key}</strong>
+                            <p>
+                              {item.last_completed_at
+                                ? "Last completed · " +
+                                  new Date(
+                                    item.last_completed_at,
+                                  ).toLocaleString()
+                                : "No completion recorded"}
+                            </p>
                           </div>
-                          <StatusBadge status={x.status} />
+                          <Badge variant="outline">{item.status}</Badge>
                         </div>
-                      ))}
-                    </div>
+                      ))
+                    )}
                   </CardContent>
                 </Card>
               </div>
-              <Card className="mt-6">
-                <CardContent className="p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <h2 className="font-semibold">Reception / AI front door</h2>
-                      <p className="text-xs text-muted-foreground">
-                        Channel intake can create a reception request; consequential actions remain
-                        limited to the configured allow-list.
-                      </p>
-                    </div>
-                    <Button
-                      variant="outline"
-                      onClick={() =>
-                        run(
-                          () =>
-                            receptionFn({
-                              data: {
-                                tenantId,
-                                productKey,
-                                enabled: true,
-                                greeting: "",
-                                businessHours: {},
-                                escalationRules: {},
-                                allowedActions: ["crm.note", "task.create"],
-                                config: {},
-                              },
-                            }),
-                          "Reception enabled",
-                        )
-                      }
-                    >
-                      Enable controlled reception
-                    </Button>
-                  </div>
-                  <div className="mt-4 grid gap-2 md:grid-cols-2">
-                    {(q.data?.receptionRequests ?? []).slice(0, 12).map((x: any) => (
-                      <div key={x.id} className="rounded-lg border p-3 text-sm">
-                        <div className="flex justify-between">
-                          <b>{x.intent || "Unclassified"}</b>
-                          <StatusBadge status={x.status} />
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {x.channel} · {x.summary || "No summary"}
+              {q.data.admin && (
+                <>
+                  <Card className="mt-6">
+                    <CardContent className="p-5">
+                      <h2 className="font-semibold">Communication identity</h2>
+                      {!q.data.communicationIdentities && (
+                        <p className="mt-2 text-sm">
+                          Channel identities unavailable
                         </p>
+                      )}
+                      <fieldset
+                        disabled={
+                          !q.data.communicationIdentities || q.isFetching
+                        }
+                        className="min-w-0"
+                      >
+                        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                          <select
+                            className="h-10 rounded-md border bg-background px-3 text-sm"
+                            aria-label="Communication channel"
+                            value={channel}
+                            onChange={(e) =>
+                              setForm({
+                                ...current,
+                                channel: e.target.value as typeof channel,
+                              })
+                            }
+                          >
+                            {["whatsapp", "sms", "email", "voice", "push"].map(
+                              (x) => (
+                                <option key={x}>{x}</option>
+                              ),
+                            )}
+                          </select>
+                          <Input
+                            aria-label="Provider key"
+                            placeholder="Provider key"
+                            value={provider}
+                            onChange={(e) =>
+                              setForm({ ...current, provider: e.target.value })
+                            }
+                          />
+                        </div>
+                        <Input
+                          className="mt-2"
+                          aria-label="Number, email or channel address"
+                          placeholder="Number, email or channel address"
+                          value={address}
+                          onChange={(e) =>
+                            setForm({ ...current, address: e.target.value })
+                          }
+                        />
+                        <Button
+                          className="mt-3"
+                          disabled={!address.trim()}
+                          onClick={() =>
+                            run(
+                              () =>
+                                identityFn({
+                                  data: {
+                                    tenantId,
+                                    productKey,
+                                    channel,
+                                    providerKey: provider || null,
+                                    address,
+                                    displayName: null,
+                                    config: {},
+                                  },
+                                }),
+                              "Communication identity saved",
+                            )
+                          }
+                        >
+                          Save identity
+                        </Button>
+                        <div className="mt-4 space-y-2">
+                          {(q.data?.communicationIdentities ?? []).map(
+                            (x: any) => (
+                              <div
+                                key={x.id}
+                                className="flex items-center justify-between rounded-lg bg-muted p-3 text-sm"
+                              >
+                                <div>
+                                  <b>{x.channel}</b>
+                                  <p className="text-xs text-muted-foreground">
+                                    {x.address}
+                                  </p>
+                                </div>
+                                <StatusBadge status={x.status} />
+                              </div>
+                            ),
+                          )}
+                        </div>
+                      </fieldset>
+                    </CardContent>
+                  </Card>
+                  <Card className="mt-6">
+                    <CardContent className="p-5">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <h2 className="font-semibold">
+                            Reception / AI front door
+                          </h2>
+                          <p className="text-xs text-muted-foreground">
+                            Channel intake can create a reception request;
+                            consequential actions remain limited to the
+                            configured allow-list.
+                          </p>
+                        </div>
+                        <Button
+                          variant="outline"
+                          disabled={
+                            !q.data.settings ||
+                            !!q.data.settings.length ||
+                            !q.data.receptionRequests ||
+                            q.isFetching
+                          }
+                          onClick={() =>
+                            run(
+                              () =>
+                                receptionFn({
+                                  data: {
+                                    tenantId,
+                                    productKey,
+                                    enabled: true,
+                                    greeting: "",
+                                    businessHours: {},
+                                    escalationRules: {},
+                                    allowedActions: ["crm.note", "task.create"],
+                                    config: {},
+                                  },
+                                }),
+                              "Reception enabled",
+                            )
+                          }
+                        >
+                          {!q.data.settings
+                            ? "Settings unavailable"
+                            : q.data.settings.length
+                              ? q.data.settings[0].enabled
+                                ? "Reception enabled"
+                                : "Existing settings · disabled"
+                              : "Enable controlled reception"}
+                        </Button>
                       </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
+                      <div className="mt-4 grid gap-2 md:grid-cols-2">
+                        {!q.data.receptionRequests && (
+                          <p>Reception requests unavailable</p>
+                        )}
+                        {(q.data?.receptionRequests ?? [])
+                          .slice(0, 12)
+                          .map((x: any) => (
+                            <div
+                              key={x.id}
+                              className="rounded-lg border p-3 text-sm"
+                            >
+                              <div className="flex justify-between">
+                                <b>{x.intent || "Unclassified"}</b>
+                                <StatusBadge status={x.status} />
+                              </div>
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                {x.channel} · {x.summary || "No summary"}
+                              </p>
+                            </div>
+                          ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </>
+              )}
             </div>
           )}
         </>
       )}
-      {tenant.isSuccess && (t.role === "owner" || t.role === "admin") && <>
-      <OrderReview key={productKey}/>
-      <Card className="mt-6">
-        <CardContent className="p-5">
-          <h2 className="font-semibold">Third-party accounts and setup links</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            This is a setup directory, not a live connection monitor. A link or a saved API key
-            never means the provider is active. Actual product/tenant status is shown in the
-            bindings and independent receipts above.
-          </p>
-          <div className="mt-4 grid gap-3 md:grid-cols-2">
-            {(
-              [
-                "Infrastructure",
-                "AI and agents",
-                "Communications",
-                "Payments",
-                "Geo and delivery",
-                "Business data",
-                "Media and knowledge",
-                "Travel suppliers",
-              ] as const
-            ).map((family) => (
-              <details key={family} className="rounded-lg border p-3">
-                <summary className="cursor-pointer text-sm font-semibold">
-                  {family} ·{" "}
-                  {connectorSetupCatalogue.filter((item) => item.family === family).length}{" "}
-                  integrations
-                </summary>
-                <div className="mt-3 space-y-3">
-                  {connectorSetupCatalogue
-                    .filter((item) => item.family === family)
-                    .map((item) => (
-                      <div className="border-t pt-3 text-sm" key={item.key}>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <a
-                            href={item.url}
-                            target="_blank"
-                            rel="noreferrer noopener"
-                            className="font-medium text-primary underline underline-offset-2"
-                          >
-                            {item.name} ↗
-                          </a>
-                          <Badge variant="outline">
-                            {item.priority === "pilot"
-                              ? "First pilot"
-                              : item.priority === "next"
-                                ? "Next phase"
-                                : "Optional"}
-                          </Badge>
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">{item.required}</p>
-                      </div>
-                    ))}
-                </div>
-              </details>
-            ))}
-          </div>
-          <p className="mt-3 text-xs text-muted-foreground">
-            Do not paste provider secrets into this interface or the repository. Configure secrets
-            only in the appropriate server vault and record binding references in the control plane.
-          </p>
-        </CardContent>
-      </Card>
-      </>}
+      {tenant.isSuccess && (t.role === "owner" || t.role === "admin") && (
+        <>
+          <OrderReview key={productKey} />
+          <Card className="mt-6">
+            <CardContent className="p-5">
+              <h2 className="font-semibold">
+                Third-party accounts and setup links
+              </h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                This is a setup directory, not a live connection monitor. A link
+                or a saved API key never means the provider is active. Actual
+                product/tenant status is shown in the bindings and independent
+                receipts above.
+              </p>
+              <div className="mt-4 grid gap-3 md:grid-cols-2">
+                {(
+                  [
+                    "Infrastructure",
+                    "AI and agents",
+                    "Communications",
+                    "Payments",
+                    "Geo and delivery",
+                    "Business data",
+                    "Media and knowledge",
+                    "Travel suppliers",
+                  ] as const
+                ).map((family) => (
+                  <details key={family} className="rounded-lg border p-3">
+                    <summary className="cursor-pointer text-sm font-semibold">
+                      {family} ·{" "}
+                      {
+                        connectorSetupCatalogue.filter(
+                          (item) => item.family === family,
+                        ).length
+                      }{" "}
+                      integrations
+                    </summary>
+                    <div className="mt-3 space-y-3">
+                      {connectorSetupCatalogue
+                        .filter((item) => item.family === family)
+                        .map((item) => (
+                          <div className="border-t pt-3 text-sm" key={item.key}>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <a
+                                href={item.url}
+                                target="_blank"
+                                rel="noreferrer noopener"
+                                className="font-medium text-primary underline underline-offset-2"
+                              >
+                                {item.name} ↗
+                              </a>
+                              <Badge variant="outline">
+                                {item.priority === "pilot"
+                                  ? "First pilot"
+                                  : item.priority === "next"
+                                    ? "Next phase"
+                                    : "Optional"}
+                              </Badge>
+                            </div>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {item.required}
+                            </p>
+                          </div>
+                        ))}
+                    </div>
+                  </details>
+                ))}
+              </div>
+              <p className="mt-3 text-xs text-muted-foreground">
+                Do not paste provider secrets into this interface or the
+                repository. Configure secrets only in the appropriate server
+                vault and record binding references in the control plane.
+              </p>
+            </CardContent>
+          </Card>
+        </>
+      )}
     </AppShell>
   );
 }
@@ -422,7 +575,7 @@ function Metric({
 }: {
   icon: typeof Cable;
   label: string;
-  value: number;
+  value: number | null | undefined;
 }) {
   return (
     <Card>
@@ -431,7 +584,9 @@ function Metric({
           <span>{label}</span>
           <Icon className="h-4 w-4" />
         </div>
-        <div className="mt-2 font-display text-2xl font-semibold">{value}</div>
+        <div className="mt-2 font-display text-lg font-semibold">
+          {value ?? "Unavailable"}
+        </div>
       </CardContent>
     </Card>
   );
