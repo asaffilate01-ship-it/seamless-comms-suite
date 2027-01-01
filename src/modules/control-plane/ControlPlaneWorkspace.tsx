@@ -1,3 +1,4 @@
+import { downloadPortfolio } from './portfolio-snapshot';
 import { Link } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -259,9 +260,25 @@ export default function ControlPlaneWorkspace() {
       title="SaaS Factory control plane"
       subtitle="Canonical inventory → repo audit → decision → adapter → shadow sync → cutover"
       actions={
-        <Button asChild>
-          <Link to="/app/tenant-factory">Tenants & add-ons</Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            disabled={query.isFetching || !tenant.tenantId || !assets.length ||
+              assets.some(asset => asset.tenant_id !== tenant.tenantId) ||
+              new Set(assets.map(asset => asset.source_row)).size !== assets.length}
+            title="Download all workspace source numbers, names and migration stages for private review"
+            onClick={() => {
+              if (tenant.tenantId && window.confirm('Save all workspace portfolio names, source numbers and migration stages to this device for private review?')) {
+                downloadPortfolio(tenant.tenantId, assets);
+              }
+            }}
+          >
+            Export portfolio JSON
+          </Button>
+          <Button asChild>
+            <Link to="/app/tenant-factory">Tenants & add-ons</Link>
+          </Button>
+        </div>
       }
     >
       <div className="space-y-6">
