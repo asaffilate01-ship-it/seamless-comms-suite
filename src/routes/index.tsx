@@ -1,4 +1,5 @@
 import {ShortlistProvider, SaveProduct, Comparison, useShortlist} from "@/components/promo/Shortlist";
+import { productText,searchTerms,publicLabels } from "@/components/promo/PublicSearch";
 import products from "../../native/workspace/workflows.json";
 import "@/components/promo/atlas.css";
 import {WorkflowTour,workflowCopy} from "@/components/promo/WorkflowTour";
@@ -275,7 +276,6 @@ function scrollToSection(id: string) {
 function Hero() {
   const { c, lang } = usePromo();
   const copy = mergedCopy[lang];
-  const open = {en:"Open workspace",de:"Arbeitsbereich öffnen",fr:"Ouvrir mon espace",tr:"Çalışma alanını aç",ar:"افتح مساحة العمل"}[lang];
   return (
     <section id="top" className="oq-lead">
       <svg viewBox="0 0 840 700" className="oq-weave" fill="none" aria-hidden="true">
@@ -294,7 +294,7 @@ function Hero() {
           <p className="mt-6 max-w-lg text-lg leading-8 text-[#c2cee5]">{c.hero.sub}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <a href="#workflows" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#38efda] px-5 py-3 font-semibold text-[#0b2335] hover:bg-white" onClick={() => document.getElementById("workflows")?.focus({preventScroll:true})}>{c.hero.ctaPrimary}<ArrowRight size={18}/></a>
-            <a href="/app" className="inline-flex min-h-12 items-center rounded-xl border border-[#6b7c9e] px-5 py-3 font-semibold text-white hover:bg-white/10">{open}</a>
+            <a href="#screens" className="inline-flex min-h-12 items-center rounded-xl border border-[#6b7c9e] px-5 py-3 font-semibold text-white hover:bg-white/10">{publicLabels[lang][4]}</a>
           </div>
         </div>
         <WorkflowTour lang={lang}/>
@@ -329,23 +329,15 @@ function Services({ lang }: { lang: PromoLang }) {
   const copy = mergedCopy[lang];
   const [query,setQuery]=useState("");
   const [search,clear,empty] = {en:["Search services and tasks","Clear","No matches. Try another task."],de:["Leistungen und Aufgaben suchen","Löschen","Keine Treffer. Andere Aufgabe suchen."],fr:["Rechercher un service ou une tâche","Effacer","Aucun résultat. Essayez une autre tâche."],tr:["Hizmet veya görev ara","Temizle","Sonuç yok. Başka bir görev deneyin."],ar:["ابحث عن خدمة أو مهمة","مسح","لا نتائج. جرّب مهمة أخرى."]}[lang];
-  const norm=(s:string)=>s.toLocaleLowerCase(lang).normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-  const terms=norm(query.trim()).split(/\s+/);
-  const matches=products.map((service,index)=>({service,index})).filter(({service:s})=>{
-    const text=norm(["OmniQora",s.labels[lang],s.description[lang],...s.steps[lang], ...(({
-      Insight:["M&A","audit","acquisition","due diligence","Prüfung"],
-      Connect:["calls","voice","chat","reception","inbox","callbacks","Telefon"],
-      Learning:["courses","LMS","education","Kurse"],
-      Growth:["sales","leads","prospects","CRM","Vertrieb"],
-      Buzz:["marketing","social media","campaigns","Kampagnen"],
-      Accounts:["finance","payments","bank","Buchhaltung"],
-      Intelligence:["AI","KI","agents"], One:["tasks","operations","Aufgaben"],
-    } as Record<string,string[]>)[s.labels.en] ?? [])].join(" "));
+  const terms=searchTerms(query,lang).split(/\s+/);
+  const matches=products.map((service,index)=>({service,index})).filter(({service})=>{
+    const text=searchTerms(productText(service,lang),lang);
     return terms.every(term=>text.includes(term));
   });
   return <section id="services" className="oq-directory">
     <div className="oq-directory-inner">
       <div><p className="oq-kicker">{copy.servicesEyebrow}</p><h2>{copy.servicesTitle}</h2><p>{copy.servicesSub}</p>
+        <a href="/workflow-packs">{publicLabels[lang][2]} <ArrowRight size={18}/></a>
         <a href="#capabilities">{capabilitiesContent[lang].nav} <ArrowRight size={18}/></a>
         <a href="#access">{copy.serviceLink} <ArrowRight size={18}/></a>
       </div>
@@ -440,6 +432,14 @@ function ProductPreview({ lang }: { lang: PromoLang }) {
     ar:["عرض تفاعلي", "من الاستفسار إلى الحجز", "محادثة تجريبية لا ترسل رسائل ولا تنشئ حجوزات.", "الاستفسار", "الاقتراح", "الرد", "الخطوة التالية", "البدء مجددًا"],
   }[lang];
   const mock = c.mock;
+  const [handoff,assign]=useState(false);
+  const [human,explanation,back]={
+    en:["Ask a colleague","A team member would check availability and reply. No request has been assigned.","Back to suggestion"],
+    de:["Team fragen","Ein Teammitglied würde die Verfügbarkeit prüfen und antworten. Keine Zuweisung erfolgt.","Zurück zum Vorschlag"],
+    fr:["Demander à un collègue","Un collègue vérifierait les disponibilités et répondrait. Aucune demande attribuée.","Revoir la suggestion"],
+    ar:["طلب مراجعة بشرية","سيتحقق أحد أعضاء الفريق من التوفر ويرد. لم يتم إسناد أي طلب.","العودة للاقتراح"],
+    tr:["Ekibe sor","Ekip müsaitliği kontrol edip yanıt verir. Herhangi bir görev atanmadı.","Öneriye dön"],
+  }[lang];
   return (
     <section id="screens" className="oq-example">
       <div>
@@ -449,7 +449,7 @@ function ProductPreview({ lang }: { lang: PromoLang }) {
           <p>{info}</p>
           <div role="group" aria-label={label}>
             {[request, review, reply].map((name, i) => (
-              <button type="button" key={i} aria-pressed={step === i} onClick={() => setStep(i)}>
+              <button type="button" key={i} aria-pressed={step === i} onClick={() => {assign(false);setStep(i)}}>
                 <span>0{i+1}</span>{name}
               </button>
             ))}
@@ -465,12 +465,13 @@ function ProductPreview({ lang }: { lang: PromoLang }) {
               <p key={i} className={message.out ? "oq-out" : "oq-in"}>{message.text}</p>
             )}
             {step===1 && <div className="oq-suggestion">
-              <strong><Sparkles size={17} aria-hidden/>{mock.aiLabel}</strong>
-              {mock.aiSuggestion}
+              <strong><Sparkles size={17} aria-hidden/>{handoff?human:mock.aiLabel}</strong>
+              {handoff?explanation:mock.aiSuggestion}
             </div>}
           </div>
-          <button type="button" onClick={()=>setStep((step+1)%3)}>
-            {step===2 ? restart : next}<ArrowRight size={18} aria-hidden/>
+          {step===1&&<button type="button" className="oq-human" onClick={()=>assign(!handoff)}>{handoff?back:human}</button>}
+          <button type="button" onClick={()=>{setStep(handoff?0:(step+1)%3);assign(false)}}>
+            {step===2||handoff ? restart : next}<ArrowRight size={18} aria-hidden/>
           </button>
         </div>
       </div>

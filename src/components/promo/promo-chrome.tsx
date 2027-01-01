@@ -1,3 +1,4 @@
+import { PublicSearch, publicLabels } from "./PublicSearch";
 import { Link } from "@tanstack/react-router";
 import { Home, Sparkles, MonitorSmartphone, HelpCircle, Mail, Menu, X, Tag, Layers3, Boxes } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -113,6 +114,7 @@ export function PromoHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <PublicSearch />
           <div className="hidden sm:block">
             <PromoLanguageSelect />
           </div>
@@ -215,6 +217,11 @@ export function PromoFooter() {
       <div className="mx-auto grid max-w-7xl gap-10 px-6 py-14 md:grid-cols-3">
         <div>
           <OmniqoraLogo slogan={`${c.hero.titleA} ${c.hero.titleB}`} size="lg" />
+          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-primary">
+            <a href="/features">{publicLabels[lang][1]}</a>
+            <a href="/workflow-packs">{publicLabels[lang][2]}</a>
+            <a href="/compliance">{publicLabels[lang][3]}</a>
+          </div>
           <p className="mt-3 max-w-xs text-xs text-muted-foreground">{c.footer.trading}</p>
         </div>
         <div>

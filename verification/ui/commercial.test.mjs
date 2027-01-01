@@ -65,7 +65,7 @@ test("public products use the inbox and workspace, never tenant provisioning",()
 
 test("public service descriptions do not name implementation suppliers",()=>{
  const privateTerms=/\b(?:WhatsApp|Aida|Instagram|Facebook|Telegram|WATI|HubRise|Deliverect|Twilio|Stripe|Supabase|Lovable|Haccora|TaxNuvia|Aramco|OpenAI|Anthropic|webhooks?|RLS)\b|واتساب|إنستغرام/i
- for(const f of ["native/workspace/workflows.json","src/lib/capabilities-content.ts","src/lib/promo-content.ts","src/lib/pricing-content.ts","src/routes/workflow-packs.tsx","src/routes/platform.tsx","src/routes/features.tsx","src/routes/compliance.tsx"]){
+ for(const f of ["src/components/marketing/Guide.tsx","src/components/promo/PublicSearch.tsx","src/components/marketing/nav.tsx","native/workspace/workflows.json","src/lib/capabilities-content.ts","src/lib/promo-content.ts","src/lib/pricing-content.ts","src/routes/workflow-packs.tsx","src/routes/platform.tsx","src/routes/features.tsx","src/routes/compliance.tsx"]){
    assert(!privateTerms.test(read(f)),f)
  }
  const translations=read('src/lib/translations.ts').replaceAll('whatsapp: "WhatsApp Live"','')
@@ -91,4 +91,18 @@ test("order review groups full channel references and holds cancellations in any
    assert.throws(()=>review([h,{...d,order:{...d.order,...patch}}]))
  assert.throws(()=>review(Array(101).fill(h)))
  assert.throws(()=>review([{source:"unknown",order:h.order}]))
+})
+
+test("public guide destinations exist and lookup stays on the public catalogue",()=>{
+ const routes=read("src/routeTree.gen.ts")
+ for(const path of ["/features","/platform","/compliance","/workflow-packs","/pricing","/auth","/agb","/impressum","/datenschutz","/cookies"]){
+   assert(routes.includes("fullPath: '"+path+"'"),path)
+ }
+ const lookup=read("src/components/promo/PublicSearch.tsx")
+ assert.match(lookup,/workspace\/workflows\.json/)
+ assert.doesNotMatch(lookup,/workspace\/pages\.json|portfolio-factory-registry|\/landlord|\/app\//)
+ const home=read("src/routes/index.tsx")
+ for(const id of ["screens","access","faq"]) assert(home.includes('id="'+id+'"'),id)
+ const pricing=read("src/components/promo/pricing-section.tsx")
+ for(const id of ["modules","quote-summary","pricing"]) assert(pricing.includes('id="'+id+'"'),id)
 })
