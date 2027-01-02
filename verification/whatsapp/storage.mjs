@@ -51,8 +51,9 @@ function verifiedFiles() {
   const files = readMigrationFiles(options);
   const entries = files.map((m) => [m.hash, m.folderMillis]);
   requireCheck(
-    entries.length === 42 &&
-      createHash("sha256").update(JSON.stringify(entries)).digest("hex") === "ed0f552eb7250c43497ff6a465aa2c8aea43465d2a830a614e6b2d16e94e2698" &&
+    entries.length === 43 &&
+      createHash("sha256").update(JSON.stringify(entries)).digest("hex") === "334ea7982b08fc4825193058c5ec87befd016d2cc1bb0fef89ad416cd8f888a8" &&
+      createHash("sha256").update(JSON.stringify(entries.slice(0,42))).digest("hex") === "ed0f552eb7250c43497ff6a465aa2c8aea43465d2a830a614e6b2d16e94e2698" &&
       createHash("sha256").update(JSON.stringify(entries.slice(0,41))).digest("hex") === "7fbd1245d90bc8b9190d9e1d66870023d4f88e5b425b57c5570c7e3489f7f167" &&
       createHash("sha256").update(JSON.stringify(entries.slice(0,40))).digest("hex") === tracked &&
       createHash("sha256").update(JSON.stringify(entries.slice(0, 36))).digest("hex") === reviewed,

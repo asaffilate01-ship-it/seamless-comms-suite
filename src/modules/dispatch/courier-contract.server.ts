@@ -107,19 +107,15 @@ export async function claimBooking(
   if (
     !quoteId ||
     req.selected_quote_id !== quoteId ||
-    !["quoted", "selected"].includes(req.status)
+    req.status !== "selected"
   )
-    throw Error("Fresh selection required");
-  const { data, error } = await db
-    .from("delivery_quote_requests")
-    .update({ status: "booking", updated_at: new Date().toISOString() })
-    .eq("id", req.id)
-    .eq("tenant_id", req.tenant_id)
-    .eq("product_key", req.product_key)
-    .eq("selected_quote_id", quoteId)
-    .eq("status", req.status)
-    .select("id")
-    .maybeSingle();
-  if (error || data?.id !== req.id)
+    throw Error("Booking selection changed");
+  const { data, error } = await db.rpc("server_claim_delivery_quote", {
+    _request: req.id,
+    _quote: quoteId,
+    _tenant: req.tenant_id,
+    _product: req.product_key,
+  });
+  if (error || data !== req.id)
     throw Error("Booking already claimed or selection changed");
 }
