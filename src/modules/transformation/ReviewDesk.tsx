@@ -1,5 +1,11 @@
 import { useMemo, useState } from "react";
-import { areas, review, value, type Item } from "./transaction-review";
+import {
+  areas,
+  dealView,
+  actionQueue,
+  value,
+  type Item,
+} from "./transaction-review";
 const label = (s: string) => s.replaceAll("_", " ");
 const levels = ["Blockers", "Follow-up", "No flags"];
 export function ReviewDesk({
@@ -22,10 +28,21 @@ export function ReviewDesk({
   const [level, setLevel] = useState(-1);
   const [limit, setLimit] = useState(25);
   const today = new Date().toISOString().slice(0, 10);
-  const { entries, charges } = useMemo(
-    () => review(rows, today),
-    [rows, today],
+  const [scope, setScope] = useState("");
+  const [owner, setOwner] = useState<string | null>(null);
+  const scopes = rows.filter((r) => r.kind === "planning_scope");
+  const { entries, charges, warnings, dayOne, outside } = useMemo(
+    () => dealView(rows, scope, today),
+    [rows, scope, today],
   );
+  const queue = useMemo(() => actionQueue(entries), [entries]);
+  function reset() {
+    setOwner(null);
+    setKind("");
+    setQuery("");
+    setLevel(-1);
+    setLimit(25);
+  }
   const permitted = (key: string) =>
     key === "cost_item"
       ? costs
@@ -34,6 +51,7 @@ export function ReviewDesk({
         : write;
   const matches = entries.filter(
     (e) =>
+      (owner === null || (e.priority !== 2 && e.owner === owner)) &&
       (!kind || e.row.kind === kind) &&
       (level === -1 || level === e.priority) &&
       [
@@ -56,7 +74,9 @@ export function ReviewDesk({
     "control",
     "business_financials",
     "tsa",
-  ].filter((k) => !entries.some((e) => e.row.kind === k));
+  ]
+    .filter((k) => !scope || !["control", "business_financials"].includes(k))
+    .filter((k) => !entries.some((e) => e.row.kind === k));
   return (
     <section className="oqt-card oq-review">
       <div className="oq-review-head">
@@ -74,12 +94,58 @@ export function ReviewDesk({
             )}
         </div>
       </div>
+      <div className="oq-perimeter">
+        <label>
+          Transaction scope
+          <select
+            value={scope}
+            onChange={(e) => {
+              setScope(e.target.value);
+              reset();
+            }}
+          >
+            <option value="">Whole project</option>
+            {scopes.map((r) => (
+              <option value={r.id} key={r.id}>
+                {value(r.data.name) || r.id}
+              </option>
+            ))}
+          </select>
+        </label>
+        {scope ? (
+          <p role="status">
+            {dayOne ? "Day One · " + dayOne : "Day One date needed"}
+            <br />
+            {outside} records outside this view. Review project-wide controls
+            separately.
+          </p>
+        ) : (
+          <button
+            className="oqt-secondary"
+            disabled={!write}
+            onClick={() => open("planning_scope")}
+          >
+            New transaction scope
+          </button>
+        )}
+      </div>
+      {warnings.length > 0 && (
+        <div className="oq-exceptions" role="status">
+          <strong>Scope checks</strong>
+          <ul>
+            {warnings.map((warning, i) => (
+              <li key={i}>{warning}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="oq-counts">
         {["All records", ...levels].map((name, i) => (
           <button
             key={name}
             aria-pressed={level === i - 1}
             onClick={() => {
+              setOwner(null);
               setLevel(i - 1);
               setLimit(25);
             }}
@@ -97,14 +163,42 @@ export function ReviewDesk({
         <p className="oq-charges">
           <strong>Monthly transition charges</strong> · {charges.join(" / ")}
           <br />
-          Open agreements with valid charges, grouped by currency across the
-          project.
+          Open agreements with valid charges, grouped by currency{" "}
+          {scope ? "within the selected scope" : "across the project"}.
         </p>
       )}
       <p className="oqt-muted">
         These checks flag records for review. Confirm evidence independently
         before signing off a deal or audit.
       </p>
+      {queue.length > 0 && (
+        <details className="oq-actions">
+          <summary>Outstanding actions by owner ({queue.length})</summary>
+          {queue.map((item) => (
+            <button
+              key={item.owner}
+              aria-pressed={owner === item.owner}
+              onClick={() => {
+                reset();
+                setOwner(owner === item.owner ? null : item.owner);
+              }}
+            >
+              <strong>{item.owner || "Unassigned"}</strong>
+              <span>
+                {item.blockers} blockers · {item.followUp} follow-up
+              </span>
+              <span>
+                {item.first ? "First date · " + item.first : "No date"}
+              </span>
+            </button>
+          ))}
+        </details>
+      )}
+      {owner !== null && (
+        <p role="status">
+          Showing outstanding records for {owner || "Unassigned"}
+        </p>
+      )}
       {missing.length > 0 && (
         <details>
           <summary>Registers without records ({missing.length})</summary>
@@ -160,6 +254,7 @@ export function ReviewDesk({
         <button
           className="oqt-secondary"
           onClick={() => {
+            setOwner(null);
             setLevel(-1);
             setKind("");
             setQuery("");
@@ -172,7 +267,7 @@ export function ReviewDesk({
       {!matches.length && (
         <p>
           {entries.length
-            ? "No matching records. Clear filters to see the whole project."
+            ? "No matching records. Clear filters to review this scope."
             : "Select a register to begin. Empty registers have not been assessed."}
         </p>
       )}

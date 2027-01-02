@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {review} from "../../src/modules/transformation/transaction-review.ts";
+import {review,dealView,actionQueue} from "../../src/modules/transformation/transaction-review.ts";
 const row=(kind,id,data={})=>({kind,id,revision:1,data:{id,owner:"Team",evidence_ref:"document",...data}});
 const today="2027-01-02";
 const agreement=(id,currency,monthly_cost,exit_date,status="active")=>row("tsa",id,{currency,monthly_cost,exit_date,status});
@@ -31,3 +31,30 @@ assert.equal(find("hidden"),undefined);
 assert.equal(find("inherited"),undefined);
 assert.deepEqual(review([],today),{entries:[],charges:[]});
 console.log("Passed transaction scope, transfer, TSA linkage, consent, exit dates, exact currency totals, evidence and account checks");
+
+const deal=[
+row('company','seller'),row('company','newco'),row('company','outside'),
+row('planning_scope','carve',{company_ids:['seller','newco'],target_company_id:'newco',asset_ids:['a'],day_one_date:'2027-03-05'}),
+row('asset','a',{company_id:'seller',target_company_id:'newco',transferability:'restricted',day_one_required:true,disposition:'separate'}),
+row('asset','b',{company_id:'seller'}),
+row('cost_item','keep',{company_id:'seller',asset_id:'b'}),
+row('business_financials','full',{company_id:'seller'}),
+row('asset_dependency','cross',{source:'a',target:'b'}),
+agreement('shared','GBP','500','2027-01-20'),agreement('solo','GBP','100','2027-02-01'),
+...['shared','solo'].map(id=>row('tsa_obligation','out'+id,{company_id:'seller',asset_ids:['a'],tsa_id:id})),
+row('tsa_obligation','retained',{company_id:'outside',asset_ids:['b'],tsa_id:'shared'}),
+row('control','unrelated'),row('decision','secret',{company_id:'outside'})
+];
+const scoped=dealView(deal,'carve',today);
+assert.deepEqual(scoped.charges,['GBP 100.00']);
+assert.equal(scoped.dayOne,'2027-03-05');
+assert.deepEqual(scoped.entries.map(e=>e.row.id).sort(),['a','carve','outshared','outsolo','solo']);
+assert.ok(scoped.warnings.some(x=>x.includes('Shared agreement')));
+assert.ok(scoped.warnings.some(x=>x.includes('cross the deal')));
+assert.deepEqual(dealView(deal,'missing',today).entries,[]);
+assert.deepEqual(dealView(deal,'',today).charges,['GBP 600.00']);
+const queue=actionQueue(scoped.entries);
+assert.equal(queue.length,1);
+assert.equal(queue[0].owner,'Team');
+assert.equal(queue[0].blockers+queue[0].followUp,scoped.entries.filter(x=>x.priority<2).length);
+console.log('Scoped carve-out, retained assets, shared TSA, allocation and owner worklist passed');
