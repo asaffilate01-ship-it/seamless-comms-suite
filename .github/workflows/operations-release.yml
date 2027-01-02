@@ -1,4 +1,4 @@
-name: Operations release 0040 and 0041
+name: Operations release 0040 through 0042
 on:
   pull_request:
     paths:
@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Check the ledger or apply through 0041 from 0039 or 0040
+        description: Check the ledger or apply through 0042 from 0039, 0040 or 0041
         type: choice
         options: [check, apply]
         default: check
@@ -20,7 +20,7 @@ on:
         type: boolean
         default: false
       confirmation:
-        description: Apply requires APPLY-OMNIQORA-0040-0041
+        description: Apply requires APPLY-OMNIQORA-0040-0042
         type: string
         default: ''
 permissions:
@@ -29,7 +29,7 @@ jobs:
   rehearse:
     strategy:
       matrix:
-        resume: ["0", "1"]
+        resume: ["0", "1", "2"]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
@@ -61,7 +61,7 @@ jobs:
       github.repository == 'asaffilate01-ship-it/seamless-comms-suite' &&
       github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
       (inputs.mode == 'check' || (inputs.mode == 'apply' &&
-      inputs.backup_confirmed && inputs.confirmation == 'APPLY-OMNIQORA-0040-0041'))
+      inputs.backup_confirmed && inputs.confirmation == 'APPLY-OMNIQORA-0040-0042'))
     environment: production
     concurrency:
       group: omniqora-supabase-production

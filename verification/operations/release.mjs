@@ -30,7 +30,7 @@ export function authorise(env) {
     env.MODE === "check" ||
       (env.MODE === "apply" &&
         env.BACKUP_CONFIRMED === "true" &&
-        env.CONFIRM === "APPLY-OMNIQORA-0040-0041"),
+        env.CONFIRM === "APPLY-OMNIQORA-0040-0042"),
     "Confirm the current recovery point and release scope",
   );
   return env.MODE;
@@ -43,7 +43,7 @@ async function inspect(tx, source) {
   const n = rows.length;
   requireMatch(
     n >= 40 &&
-      n <= 42 &&
+      n <= 43 &&
       rows.every(
         (r, i) =>
           r.hash === source[i][0] &&
@@ -52,6 +52,11 @@ async function inspect(tx, source) {
     "Unexpected migration history",
   );
   const results = await tx.execute(sql.raw(contract));
+  const broker = await tx.execute(
+    sql.raw(
+      readFileSync(new URL("./broker-check.sql", import.meta.url), "utf8"),
+    ),
+  );
   const expected = new Map([["0031:restricted", 3]]);
   for (const [stage, count] of [
     ["0040", 12],
@@ -62,7 +67,11 @@ async function inspect(tx, source) {
       expected.set(stage + ":authenticated only among client roles", 1);
     } else expected.set(stage + ":missing", count + 1);
   }
-  for (const row of results) {
+  if (n === 43) {
+    expected.set("0042:restricted", 6);
+    expected.set("0042:server", 7);
+  } else expected.set("0042:missing", 13);
+  for (const row of [...results, ...broker]) {
     const key = row.stage + ":" + row.result;
     requireMatch(
       expected.get(key) === Number(row.objects),
@@ -79,8 +88,8 @@ export async function release(client, mode) {
   const files = readMigrationFiles(options);
   const source = inventory();
   requireMatch(
-    source.length === 42 &&
-      files.length === 42 &&
+    source.length === 43 &&
+      files.length === 43 &&
       files.every(
         (m, i) => m.hash === source[i][0] && m.folderMillis === source[i][1],
       ),
@@ -99,10 +108,10 @@ export async function release(client, mode) {
         sql`lock table drizzle.__drizzle_migrations in exclusive mode`,
       );
     const before = await inspect(tx, source);
-    if (mode === "check" || before === 42) return { before, after: before };
+    if (mode === "check" || before === 43) return { before, after: before };
     // Nested Drizzle migration uses a savepoint. Failed postconditions roll back the ledger and all DDL.
     await tx.dialect.migrate(
-      files.slice(before, 42),
+      files.slice(before, 43),
       {
         execute: (q) => tx.execute(q),
         all: (q) => tx.execute(q),
@@ -111,7 +120,7 @@ export async function release(client, mode) {
       options,
     );
     const after = await inspect(tx, source);
-    requireMatch(after === 42, "Incomplete operations ledger");
+    requireMatch(after === 43, "Incomplete operations ledger");
     return { before, after };
   });
 }

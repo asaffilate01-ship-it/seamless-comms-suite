@@ -128,14 +128,11 @@ async function executeQuotes(db:any,input:{tenantId:string;productKey:string;req
   if(error)throw new Error(error.message);
 
   const candidates=(accounts??[]).filter((row:any)=>
-    covers(req,row)
+    row.health_status==="connected"&&covers(req,row)
   );
   if(!candidates.length)throw new Error("No delivery provider account configured");
 
-  const claim=await db.from("delivery_quote_requests")
-    .update({status:"quoting",updated_at:new Date().toISOString()})
-    .eq("id",req.id).eq("tenant_id",input.tenantId).eq("product_key",input.productKey)
-    .in("status",["pending","failed","expired"]).select("id").maybeSingle();
+  const claim=await db.rpc("server_start_delivery_quotes",{_tenant:input.tenantId,_product:input.productKey,_request:req.id});
   if(claim.error||!claim.data)throw new Error("Quote request unavailable");
 
   const outcomes=await Promise.allSettled(candidates.map(async(account:any)=>{
@@ -219,13 +216,12 @@ async function executeQuotes(db:any,input:{tenantId:string;productKey:string;req
 
   const succeeded=outcomes.filter(row=>row.status==="fulfilled"&&row.value).length;
   if(!succeeded){
-    await db.from("delivery_quote_requests").update({status:"failed",updated_at:new Date().toISOString()})
-      .eq("id",req.id).eq("tenant_id",input.tenantId).eq("product_key",input.productKey).eq("status","quoting");
+    await db.rpc("delivery_select_best_quote",{_request:req.id});
     throw new Error("No delivery provider returned a quote");
   }
 
   const{data:selected,error:selectError}=await db.rpc("delivery_select_best_quote",{_request:req.id});
-  if(selectError)throw new Error(selectError.message);
+  if(selectError||!selected)throw new Error("No eligible courier offer");
   const{data:quote,error:quoteError}=await db.from("delivery_quotes")
     .select("id,provider_key,provider_quote_ref,price_minor,pickup_eta_minutes,delivery_eta_minutes,expires_at,score")
     .eq("id",selected).single();
@@ -244,7 +240,11 @@ async function bookOwnFleet(db:any,input:{tenantId:string;productKey:string;requ
 async function executeBooking(db:any,input:{tenantId:string;productKey:string;requestId:string}){
   let req=await loadRequest(db,input.tenantId,input.productKey,input.requestId);
   if(req.status==="booked" && req.selected_quote_id){
-    return bookOwnFleet(db,input,req.selected_quote_id);
+    const {data:prior,error}=await db.from("delivery_broker_jobs")
+      .select("id,provider_key,external_delivery_ref,tracking_url,price_minor,currency")
+      .eq("request_id",req.id).eq("quote_id",req.selected_quote_id).eq("tenant_id",input.tenantId).eq("product_key",input.productKey).single();
+    if(error||!prior)throw Error("Booking requires reconciliation");
+    return {jobId:prior.id,provider:prior.provider_key,deliveryRef:prior.external_delivery_ref,trackingUrl:prior.tracking_url,priceMinor:Number(prior.price_minor),currency:prior.currency};
   }
   if(!["quoted","selected"].includes(req.status))throw new Error("Fresh selection required");
   let quoteId=req.selected_quote_id as string|null;
@@ -285,7 +285,9 @@ async function executeBooking(db:any,input:{tenantId:string;productKey:string;re
     });
     externalRef=String(payload["deliveryRef"]??"");
     if(!externalRef)throw new Error("Delivery connector reference missing");
-    trackingUrl=typeof payload["trackingUrl"]==="string"?payload["trackingUrl"]:null;
+    if(typeof payload["trackingUrl"]==="string"){
+      try { const url=new URL(payload["trackingUrl"]); if(url.protocol==="https:"&&!url.username&&!url.password)trackingUrl=url.href; } catch {trackingUrl=null}
+    }
     courier=asObject(payload["courier"]);
   }
 
@@ -333,13 +335,17 @@ export async function serveDeliveryBroker(request:Request){
             ?"delivery.book"
             :"delivery.read";
 
+    const locationId=input.operation==="quote.request"?input.locationId:
+      (await loadRequest(db,input.tenantId,input.productKey,input.requestId)).location_id;
     authoriseServiceScope(credential,{
       tenantId:input.tenantId,
       productKey:input.productKey,
-      locationId:"locationId" in input?input.locationId:undefined,
+      locationId,
       capability,
     });
     await assertProduct(db,input.tenantId,input.productKey);
+    const access=await db.rpc("has_tenant_entitlement",{_tenant:input.tenantId,_service:"omniqora.delivery-broker"});
+    if(access.error||access.data!==true)return reply({error:"Delivery access refused"},403);
 
     if(input.operation==="quote.request"){
       const{data,error}=await db.rpc("delivery_create_quote_request",{
@@ -356,7 +362,8 @@ export async function serveDeliveryBroker(request:Request){
       });
       if(error)throw new Error(error.message);
       await db.from("platform_service_credentials").update({last_used_at:new Date().toISOString()}).eq("id",credential.id);
-      return reply({requestId:data,status:"pending"},201);
+      const saved=await loadRequest(db,input.tenantId,input.productKey,data);
+      return reply({requestId:data,status:saved.status},saved.status==="pending"?201:200);
     }
 
     if(input.operation==="quote.execute"){

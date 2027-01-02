@@ -95,30 +95,12 @@ try {
   };
   await pool`create table fixture_booking_claims(id text primary key,tenant_id text,product_key text,selected_quote_id text,status text,updated_at timestamptz)`;
   await pool`insert into fixture_booking_claims ${pool(req)}`;
-  // Translate the service's conditional update into a real competing PostgreSQL write.
   const db = {
-    from(table) {
-      assert.equal(table, "delivery_quote_requests");
-      const filters = [];
-      return {
-        update(values) {
-          this.values = values;
-          return this;
-        },
-        eq(k, v) {
-          filters.push(pool`${pool(k)}=${v}`);
-          return this;
-        },
-        select() {
-          return this;
-        },
-        async maybeSingle() {
-          const where = filters.reduce((a, b) => pool`${a} and ${b}`);
-          const [data] =
-            await pool`update fixture_booking_claims set ${pool(this.values)} where ${where} returning id`;
-          return { data };
-        },
-      };
+    async rpc(name, input) {
+      assert.equal(name, "server_claim_delivery_quote");
+      const [row] =
+        await pool`update fixture_booking_claims set status='booking' where id=${input._request} and tenant_id=${input._tenant} and product_key=${input._product} and selected_quote_id=${input._quote} and status='selected' returning id`;
+      return { data: row?.id };
     },
   };
   for (const key of [

@@ -24,7 +24,7 @@ const env = {
   GITHUB_RUN_ATTEMPT: "1",
   MODE: "apply",
   BACKUP_CONFIRMED: "true",
-  CONFIRM: "APPLY-OMNIQORA-0040-0041",
+  CONFIRM: "APPLY-OMNIQORA-0040-0042",
 };
 for (const key of Object.keys(env))
   assert.throws(() => authorise({ ...env, [key]: "invalid" }));
@@ -50,7 +50,8 @@ try {
  CREATE TABLE tenants(id uuid primary key);
  CREATE TABLE tenant_members(tenant_id uuid,user_id uuid,role text);
  CREATE TABLE tenant_products(tenant_id uuid,product_key text,status text);
- CREATE TABLE tenant_brands(id uuid primary key);CREATE TABLE tenant_locations(id uuid primary key);
+ CREATE TABLE tenant_brands(id uuid primary key);CREATE TABLE tenant_locations(id uuid primary key,tenant_id uuid);
+ CREATE TABLE integration_provider_catalogue(provider_key text primary key,display_name text,provider_family text,status text);
  CREATE TABLE product_catalogue(product_key text primary key);
 
  CREATE FUNCTION has_tenant_entitlement(uuid,text) RETURNS boolean LANGUAGE sql AS 'select false';
@@ -82,17 +83,30 @@ try {
   );
   assert.deepEqual(await check(), { before: 40, after: 40 });
   await pool`drop index dispatch_member_once`;
-  if (process.env.RESUME_0040 === "1") {
+  await pool`create index broker_requests_scope on tenants(id)`;
+  await assert.rejects(
+    apply(),
+    (e) => e.cause?.code === "42P07" || e.code === "42P07",
+  );
+  assert.deepEqual(await check(), { before: 40, after: 40 });
+  await pool`drop index broker_requests_scope`;
+  const resume = Number(process.env.RESUME_0040 || 0);
+  if (resume >= 1) {
     await install("0040_marketplace_operations");
     await seed(40);
     assert.deepEqual(await check(), { before: 41, after: 41 });
   }
+  if (resume === 2) {
+    await install("0041_dispatch_field");
+    await seed(41);
+    assert.deepEqual(await check(), { before: 42, after: 42 });
+  }
   const pair = await Promise.all([apply(), apply()]);
-  assert.deepEqual(pair.map((r) => r.before).sort(), [
-    process.env.RESUME_0040 === "1" ? 41 : 40,
-    42,
-  ]);
-  assert.deepEqual(await check(), { before: 42, after: 42 });
+  assert.deepEqual(pair.map((r) => r.before).sort(), [40 + resume, 43]);
+  assert.deepEqual(await check(), { before: 43, after: 43 });
+  await pool`grant execute on function delivery_select_best_quote(uuid) to authenticated`;
+  await assert.rejects(check(), /permissions/);
+  await pool`revoke execute on function delivery_select_best_quote(uuid) from authenticated`;
   await pool`grant select on dispatch_field_events to anon`;
   await assert.rejects(check(), /permissions/);
   await pool`revoke select on dispatch_field_events from anon`;
