@@ -1,0 +1,85 @@
+name: Operations release 0040 and 0041
+on:
+  pull_request:
+    paths:
+      - 'verification/operations/**'
+      - 'verification/whatsapp/storage.mjs'
+      - 'drizzle/migrations/**'
+      - '.github/workflows/operations-release.yml'
+      - 'bun.lock'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Check the ledger or apply through 0041 from 0039 or 0040
+        type: choice
+        options: [check, apply]
+        default: check
+        required: true
+      backup_confirmed:
+        description: I confirmed a current Omniqora recovery point
+        type: boolean
+        default: false
+      confirmation:
+        description: Apply requires APPLY-OMNIQORA-0040-0041
+        type: string
+        default: ''
+permissions:
+  contents: read
+jobs:
+  rehearse:
+    strategy:
+      matrix:
+        resume: ["0", "1"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        ports: ['127.0.0.1:55438:5432']
+        env:
+          POSTGRES_DB: omniqora_ops_test
+          POSTGRES_PASSWORD: fixture-only
+        options: >-
+          --health-cmd "pg_isready -U postgres -d omniqora_ops_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: {node-version: '24'}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with: {bun-version: '1.5.0'}
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: node verification/operations/release.test.mjs
+        env:
+          OPS_DISPOSABLE: '1'
+          RESUME_0040: ${{ matrix.resume }}
+  release:
+    needs: rehearse
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'asaffilate01-ship-it/seamless-comms-suite' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      (inputs.mode == 'check' || (inputs.mode == 'apply' &&
+      inputs.backup_confirmed && inputs.confirmation == 'APPLY-OMNIQORA-0040-0041'))
+    environment: production
+    concurrency:
+      group: omniqora-supabase-production
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: {node-version: '24'}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with: {bun-version: '1.5.0'}
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Check tracked history and verify operations access controls
+        env:
+          LOVABLE_DB_MIGRATION_URL: ${{ secrets.LOVABLE_DB_MIGRATION_URL }}
+          MODE: ${{ inputs.mode }}
+          BACKUP_CONFIRMED: ${{ inputs.backup_confirmed }}
+          CONFIRM: ${{ inputs.confirmation }}
+        run: node verification/operations/dispatch.mjs
