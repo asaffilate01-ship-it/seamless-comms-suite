@@ -25,12 +25,15 @@ export const listMyAgentJobs = createServerFn({method:"POST"})
 export const progressAgentJob = createServerFn({method:"POST"})
 .middleware([requireSupabaseAuth])
 .inputValidator((input:unknown)=>jobScope.extend({
+  expectedActor:uuid.optional(),
   status:z.enum(["accepted","en_route","arrived","in_progress","collected",
     "en_route_dropoff","arrived_dropoff","completed","failed"])
 }).parse(input))
 .handler(async({context,data})=>{
   await requireService(context,data.tenantId,"omniqora.agent");
-  return field(context,data,"progress");
+  const {expectedActor,...input}=data;
+  if(expectedActor && context.userId!==expectedActor)throw new Error("Driver account changed. Refresh the assignment.");
+  return field(context,input,"progress");
 });
 
 export const shareAgentLocation = createServerFn({method:"POST"})

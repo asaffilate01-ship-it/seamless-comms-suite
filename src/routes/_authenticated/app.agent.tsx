@@ -1,7 +1,15 @@
-import { nextSteps } from "@/modules/dispatch/next-step";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  nextSteps,
+  canSaveProgress,
+  saveProgress,
+  readProgress,
+  reviewProgress,
+  type ProgressDraft,
+} from "@/modules/dispatch/next-step";
 /* eslint-disable @typescript-eslint/no-explicit-any -- Fleetora data is typed at API/SQL boundary. */
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { AppShell } from "@/components/app/shell";
@@ -30,6 +38,7 @@ export const Route = createFileRoute("/_authenticated/app/agent")({
   }),
 });
 type AgentJob = {
+  assigned_agent_id?: string | null;
   attested?: boolean;
   id: string;
   product_key: string;
@@ -50,10 +59,106 @@ type AgentJob = {
 };
 function FieldAgentWorkspace() {
   const tenant = useTenant();
-  return <AgentDesk key={tenant.tenantId} tenant={tenant} />;
+  const [actor, setActor] = useState("");
+  useEffect(() => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) =>
+      setActor(session?.user.id ?? ""),
+    );
+    return () => subscription.unsubscribe();
+  }, []);
+  return actor ? (
+    <AgentDesk key={actor + tenant.tenantId} actor={actor} tenant={tenant} />
+  ) : (
+    <p role="status" className="p-6">
+      Checking your driver account…
+    </p>
+  );
 }
-function AgentDesk({ tenant }: { tenant: ReturnType<typeof useTenant> }) {
+function AgentDesk({
+  actor,
+  tenant,
+}: {
+  actor: string;
+  tenant: ReturnType<typeof useTenant>;
+}) {
   const tenantId = tenant.tenantId ?? "";
+  const storageKey = "oq.field.v1." + actor + "." + tenantId;
+  const [drafts, setDrafts] = useState<ProgressDraft[]>([]);
+  const active = useRef(false);
+  const sending = useRef(false);
+  useEffect(() => {
+    active.current = true;
+    try {
+      const restored = readProgress(sessionStorage.getItem(storageKey));
+      setDrafts(restored);
+      if (restored.length)
+        sessionStorage.setItem(storageKey, JSON.stringify(restored));
+      else sessionStorage.removeItem(storageKey);
+    } catch {
+      /* Storage may be unavailable. */
+    }
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT" || session?.user.id !== actor) {
+        active.current = false;
+        try {
+          sessionStorage.removeItem(storageKey);
+        } catch {
+          /* No persistent fallback. */
+        }
+      }
+    });
+    return () => {
+      active.current = false;
+      subscription.unsubscribe();
+    };
+  }, [actor, storageKey]);
+  function persist(next: ProgressDraft[]) {
+    const raw = JSON.stringify(next);
+    if (raw.length > 64000) {
+      toast.error("Review your existing updates first.");
+      return;
+    }
+    try {
+      if (next.length) sessionStorage.setItem(storageKey, raw);
+      else sessionStorage.removeItem(storageKey);
+      setDrafts(next);
+    } catch {
+      toast.error(
+        "This tab cannot save changes. Keep it open and refresh when online.",
+      );
+    }
+  }
+  useEffect(() => {
+    if (!drafts.length) return;
+    const timer = window.setTimeout(
+      () => {
+        if (!active.current) return;
+        const fresh = readProgress(JSON.stringify(drafts));
+        if (fresh.length !== drafts.length) {
+          setDrafts(fresh);
+          try {
+            if (fresh.length)
+              sessionStorage.setItem(storageKey, JSON.stringify(fresh));
+            else sessionStorage.removeItem(storageKey);
+          } catch {
+            /* Expired drafts cannot be submitted. */
+          }
+          toast.error(
+            "An unsent update expired. Check your current assignment.",
+          );
+        }
+      },
+      Math.max(
+        0,
+        Math.min(...drafts.map((d) => d.savedAt)) + 7200000 - Date.now(),
+      ) + 10,
+    );
+    return () => window.clearTimeout(timer);
+  }, [drafts, storageKey]);
   const [online, setOnline] = useState(true),
     [filter, setFilter] = useState("all"),
     [search, setSearch] = useState("");
@@ -78,13 +183,13 @@ function AgentDesk({ tenant }: { tenant: ReturnType<typeof useTenant> }) {
   const linkFn = useServerFn(linkAgentToUser),
     allFn = useServerFn(listDispatch);
   const jobs = useQuery({
-    queryKey: ["my-field-agent-jobs", tenantId],
+    queryKey: ["my-field-agent-jobs", tenantId, actor],
     enabled: !!tenantId,
     queryFn: () => listFn({ data: { tenantId } }),
     retry: false,
   });
   const all = useQuery({
-    queryKey: ["admin-field-agents", tenantId],
+    queryKey: ["admin-field-agents", tenantId, actor],
     enabled: !!tenantId && admin,
     queryFn: () => allFn({ data: { tenantId } }),
     retry: false,
@@ -94,15 +199,66 @@ function AgentDesk({ tenant }: { tenant: ReturnType<typeof useTenant> }) {
   const [userId, setUserId] = useState("");
 
   async function act(fn: () => Promise<unknown>, description: string) {
-    if (busy || !navigator.onLine) return;
+    if (!active.current || busy || sending.current || !navigator.onLine) return;
+    sending.current = true;
     try {
       setBusy(true);
       await fn();
-      await Promise.all([jobs.refetch(),admin?all.refetch():Promise.resolve()]);
+      await Promise.all([
+        jobs.refetch(),
+        admin ? all.refetch() : Promise.resolve(),
+      ]);
       toast.success(description);
     } catch (e) {
       toast.error("Action not confirmed. Refresh before retrying.");
     } finally {
+      sending.current = false;
+      setBusy(false);
+    }
+  }
+  function discard(d: ProgressDraft) {
+    persist(drafts.filter((x) => x.jobId !== d.jobId));
+  }
+  async function sendDraft(d: ProgressDraft) {
+    if (!active.current || sending.current || !navigator.onLine) return;
+    sending.current = true;
+    setBusy(true);
+    try {
+      const check = await jobs.refetch({
+        cancelRefetch: true,
+        throwOnError: true,
+      });
+      if (!check.isSuccess || !active.current || !navigator.onLine) return;
+      const latest = (check.data?.jobs as AgentJob[] | undefined)?.find(
+        (j) => j.id === d.jobId,
+      );
+      const decision = reviewProgress(d, latest);
+      if (decision === "conflict") {
+        toast.error(
+          "This update expired or the assignment changed. Review the job and discard the draft.",
+        );
+        return;
+      }
+      if (decision === "ready") {
+        await statusFn({
+          data: {
+            tenantId,
+            jobId: d.jobId,
+            status: d.status,
+            expectedActor: actor,
+          },
+        });
+      }
+      if (!active.current) return;
+      discard(d);
+      toast.success(
+        decision === "confirmed" ? "Already confirmed" : "Progress sent",
+      );
+      void jobs.refetch();
+    } catch {
+      toast.error("Could not confirm this update. Your draft is still here.");
+    } finally {
+      sending.current = false;
       setBusy(false);
     }
   }
@@ -174,11 +330,78 @@ function AgentDesk({ tenant }: { tenant: ReturnType<typeof useTenant> }) {
       )}
       {!online ? (
         <p className="mt-3 rounded-lg border p-4" role="status">
-          Offline · Last loaded jobs only. Reconnect and refresh before taking
-          action.
+          Offline · Save progress in this tab for up to two hours. Reconnect to
+          review and send it. GPS, acceptance, collection and handover require a
+          connection.
         </p>
       ) : (
         jobs.isFetching && <p role="status">Updating jobs…</p>
+      )}
+      {drafts.length > 0 && (
+        <section
+          aria-label="Unsent updates"
+          className="mt-4 space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-4"
+        >
+          <h2 className="font-semibold" role="status">
+            {drafts.length} unsent {drafts.length === 1 ? "update" : "updates"}
+          </h2>
+          <p className="text-sm">
+            Saved in this tab for two hours. Each send checks your current
+            assignment first.
+          </p>
+          {drafts.map((d) => {
+            const current = rows.find((j) => j.id === d.jobId);
+            const state = reviewProgress(d, current);
+            return (
+              <div
+                key={d.jobId}
+                className="flex flex-wrap items-center justify-between gap-3 border-t pt-3"
+              >
+                <div className="min-w-0 text-sm [overflow-wrap:anywhere]">
+                  <strong>{current?.external_ref || d.jobId.slice(-8)}</strong>{" "}
+                  · {d.status.replace(/_/g, " ")}
+                  <p>
+                    {new Date(d.savedAt).toLocaleTimeString([], {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}{" "}
+                    ·{" "}
+                    {state === "conflict"
+                      ? "Check assignment or expiry"
+                      : state === "confirmed"
+                        ? "Already recorded"
+                        : "Awaiting confirmation"}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    className="min-h-11"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => discard(d)}
+                  >
+                    Discard
+                  </Button>
+                  <Button
+                    className="min-h-11"
+                    disabled={
+                      busy ||
+                      !online ||
+                      jobs.isFetching ||
+                      jobs.isError ||
+                      state === "conflict"
+                    }
+                    onClick={() => void sendDraft(d)}
+                  >
+                    {state === "confirmed"
+                      ? "Verify and clear"
+                      : "Check and send"}
+                  </Button>
+                </div>
+              </div>
+            );
+          })}
+        </section>
       )}
       {rows.length > 0 && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -212,7 +435,7 @@ function AgentDesk({ tenant }: { tenant: ReturnType<typeof useTenant> }) {
         </div>
       )}
       <fieldset
-        disabled={busy || !online || jobs.isError || jobs.isFetching}
+        disabled={busy || jobs.isError || jobs.isFetching}
         className="min-w-0"
       >
         <div className="mt-4 grid gap-4 lg:grid-cols-2 [overflow-wrap:anywhere]">
@@ -220,14 +443,22 @@ function AgentDesk({ tenant }: { tenant: ReturnType<typeof useTenant> }) {
             <JobPanel
               key={job.id}
               job={job}
-              busy={busy}
-              onStatus={(status) =>
+              online={online}
+              busy={busy || drafts.some((d) => d.jobId === job.id)}
+              onStatus={(status) => {
+                if (!navigator.onLine) {
+                  const draft = saveProgress(job, status);
+                  if (draft) persist([...drafts, draft]);
+                  else toast.error("Reconnect before taking this action.");
+                  return;
+                }
                 void act(
                   () =>
                     statusFn({
                       data: {
                         tenantId,
                         jobId: job.id,
+                        expectedActor: actor,
                         status: status as
                           | "accepted"
                           | "en_route"
@@ -241,8 +472,8 @@ function AgentDesk({ tenant }: { tenant: ReturnType<typeof useTenant> }) {
                       },
                     }),
                   "Status updated",
-                )
-              }
+                );
+              }}
               onGps={() => shareGps(job.id)}
               onProof={(recipient, note) =>
                 void act(
@@ -272,8 +503,9 @@ function AgentDesk({ tenant }: { tenant: ReturnType<typeof useTenant> }) {
               Administrator: link a driver account
             </h2>
             <p className="text-sm text-muted-foreground">
-              Link a driver only when available for assignment. Enter an existing staff member's
-              user UUID. Cross-tenant mappings are rejected.
+              Link a driver only when available for assignment. Enter an
+              existing staff member's user UUID. Cross-tenant mappings are
+              rejected.
             </p>
             <select
               aria-label="Driver agent"
@@ -282,11 +514,16 @@ function AgentDesk({ tenant }: { tenant: ReturnType<typeof useTenant> }) {
               onChange={(e) => setSelectedAgent(e.target.value)}
             >
               <option value="">Select driver</option>
-              {(all.data?.agents ?? []).filter((a:any)=>!a.linked&&["available","offline"].includes(a.status)).map((a: any) => (
-                <option value={a.id} key={a.id}>
-                  {a.name} · {a.product_key}
-                </option>
-              ))}
+              {(all.data?.agents ?? [])
+                .filter(
+                  (a: any) =>
+                    !a.linked && ["available", "offline"].includes(a.status),
+                )
+                .map((a: any) => (
+                  <option value={a.id} key={a.id}>
+                    {a.name} · {a.product_key}
+                  </option>
+                ))}
             </select>
             <Input
               aria-label="Existing tenant member UUID"
@@ -314,8 +551,8 @@ function AgentDesk({ tenant }: { tenant: ReturnType<typeof useTenant> }) {
       <p className="mt-6 flex items-start gap-2 text-xs text-muted-foreground">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
         Tap Share GPS once to share a location. There is no background tracking.
-        Delivery confirmation is a driver attestation, not a verified
-        recipient signature, PIN or photograph.
+        Delivery confirmation is a driver attestation, not a verified recipient
+        signature, PIN or photograph.
       </p>
     </AppShell>
   );
@@ -323,12 +560,14 @@ function AgentDesk({ tenant }: { tenant: ReturnType<typeof useTenant> }) {
 
 function JobPanel({
   job,
+  online,
   busy,
   onStatus,
   onGps,
   onProof,
 }: {
   job: AgentJob;
+  online: boolean;
   busy: boolean;
   onStatus: (status: string) => void;
   onGps: () => void;
@@ -402,19 +641,30 @@ function JobPanel({
               key={status}
               size="sm"
               className="min-h-11"
-              disabled={busy}
+              disabled={busy || (!online && !canSaveProgress(status))}
               onClick={() => onStatus(status)}
             >
+              {!online && canSaveProgress(status) ? "Save offline · " : ""}
               {status.replace(/_/g, " ")}
             </Button>
           ))}
-          <Button variant="outline" className="min-h-11" size="sm" onClick={onGps} disabled={busy}>
+          <Button
+            variant="outline"
+            className="min-h-11"
+            size="sm"
+            onClick={onGps}
+            disabled={busy || !online}
+          >
             <Truck className="mr-2 h-4 w-4" />
             Share GPS once
           </Button>
         </div>
-        {job.attested && <p className="text-sm">Driver attestation saved. Recipient verification is separate.</p>}
-        {eligibleProof && !job.attested && (
+        {job.attested && (
+          <p className="text-sm">
+            Driver attestation saved. Recipient verification is separate.
+          </p>
+        )}
+        {online && eligibleProof && !job.attested && (
           <div className="space-y-2 border-t pt-3">
             <p className="font-medium text-sm">Driver delivery attestation</p>
             <Input
