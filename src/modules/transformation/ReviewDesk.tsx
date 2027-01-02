@@ -1,94 +1,259 @@
-import { useState } from "react";
-const areas = [
-  ["tdd_finding", "Technical diligence", "finding_status"],
-  ["tsa_obligation", "Transition services", "consent_status"],
-  ["business_financials", "Management accounts", "period_end"],
-  ["receivable", "Receivables", "due_date"],
-  ["cost_item", "Cost assumptions", "basis"],
-  ["control", "Audit controls", "status"],
-  ["decision", "Decisions", "decision_status"],
-] as const;
-type Item = { id: string; kind: string; data: Record<string, unknown> };
+import { useMemo, useState } from "react";
+import { areas, review, value, type Item } from "./transaction-review";
+const label = (s: string) => s.replaceAll("_", " ");
+const levels = ["Blockers", "Follow-up", "No flags"];
 export function ReviewDesk({
   rows,
   open,
+  edit,
   write,
   finance,
   costs,
 }: {
   rows: Item[];
   open: (kind: string) => void;
+  edit: (row: Item) => void;
   write: boolean;
   finance: boolean;
   costs: boolean;
 }) {
-  const [index, select] = useState(0),
-    [gaps, filter] = useState(false);
-  const [kind, title, status] = areas[index];
-  const items = rows.filter((r) => r.kind === kind);
-  const incomplete = (r: Item) =>
-    !String(r.data.owner ?? "").trim() || !String(r.data.evidence_ref ?? "").trim();
-  const visible = gaps ? items.filter(incomplete) : items;
-  const permitted =
-    kind === "cost_item"
+  const [kind, setKind] = useState("");
+  const [query, setQuery] = useState("");
+  const [level, setLevel] = useState(-1);
+  const [limit, setLimit] = useState(25);
+  const today = new Date().toISOString().slice(0, 10);
+  const { entries, charges } = useMemo(
+    () => review(rows, today),
+    [rows, today],
+  );
+  const permitted = (key: string) =>
+    key === "cost_item"
       ? costs
-      : ["business_financials", "receivable"].includes(kind)
+      : ["business_financials", "receivable"].includes(key)
         ? finance
         : write;
+  const matches = entries.filter(
+    (e) =>
+      (!kind || e.row.kind === kind) &&
+      (level === -1 || level === e.priority) &&
+      [
+        e.name,
+        e.owner,
+        e.row.id,
+        e.evidence,
+        e.status,
+        areas[e.row.kind],
+        ...e.reasons,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
+  const missing = [
+    "planning_scope",
+    "asset",
+    "tdd_finding",
+    "control",
+    "business_financials",
+    "tsa",
+  ].filter((k) => !entries.some((e) => e.row.kind === k));
   return (
-    <section className="oqt-card">
-      <h2>M&A, audit and accounts</h2>
-      <p className="oqt-muted">
-        Project records for review. Evidence references still require independent verification.
-      </p>
-      <div className="oqt-inline">
-        {areas.map(([key, label], i) => (
-          <button key={key} aria-pressed={index === i} onClick={() => select(i)}>
-            {label} ({rows.filter((r) => r.kind === key).length})
+    <section className="oqt-card oq-review">
+      <div className="oq-review-head">
+        <div>
+          <h2>M&A, carve-outs and audit</h2>
+          <p>Project review · {today} UTC</p>
+        </div>
+        <div>
+          {typeof window !== "undefined" &&
+            window.location.pathname.startsWith("/app/") && (
+              <>
+                <a href="/app/finance-connectors">Accounts connections</a>
+                <a href="/app/practice">Client requests</a>
+              </>
+            )}
+        </div>
+      </div>
+      <div className="oq-counts">
+        {["All records", ...levels].map((name, i) => (
+          <button
+            key={name}
+            aria-pressed={level === i - 1}
+            onClick={() => {
+              setLevel(i - 1);
+              setLimit(25);
+            }}
+          >
+            <span>{name}</span>
+            <strong>
+              {i === 0
+                ? entries.length
+                : entries.filter((e) => e.priority === i - 1).length}
+            </strong>
           </button>
         ))}
       </div>
-      <h3>{title}</h3>
-      <div className="oqt-inline">
-        <label>
-          <input type="checkbox" checked={gaps} onChange={(e) => filter(e.target.checked)} />{" "}
-          Missing owner or evidence ({items.filter(incomplete).length})
-        </label>
-        <button disabled={!permitted} onClick={() => open(kind)}>
-          Add record
-        </button>
-        {typeof window !== "undefined" && window.location.pathname.startsWith("/app/") && (
-          <>
-            <a href="/app/finance-connectors">Accounts connections</a>
-            <a href="/app/practice">Client requests</a>
-          </>
-        )}
-      </div>
-      {!visible.length && (
-        <p role="status">
-          {items.length ? "No missing references in this list." : "No records for this project."}
+      {charges.length > 0 && (
+        <p className="oq-charges">
+          <strong>Monthly transition charges</strong> · {charges.join(" / ")}
+          <br />
+          Open agreements with valid charges, grouped by currency across the
+          project.
         </p>
       )}
-      {visible.map(({ data: d, id }) => (
-        <article className="my-3 break-words rounded-xl border p-4" key={id}>
-          <strong>{String(d.name || d.title || d.invoice_ref || d.period_start || id)}</strong>
-          <p>
-            {String(d[status] || "Pending")} · {String(d.owner || "Owner needed")}
-          </p>
-          {kind === "receivable" && (
-            <p>
-              {String(d.currency)} {String(d.outstanding)} {d.disputed ? "· Disputed" : ""}{" "}
-              {d.collection_hold ? "· On hold" : ""}
-            </p>
-          )}
-          {kind === "tdd_finding" && (
-            <p>
-              {String(d.severity)} · {String(d.recommendation ?? "")}
-            </p>
-          )}
-          <p className="oqt-muted">{String(d.evidence_ref || "Evidence needed")}</p>
-        </article>
-      ))}
+      <p className="oqt-muted">
+        These checks flag records for review. Confirm evidence independently
+        before signing off a deal or audit.
+      </p>
+      {missing.length > 0 && (
+        <details>
+          <summary>Registers without records ({missing.length})</summary>
+          <p>Check which areas apply to this project.</p>
+          {missing.map((k) => (
+            <button
+              key={k}
+              className="oqt-secondary"
+              disabled={!permitted(k)}
+              onClick={() => open(k)}
+            >
+              Add {areas[k].toLowerCase()}
+            </button>
+          ))}
+        </details>
+      )}
+      <div className="oq-filters">
+        <label>
+          Register
+          <select
+            value={kind}
+            onChange={(e) => {
+              setKind(e.target.value);
+              setLimit(25);
+            }}
+          >
+            <option value="">All registers</option>
+            {Object.entries(areas).map(([key, title]) => (
+              <option key={key} value={key}>
+                {title} ({entries.filter((e) => e.row.kind === key).length})
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Search records
+          <input
+            type="search"
+            placeholder="Owner, reference or issue"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setLimit(25);
+            }}
+          />
+        </label>
+        <button disabled={!kind || !permitted(kind)} onClick={() => open(kind)}>
+          Add record
+        </button>
+      </div>
+      <div className="oq-results">
+        <span role="status">{matches.length} matching records</span>
+        <button
+          className="oqt-secondary"
+          onClick={() => {
+            setLevel(-1);
+            setKind("");
+            setQuery("");
+            setLimit(25);
+          }}
+        >
+          Clear filters
+        </button>
+      </div>
+      {!matches.length && (
+        <p>
+          {entries.length
+            ? "No matching records. Clear filters to see the whole project."
+            : "Select a register to begin. Empty registers have not been assessed."}
+        </p>
+      )}
+      {matches
+        .slice(0, limit)
+        .map(
+          ({
+            row,
+            owner,
+            name,
+            evidence,
+            status,
+            deadline,
+            reasons,
+            priority,
+          }) => {
+            const d = row.data;
+            return (
+              <article key={row.kind + ":" + row.id}>
+                <div>
+                  <small>
+                    {areas[row.kind]}{" "}
+                    {d.day_one_required === true ? " · Day One" : ""}
+                  </small>
+                  <h3>{name}</h3>
+                  <p>
+                    {owner || "Owner needed"}
+                    {status ? " · " + label(status) : ""}
+                    {deadline ? " · " + deadline : ""}
+                  </p>
+                  {row.kind === "receivable" && (
+                    <p>
+                      {value(d.currency)} {String(d.outstanding ?? "")}{" "}
+                      {d.disputed ? " · Disputed" : ""}{" "}
+                      {d.collection_hold ? " · On hold" : ""}
+                    </p>
+                  )}
+                  {row.kind === "tdd_finding" && (
+                    <p>
+                      {value(d.severity)} · {value(d.recommendation)}
+                    </p>
+                  )}
+                  {row.kind === "tsa" && (
+                    <p>
+                      {value(d.supplier)} · {value(d.currency)}{" "}
+                      {String(d.monthly_cost ?? "")} per month
+                    </p>
+                  )}
+                  {row.kind === "tsa_obligation" && (
+                    <p>
+                      {value(d.service_scope)} · {value(d.exit_roadmap)}
+                    </p>
+                  )}
+                  <p className="oqt-muted">{evidence || "Evidence needed"}</p>
+                </div>
+                <div>
+                  <b data-level={priority}>{levels[priority]}</b>
+                  {!!reasons.length && (
+                    <ul>
+                      {reasons.map((issue) => (
+                        <li key={issue}>{issue}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                {permitted(row.kind) && (
+                  <button
+                    className="oqt-secondary"
+                    aria-label={"Edit " + name}
+                    onClick={() => edit(row)}
+                  >
+                    Edit
+                  </button>
+                )}
+              </article>
+            );
+          },
+        )}
+      {matches.length > limit && (
+        <button onClick={() => setLimit(limit + 25)}>Show more records</button>
+      )}
     </section>
   );
 }

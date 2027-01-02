@@ -1,0 +1,19 @@
+name: Business360 transaction review
+on:
+  pull_request:
+    paths:
+      - 'src/modules/transformation/**'
+      - 'verification/business360/transaction-review.mjs'
+      - '.github/workflows/business360-review.yml'
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: {node-version: '24'}
+      - run: node verification/business360/transaction-review.mjs

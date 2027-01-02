@@ -5,6 +5,7 @@ import { recordTemplates, choices, statuses } from "./record-templates";
 import { PlanningPanel, type PlanSummary } from "./PlanningPanel";
 import { AIHubPanel } from "./AIHubPanel";
 import "./transformation.css";
+import "./transaction-review.css";
 
 type Data = Record<string, unknown>;
 type Api = (command: string, projectId?: string, data?: Data) => Promise<unknown>;
@@ -37,8 +38,8 @@ function MiniTable({ rows, keys }: { rows: Data[]; keys: string[] }) {
 function Fields({ value, onChange, kind = "", objects = [] }: { value: Data; onChange: (v: Data) => void; kind?: string; objects?: Row[] }) {
   return <div className="oqt-fields">{Object.entries(value).map(([key, v]) => {
     const options = kind === "improvement" && key === "frequency" ? ["monthly", "one_off"] : key === "status" ? statuses[kind] : choices[key];
-    const linkedKind: Record<string,string> = { company_id: "company", department_id: "department", person_id: "person", reports_to: "person" };
-    const linked = linkedKind[key] ? objects.filter(o => o.kind === linkedKind[key] && (key === "company_id" || o.data.company_id === value.company_id) && !(key === "reports_to" && o.id === value.id)) : null;
+    const linkedKind: Record<string,string> = { company_id: "company", target_company_id:"company", provider_company_id:"company", recipient_company_id:"company", tsa_id:"tsa", department_id: "department", person_id: "person", reports_to: "person" };
+    const linked = linkedKind[key] ? objects.filter(o => o.kind === linkedKind[key] && (linkedKind[key] === "company" || key === "tsa_id" || o.data.company_id === value.company_id) && !(key === "reports_to" && o.id === value.id)) : null;
     const change = (next: unknown) => {
       const updated = { ...value, [key]: next };
       if (key === "company_id" && next !== value.company_id) for (const child of ["department_id", "person_id", "reports_to"]) if (child in updated) updated[child] = "";
@@ -91,7 +92,7 @@ export function TransformationWorkspace({ api, standalone = false }: { api: Api;
   useEffect(() => {
     const current = ++generation.current;
     setSnapshot(null); setAnswer(null); setDetail(null); setScenarioResult(null); setError(""); setNotice("");
-    if (projectId) void api("snapshot", projectId).then(r => { if (current === generation.current) setSnapshot(r as Snapshot); }).catch(e => { if (current === generation.current) setError(String(e.message ?? e)); });
+    if (projectId) void api("snapshot", projectId).then(r => { if (current === generation.current) setSnapshot((r as Snapshot).project.id===projectId?r as Snapshot:null); }).catch(e => { if (current === generation.current) setError(String(e.message ?? e)); });
   }, [api, projectId]);
   async function run(command: string, data: Data = {}, refresh = true): Promise<unknown> {
     setBusy(true); setError(""); setNotice("");
@@ -99,18 +100,48 @@ export function TransformationWorkspace({ api, standalone = false }: { api: Api;
     try {
       const result = await api(command, projectId || undefined, data);
       if (current !== generation.current) return undefined;
-      if (refresh && projectId) setSnapshot(await api("snapshot", projectId) as Snapshot);
+      if (refresh && projectId) {
+        const updated = await api("snapshot", projectId) as Snapshot;
+        if (current !== generation.current || updated.project.id !== projectId) return undefined;
+        setSnapshot(updated);
+      }
       setNotice(command === "business.report" ? "Business report prepared using your current project permissions." : "Saved and checked against your current project permissions.");
       return result;
     } catch (e) { setError(e instanceof Error ? e.message : "Request failed"); return undefined; }
     finally { setBusy(false); }
   }
   function selectKind(kind: string, companyId?: string) { setRecordKind(kind); setRecord({ ...recordTemplates[kind], id: crypto.randomUUID(), ...("company_id" in recordTemplates[kind] ? { company_id: companyId ?? snapshot?.objects.find(o => o.kind === "company")?.id ?? "" } : {}), ...("currency" in recordTemplates[kind] ? { currency: snapshot?.project.currency ?? "GBP" } : {}) }); setRevision(0); }
-  function edit(row: Row) { setRecordKind(row.kind); setRecord({ ...recordTemplates[row.kind], ...row.data }); setRevision(row.revision); setTab("Registers"); }
+  function edit(row: Row) { setRecordKind(row.kind); setRecord({ ...recordTemplates[row.kind], ...row.data, id: row.id }); setRevision(row.revision); setTab("Registers"); }
+  function switchProject(next:string){
+    if(next===projectId)return;
+    generation.current++;
+    setSnapshot(null);
+    setTab("Business360");
+    setRecordKind("system");
+    setRecord({ ...recordTemplates.system });
+    setRevision(0);
+    setQuestion("");
+    setAnswer(null);
+    setKnowledgeMode("hybrid");
+    setDoc({ id: "", title: "", source_uri: "", expected_revision: 0 });
+    setDocText("");
+    setEdge({ id: "", source: "", relation: "DEPENDS_ON", target: "", document_id: "", document_revision: 1, quote: "" });
+    setFinanceJson("[]");
+    setScenarioInput({ initial_cost: "100000", monthly_saving: "15000", monthly_running_cost: "2000", monthly_tsa_cost: "10000", delay_months: 2, months: 24, annual_discount_rate: "0.10", currency: "GBP" });
+    setScenarioResult(null);
+    setMember({ user_id: "", role: "viewer" });
+    setBriefType("prd");
+    setBriefTopic("");
+    setDetail(null);
+    setReconJson('{"expected_revision":0,"record":{}}');
+    setBenefit({ id: "", baseline_id: "", actual_id: "", title: "", attribution_note: "" });
+    setBenefitReview({ id: "", evidence_ref: "" });
+    setProjectId(next);
+  }
   async function create(e: FormEvent) {
     e.preventDefault();
     const result = await run("projects.create", { name: newName, currency: newCurrency }, false) as { id: string } | undefined;
-    if (result) { try { await api("records.save", result.id, { kind:"company", expected_revision:0, record:{id:"business", name:newName, company_role:"operating", sector:newSector, countries:["Unassessed"], owner:newOwner} }); } catch (e) { setError("Workspace created. Complete the business record under Registers: " + String(e)); } await loadProjects(); setProjectId(result.id); setNewName(""); }
+    if (result) { try { await api("records.save", result.id, { kind:"company", expected_revision:0, record:{id:"business", name:newName, company_role:"operating", sector:newSector, countries:["Unassessed"], owner:newOwner} }); } catch (e) { setError("Workspace created. Complete the business record under Registers: " + String(e)); } await loadProjects(); switchProject(result.id); setNewName(""); }
   }
   async function saveRecord(e: FormEvent) {
     e.preventDefault();
@@ -131,12 +162,12 @@ export function TransformationWorkspace({ api, standalone = false }: { api: Api;
   }
 
   return <div className="oqt"><div className="oqt-top"><div><div className="oqt-eyebrow">{standalone ? "BUSINESS360" : brand.toUpperCase()} / BUSINESS & TRANSACTION INTELLIGENCE</div><h1>Business360</h1><p>Discovery, performance improvement and transaction planning.</p></div><span className="oqt-brandmark" aria-hidden="true">{brand === "Omniqora" ? "OQ" : brand.slice(0, 2).toUpperCase()}</span></div>
-    <div className="oqt-toolbar"><label>Business workspace<select aria-label="Project" value={projectId} onChange={e => setProjectId(e.target.value)} disabled={busy}><option value="">Choose a business workspace</option>{projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label><details><summary>Add a business</summary><form className="oqt-inline" onSubmit={create}><input required aria-label="Project name" placeholder="Business name" value={newName} onChange={e => setNewName(e.target.value)} /><input required aria-label="Business owner" placeholder="Accountable owner" value={newOwner} onChange={e => setNewOwner(e.target.value)} /><input required aria-label="Business sector" placeholder="Sector" value={newSector} onChange={e => setNewSector(e.target.value)} /><select aria-label="Base currency" value={newCurrency} onChange={e => setNewCurrency(e.target.value)}>{choices.currency.map(c => <option key={c}>{c}</option>)}</select><button disabled={busy}>Create</button></form></details>{snapshot && <button className="oqt-secondary" disabled={busy} onClick={() => void download()}>Export project</button>}</div>
+    <div className="oqt-toolbar"><label>Business workspace<select aria-label="Project" value={projectId} onChange={e => switchProject(e.target.value)} disabled={busy}><option value="">Choose a business workspace</option>{projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label><details><summary>Add a business</summary><form className="oqt-inline" onSubmit={create}><input required aria-label="Project name" placeholder="Business name" value={newName} onChange={e => setNewName(e.target.value)} /><input required aria-label="Business owner" placeholder="Accountable owner" value={newOwner} onChange={e => setNewOwner(e.target.value)} /><input required aria-label="Business sector" placeholder="Sector" value={newSector} onChange={e => setNewSector(e.target.value)} /><select aria-label="Base currency" value={newCurrency} onChange={e => setNewCurrency(e.target.value)}>{choices.currency.map(c => <option key={c}>{c}</option>)}</select><button disabled={busy}>Create</button></form></details>{snapshot && <button className="oqt-secondary" disabled={busy} onClick={() => void download()}>Export project</button>}</div>
     {error && <div className="oqt-alert" role="alert">{error}</div>}{notice && <div className="oqt-notice" role="status">{notice}</div>}{busy && <p role="status" className="oqt-muted">Working…</p>}
-    {!projectId ? <Card title="A clear starting point"><p>Add a business using the form above. Then define departments, people and stakeholders before recording discovery evidence and building its improvement or transaction plan.</p><div className="oqt-onboard"><div><b>01</b><h3>Understand</h3><p>Research, systems and source evidence.</p></div><div><b>02</b><h3>Decide</h3><p>Priorities, costs, dependencies and risks.</p></div><div><b>03</b><h3>Deliver</h3><p>Approvals, releases and measured outcomes.</p></div></div></Card> : !snapshot ? <p role="status">Loading project…</p> : <>
+    {!projectId ? <Card title="A clear starting point"><p>Add a business using the form above. Then define departments, people and stakeholders before recording discovery evidence and building its improvement or transaction plan.</p><div className="oqt-onboard"><div><b>01</b><h3>Understand</h3><p>Research, systems and source evidence.</p></div><div><b>02</b><h3>Decide</h3><p>Priorities, costs, dependencies and risks.</p></div><div><b>03</b><h3>Deliver</h3><p>Approvals, releases and measured outcomes.</p></div></div></Card> : !snapshot ? (error?null:<p role="status">Loading project…</p>) : <>
       <div className="oqt-context"><span className="oqt-pill">{label(snapshot.project.mode)}</span><span>{snapshot.project.paused ? "Agents paused" : "Agents available"}</span><span>{snapshot.runtime.generation_enabled ? "Generation enabled" : "Evidence retrieval · no model configured"}</span><span>Role: {role}</span></div>
       <nav className="oqt-tabs" aria-label="Transformation sections">{["Business360", "M&A and audit", "Overview", "Company planning", "AI & connectors", "Workstreams", "Registers", "Financial", "Evidence", "Product", "Agents", "Access"].map(t => <button key={t} aria-current={tab === t ? "page" : undefined} className={tab === t ? "active" : ""} onClick={() => { setTab(t); setDetail(null); }}>{t}</button>)}</nav>
-      {tab === "M&A and audit" && <ReviewDesk costs={!busy && ["owner","finance","reviewer"].includes(role ?? "")} key={projectId} rows={snapshot.objects} write={writable && !busy} finance={financial && !busy} open={kind=>{selectKind(kind);setTab("Registers");}}/>}
+      {tab === "M&A and audit" && <ReviewDesk costs={!busy && ["owner","finance","reviewer"].includes(role ?? "")} key={projectId} rows={snapshot.objects} edit={edit} write={writable && !busy} finance={financial && !busy} open={kind=>{selectKind(kind);setTab("Registers");}}/>}
       {tab === "Business360" && <BusinessPanel key={projectId} report={snapshot.business} objects={snapshot.objects} role={role ?? "viewer"} busy={busy} run={run} openRegister={(kind, companyId?: string) => { selectKind(kind, companyId); setTab("Registers"); }} />}
       {tab === "Company planning" && <PlanningPanel key={projectId} objects={snapshot.objects} plans={snapshot.plans} dataVersion={snapshot.project.data_version} role={role ?? "viewer"} busy={busy} run={run} openRegister={(kind, companyId?: string) => { selectKind(kind, companyId); setTab("Registers"); }} />}
       {tab === "AI & connectors" && <AIHubPanel key={projectId} api={api} projectId={projectId} role={role ?? "viewer"} dataVersion={snapshot.project.data_version} busy={busy} run={run} />}

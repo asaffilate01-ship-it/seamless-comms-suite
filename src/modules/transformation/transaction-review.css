@@ -1,0 +1,141 @@
+.oqt .oq-review {
+  --muted: #485f70;
+  color: #15293b;
+  background: white;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.oq-review .oq-review-head,
+.oq-review .oq-results {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.oq-review .oq-review-head a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-right: 14px;
+  text-decoration: underline;
+  color: #11594f;
+}
+.oq-review .oq-counts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+.oqt .oq-review button {
+  margin: 0;
+  white-space: normal;
+}
+.oqt .oq-counts button {
+  background: #f1f6f7;
+  color: #1d4052;
+  text-align: left;
+  border: 1px solid #cfdee4;
+  padding: 12px;
+}
+.oqt .oq-counts button[aria-pressed="true"] {
+  background: #15394c;
+  color: white;
+  border-color: #15394c;
+}
+.oq-counts strong {
+  display: block;
+  font-size: 26px;
+  line-height: 1.35;
+}
+.oq-review .oq-charges {
+  background: #e6f6ef;
+  color: #115445;
+  padding: 14px;
+  border-radius: 10px;
+}
+.oq-review .oq-filters {
+  display: grid;
+  align-items: end;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 12px;
+  margin: 18px 0 10px;
+}
+.oq-review .oq-filters label {
+  margin: 0;
+  min-width: 0;
+}
+.oq-review .oq-filters :is(input, select) {
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
+  background: white;
+  color: #15293b;
+}
+.oq-review .oq-filters input::placeholder {
+  color: #536578;
+}
+.oq-review article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: start;
+  border-top: 1px solid #ccdce4;
+  padding: 18px 0;
+}
+.oq-review article small {
+  font-size: 13px;
+  color: #485f70;
+}
+.oq-review article h3 {
+  font-size: 17px;
+  margin: 4px 0;
+}
+.oq-review article p {
+  margin: 3px 0;
+}
+.oq-review article ul {
+  padding-left: 18px;
+  list-style: disc;
+  margin: 8px 0 0;
+}
+.oq-review article b {
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 13px;
+  background: #edf3f6;
+}
+.oq-review article b[data-level="0"] {
+  background: #ffebeb;
+  color: #922a37;
+}
+.oq-review article b[data-level="1"] {
+  background: #fff3db;
+  color: #75460c;
+}
+.oq-review details summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 12px 0;
+}
+.oqt .oq-review details button {
+  margin: 4px;
+}
+.oq-review .oq-results {
+  margin-bottom: 12px;
+}
+@media (max-width: 760px) {
+  .oq-review .oq-counts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .oq-review .oq-filters,
+  .oq-review article {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .oqt .oq-review {
+    padding: 15px;
+  }
+  .oqt .oq-counts button {
+    padding: 10px;
+  }
+}
