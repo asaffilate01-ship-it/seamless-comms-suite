@@ -93,8 +93,8 @@ try {
     selected_quote_id: "q",
     status: "selected",
   };
-  await pool`create table delivery_quote_requests(id text primary key,tenant_id text,product_key text,selected_quote_id text,status text,updated_at timestamptz)`;
-  await pool`insert into delivery_quote_requests ${pool(req)}`;
+  await pool`create table fixture_booking_claims(id text primary key,tenant_id text,product_key text,selected_quote_id text,status text,updated_at timestamptz)`;
+  await pool`insert into fixture_booking_claims ${pool(req)}`;
   // Translate the service's conditional update into a real competing PostgreSQL write.
   const db = {
     from(table) {
@@ -115,7 +115,7 @@ try {
         async maybeSingle() {
           const where = filters.reduce((a, b) => pool`${a} and ${b}`);
           const [data] =
-            await pool`update delivery_quote_requests set ${pool(this.values)} where ${where} returning id`;
+            await pool`update fixture_booking_claims set ${pool(this.values)} where ${where} returning id`;
           return { data };
         },
       };
@@ -149,7 +149,7 @@ try {
     15,
   );
   assert.equal(
-    (await pool`select status from delivery_quote_requests`)[0].status,
+    (await pool`select status from fixture_booking_claims`)[0].status,
     "booking",
   );
   console.log(

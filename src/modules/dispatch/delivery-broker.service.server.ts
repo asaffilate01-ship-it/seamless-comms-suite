@@ -143,6 +143,7 @@ async function executeQuotes(db:any,input:{tenantId:string;productKey:string;req
     const settings=asObject(account.settings);
 
     if(provider==="own_fleet"){
+      if(account.account_model!=="own_fleet"||account.health_status!=="connected")return null;
       const pickup=asObject(req.pickup);
       const dropoff=asObject(req.dropoff);
       const pickupLat=number(pickup["lat"]??pickup["latitude"],NaN);
@@ -150,18 +151,19 @@ async function executeQuotes(db:any,input:{tenantId:string;productKey:string;req
       const dropLat=number(dropoff["lat"]??dropoff["latitude"],NaN);
       const dropLng=number(dropoff["lng"]??dropoff["longitude"],NaN);
       const coordsReady=[pickupLat,pickupLng,dropLat,dropLng].every(Number.isFinite);
-      if(!coordsReady)return null;
+      if(!coordsReady||Math.abs(pickupLat)>90||Math.abs(dropLat)>90||Math.abs(pickupLng)>180||Math.abs(dropLng)>180)return null;
 
       const{count}=await db.from("dispatch_agents")
         .select("id",{count:"exact",head:true})
         .eq("tenant_id",input.tenantId)
         .eq("product_key",input.productKey)
-        .eq("status","available");
+        .eq("agent_role","driver").not("user_id","is",null).eq("status","available");
 
-      const available=(count??0)>0||settings["allowWithoutAvailableAgent"]===true;
+      const available=(count??0)>0;
       if(!available)return null;
 
-      const price=Math.max(0,Math.round(number(settings["effectiveCostMinor"],0)));
+      const price=settings["effectiveCostMinor"];
+      if(typeof price!=="number"||!Number.isSafeInteger(price)||price<0)return null;
       const pickupEta=Math.max(0,Math.round(number(settings["pickupEtaMinutes"],10)));
       const deliveryEta=Math.max(pickupEta,Math.round(number(settings["deliveryEtaMinutes"],30)));
       const quoteRef="own:"+req.id+":"+Date.now();
@@ -231,8 +233,19 @@ async function executeQuotes(db:any,input:{tenantId:string;productKey:string;req
   return{requestId:req.id,quoteCount:succeeded,selectedQuote:quote};
 }
 
+async function bookOwnFleet(db:any,input:{tenantId:string;productKey:string;requestId:string},quoteId:string){
+  const {data,error}=await db.rpc("server_book_own_fleet",{
+    _tenant:input.tenantId,_product:input.productKey,_request:input.requestId,_quote:quoteId,
+  });
+  if(error||!data?.jobId||data.provider!=="own_fleet")throw new Error("Fleet booking unconfirmed");
+  return data;
+}
+
 async function executeBooking(db:any,input:{tenantId:string;productKey:string;requestId:string}){
   let req=await loadRequest(db,input.tenantId,input.productKey,input.requestId);
+  if(req.status==="booked" && req.selected_quote_id){
+    return bookOwnFleet(db,input,req.selected_quote_id);
+  }
   if(!["quoted","selected"].includes(req.status))throw new Error("Fresh selection required");
   let quoteId=req.selected_quote_id as string|null;
   if(!quoteId){
@@ -252,66 +265,11 @@ async function executeBooking(db:any,input:{tenantId:string;productKey:string;re
   const provider=String(quote.provider_key);
   let externalRef="";
   let trackingUrl:string|null=null;
-  let dispatchJobId:string|null=null;
+
   let courier:Record<string,unknown>={};
 
   if(provider==="own_fleet"){
-    const pickup=asObject(req.pickup);
-    const dropoff=asObject(req.dropoff);
-    const pickupLat=number(pickup["lat"]??pickup["latitude"],NaN);
-    const pickupLng=number(pickup["lng"]??pickup["longitude"],NaN);
-    const dropLat=number(dropoff["lat"]??dropoff["latitude"],NaN);
-    const dropLng=number(dropoff["lng"]??dropoff["longitude"],NaN);
-    if(![pickupLat,pickupLng,dropLat,dropLng].every(Number.isFinite)){
-      throw new Error("Own-fleet delivery requires pickup/dropoff coordinates");
-    }
-
-    const{data:agent,error:agentError}=await db.from("dispatch_agents")
-      .select("id,name,phone")
-      .eq("tenant_id",input.tenantId)
-      .eq("product_key",input.productKey)
-      .eq("status","available")
-      .order("updated_at",{ascending:false})
-      .limit(1)
-      .maybeSingle();
-    if(agentError)throw new Error(agentError.message);
-    if(!agent)throw new Error("No own-fleet driver available");
-
-    await claimBooking(db,req,quote.id);
-    const reserved=await db.from("dispatch_agents").update({status:"busy",updated_at:new Date().toISOString()})
-      .eq("tenant_id",input.tenantId).eq("product_key",input.productKey).eq("id",agent.id)
-      .eq("status","available").select("id").maybeSingle();
-    if(reserved.error||reserved.data?.id!==agent.id)throw new Error("Agent reservation unavailable");
-    const job=await db.from("dispatch_jobs").insert({
-      tenant_id:input.tenantId,
-      product_key:input.productKey,
-      location_id:req.location_id,
-      job_type:"delivery",
-      status:"assigned",
-      priority:"normal",
-      external_ref:req.external_order_ref,
-      assigned_agent_id:agent.id,
-      metadata:{deliveryBrokerRequestId:req.id},
-    }).select("id").single();
-    if(job.error||!job.data)throw new Error(job.error?.message??"Dispatch job could not be created");
-    dispatchJobId=job.data.id;
-    const stops=await db.from("dispatch_job_stops").insert([
-      {
-        job_id:dispatchJobId,tenant_id:input.tenantId,position:0,stop_kind:"pickup",
-        latitude:pickupLat,longitude:pickupLng,address:String(pickup["address"]??""),
-        contact_name:String(pickup["contactName"]??""),contact_phone:String(pickup["contactPhone"]??""),
-        instructions:String(pickup["instructions"]??""),
-      },
-      {
-        job_id:dispatchJobId,tenant_id:input.tenantId,position:1,stop_kind:"dropoff",
-        latitude:dropLat,longitude:dropLng,address:String(dropoff["address"]??""),
-        contact_name:String(dropoff["contactName"]??""),contact_phone:String(dropoff["contactPhone"]??""),
-        instructions:String(dropoff["instructions"]??""),
-      },
-    ]);
-    if(stops.error)throw new Error("Dispatch stops require reconciliation");
-    externalRef=String(dispatchJobId);
-    courier={agentId:agent.id,name:agent.name,phone:agent.phone};
+    return bookOwnFleet(db,input,quote.id);
   }else{
     const settings=asObject(account.settings);
     const binding=courierConnection(account,settings["connectorBaseUrl"],process.env);
@@ -337,8 +295,8 @@ async function executeBooking(db:any,input:{tenantId:string;productKey:string;re
     _provider_account:account.id,
     _provider:provider,
     _external_delivery_ref:externalRef,
-    _dispatch_job:dispatchJobId,
-    _status:provider==="own_fleet"?"driver_assigned":"accepted",
+    _dispatch_job:null,
+    _status:"accepted",
     _price:quote.price_minor,
     _currency:req.currency,
     _tracking_url:trackingUrl,
