@@ -1,0 +1,25 @@
+# Courier sandbox acceptance
+
+Keep external provider accounts disabled until the broker schema, service-role procedures, tenant entitlements and provider sandbox have been verified. Operations migrations 0040 and 0041 alone do not install the broker.
+
+## Server binding
+
+Choose a unique prefix such as OQ_COURIER_PILOT. Set the account credential handle to OQ_COURIER_PILOT_TOKEN. Store its value only in the server secret store. Use the same prefix for these server settings.
+
+| Suffix | Exact expected value |
+| --- | --- |
+| _ACCOUNT | Provider account UUID |
+| _TENANT | Tenant UUID |
+| _PRODUCT | Product key |
+| _PROVIDER | Provider key |
+| _URL | Approved HTTPS connector base URL without a trailing slash, query or fragment |
+
+The account connectorBaseUrl must match. Use an operator-controlled endpoint. Redirects are refused. Existing accounts without the binding will be skipped. Never use live provider credentials for acceptance.
+
+## Verify before enabling
+
+1. Run the operations concurrency job on a clean disposable database. Its courier test uses synthetic records and makes no external calls.
+2. With an authorised tenant and sandbox provider, request a quote. Require a non-empty quoteRef, integer priceMinor, pickupEtaMinutes, deliveryEtaMinutes and a future timestamp with timezone in expiresAt. The GBP adapter also accepts pricePence. Check wrong currency, stale quote and revoked account refusal.
+3. Attempt the same booking concurrently. Verify one provider reference, one final broker job and one charge in the sandbox. Repeat with a second tenant and verify isolation.
+4. Simulate a lost provider response. A claimed request stays in booking pending reconciliation. Look up the original request ID at the provider before any recovery. Never blindly resubmit. Check driver state, job and stops for interrupted fleet requests. Fleet reservation and job creation still require an atomic database procedure for launch.
+5. Verify signed status updates, cancellation and reconciliation against the provider sandbox before permitting production bookings.

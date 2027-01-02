@@ -1,3 +1,4 @@
+import {claimBooking,courierConnection,courierOffer} from "./courier-contract.server";
 import {covers,bookable} from "./operations";
 import {z} from "zod";
 import {
@@ -23,7 +24,7 @@ const schema=z.discriminatedUnion("operation",[
     dropoff:point,
     readyAt:z.string().datetime().nullable().optional(),
     orderValueMinor:z.number().int().nonnegative().default(0),
-    currency:z.string().min(3).max(3).default("GBP"),
+    currency:z.string().regex(/^[A-Za-z]{3}$/).default("GBP"),
     metadata:z.record(z.string(),z.unknown()).default({}),
   }),
   base.extend({
@@ -94,6 +95,7 @@ async function assertProduct(db:any,tenantId:string,productKey:string){
 async function connectorRequest(baseUrl:string,token:string,path:string,body:unknown){
   const response=await fetch(baseUrl.replace(/\/$/,"")+path,{
     method:"POST",
+    redirect:"error",
     headers:{"content-type":"application/json","authorization":"Bearer "+token},
     body:JSON.stringify(body),
     signal:AbortSignal.timeout(10_000),
@@ -106,12 +108,6 @@ async function connectorRequest(baseUrl:string,token:string,path:string,body:unk
   }
   if(!response.ok)throw new Error(String(payload["error"]??payload["message"]??("connector_http_"+response.status)));
   return payload;
-}
-
-function envToken(handle:unknown){
-  const key=String(handle??"").trim();
-  if(!/^[A-Z0-9_]{3,120}$/.test(key))return"";
-  return String(process.env[key]??"").trim();
 }
 
 async function loadRequest(db:any,tenantId:string,productKey:string,requestId:string){
@@ -136,9 +132,11 @@ async function executeQuotes(db:any,input:{tenantId:string;productKey:string;req
   );
   if(!candidates.length)throw new Error("No delivery provider account configured");
 
-  await db.from("delivery_quote_requests")
+  const claim=await db.from("delivery_quote_requests")
     .update({status:"quoting",updated_at:new Date().toISOString()})
-    .eq("id",req.id);
+    .eq("id",req.id).eq("tenant_id",input.tenantId).eq("product_key",input.productKey)
+    .in("status",["pending","failed","expired"]).select("id").maybeSingle();
+  if(claim.error||!claim.data)throw new Error("Quote request unavailable");
 
   const outcomes=await Promise.allSettled(candidates.map(async(account:any)=>{
     const provider=String(account.provider_key);
@@ -184,9 +182,9 @@ async function executeQuotes(db:any,input:{tenantId:string;productKey:string;req
       return data;
     }
 
-    const baseUrl=String(settings["connectorBaseUrl"]??"").trim();
-    const token=envToken(account.credential_handle);
-    if(!baseUrl||!token)return null;
+    const binding=courierConnection(account,settings["connectorBaseUrl"],process.env);
+    if(!binding)return null;
+    const {baseUrl,token}=binding;
     const payload=await connectorRequest(baseUrl,token,"/quote",{
       provider,
       request:{
@@ -197,13 +195,9 @@ async function executeQuotes(db:any,input:{tenantId:string;productKey:string;req
         currency:req.currency,
       },
     });
-    if(payload["available"]===false)return null;
-    const quoteRef=String(payload["quoteRef"]??"");
-    if(!quoteRef)return null;
-    const price=Math.max(0,Math.round(number(payload["priceMinor"]??payload["pricePence"],0)));
-    const pickupEta=Math.max(0,Math.round(number(payload["pickupEtaMinutes"],0)));
-    const deliveryEta=Math.max(0,Math.round(number(payload["deliveryEtaMinutes"],0)));
-    const expiresAt=typeof payload["expiresAt"]==="string"?payload["expiresAt"]:null;
+    const offer=courierOffer(payload,req.currency);
+    if(!offer)return null;
+    const {quoteRef,price,pickupEta,deliveryEta,expiresAt}=offer;
 
     const{data,error:quoteError}=await db.rpc("server_record_delivery_quote",{
       _request:req.id,
@@ -215,14 +209,18 @@ async function executeQuotes(db:any,input:{tenantId:string;productKey:string;req
       _delivery_eta:deliveryEta,
       _expires_at:expiresAt,
       _available:true,
-      _raw:payload,
+      _raw:{currency:req.currency},
     });
     if(quoteError)throw new Error(quoteError.message);
     return data;
   }));
 
   const succeeded=outcomes.filter(row=>row.status==="fulfilled"&&row.value).length;
-  if(!succeeded)throw new Error("No delivery provider returned a quote");
+  if(!succeeded){
+    await db.from("delivery_quote_requests").update({status:"failed",updated_at:new Date().toISOString()})
+      .eq("id",req.id).eq("tenant_id",input.tenantId).eq("product_key",input.productKey).eq("status","quoting");
+    throw new Error("No delivery provider returned a quote");
+  }
 
   const{data:selected,error:selectError}=await db.rpc("delivery_select_best_quote",{_request:req.id});
   if(selectError)throw new Error(selectError.message);
@@ -235,6 +233,7 @@ async function executeQuotes(db:any,input:{tenantId:string;productKey:string;req
 
 async function executeBooking(db:any,input:{tenantId:string;productKey:string;requestId:string}){
   let req=await loadRequest(db,input.tenantId,input.productKey,input.requestId);
+  if(!["quoted","selected"].includes(req.status))throw new Error("Fresh selection required");
   let quoteId=req.selected_quote_id as string|null;
   if(!quoteId){
     const{data,error}=await db.rpc("delivery_select_best_quote",{_request:req.id});
@@ -278,6 +277,11 @@ async function executeBooking(db:any,input:{tenantId:string;productKey:string;re
     if(agentError)throw new Error(agentError.message);
     if(!agent)throw new Error("No own-fleet driver available");
 
+    await claimBooking(db,req,quote.id);
+    const reserved=await db.from("dispatch_agents").update({status:"busy",updated_at:new Date().toISOString()})
+      .eq("tenant_id",input.tenantId).eq("product_key",input.productKey).eq("id",agent.id)
+      .eq("status","available").select("id").maybeSingle();
+    if(reserved.error||reserved.data?.id!==agent.id)throw new Error("Agent reservation unavailable");
     const job=await db.from("dispatch_jobs").insert({
       tenant_id:input.tenantId,
       product_key:input.productKey,
@@ -291,7 +295,7 @@ async function executeBooking(db:any,input:{tenantId:string;productKey:string;re
     }).select("id").single();
     if(job.error||!job.data)throw new Error(job.error?.message??"Dispatch job could not be created");
     dispatchJobId=job.data.id;
-    await db.from("dispatch_job_stops").insert([
+    const stops=await db.from("dispatch_job_stops").insert([
       {
         job_id:dispatchJobId,tenant_id:input.tenantId,position:0,stop_kind:"pickup",
         latitude:pickupLat,longitude:pickupLng,address:String(pickup["address"]??""),
@@ -305,14 +309,16 @@ async function executeBooking(db:any,input:{tenantId:string;productKey:string;re
         instructions:String(dropoff["instructions"]??""),
       },
     ]);
-    await db.from("dispatch_agents").update({status:"busy",updated_at:new Date().toISOString()}).eq("id",agent.id);
+    if(stops.error)throw new Error("Dispatch stops require reconciliation");
     externalRef=String(dispatchJobId);
     courier={agentId:agent.id,name:agent.name,phone:agent.phone};
   }else{
     const settings=asObject(account.settings);
-    const baseUrl=String(settings["connectorBaseUrl"]??"").trim();
-    const token=envToken(account.credential_handle);
-    if(!baseUrl||!token)throw new Error("Delivery connector is not configured");
+    const binding=courierConnection(account,settings["connectorBaseUrl"],process.env);
+    if(!binding)throw new Error("Delivery connector is not configured");
+    const {baseUrl,token}=binding;
+    if(!quote.expires_at||!(Date.parse(quote.expires_at)>Date.now()))throw new Error("Fresh quote required");
+    await claimBooking(db,req,quote.id);
     const payload=await connectorRequest(baseUrl,token,"/deliveries",{
       provider,
       quoteRef:quote.provider_quote_ref,
@@ -403,6 +409,7 @@ export async function serveDeliveryBroker(request:Request){
 
     if(input.operation==="route.select"){
       const req=await loadRequest(db,input.tenantId,input.productKey,input.requestId);
+      if(!["quoted","selected"].includes(req.status))throw new Error("Fresh selection required");
       const{data,error}=await db.rpc("delivery_select_best_quote",{_request:input.requestId});
       if(error)throw new Error(error.message);
       const{data:quote,error:quoteError}=await db.from("delivery_quotes")
@@ -439,8 +446,8 @@ export async function serveDeliveryBroker(request:Request){
   }catch(error){
     if(error instanceof z.ZodError)return reply({error:"Invalid delivery broker contract"},422);
     const message=error instanceof Error?error.message:"Delivery broker refused";
-    if(/credential|scope|authorization|expired|active tenant product/i.test(message))return reply({error:message},403);
-    if(/not found/i.test(message))return reply({error:message},404);
-    return reply({error:message},503);
+    if(/credential|scope|authorization|expired|active tenant product/i.test(message))return reply({error:"Delivery access refused"},403);
+    if(/not found/i.test(message))return reply({error:"Delivery record not found"},404);
+    return reply({error:"Delivery service unavailable. Check the request status before retrying."},503);
   }
 }
