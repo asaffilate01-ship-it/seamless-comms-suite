@@ -1,10 +1,14 @@
 import { nextSteps } from "@/modules/dispatch/next-step";
-import { recommend, validStop } from "@/modules/dispatch/operations";
+import {
+  planAssignments,
+  applyAssignments,
+  validStop,
+} from "@/modules/dispatch/operations";
 /* eslint-disable @typescript-eslint/no-explicit-any -- Dispatch view models are returned by post-generation migrations. */
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef } from "react";
 import { AppShell, StatusBadge } from "@/components/app/shell";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -109,6 +113,9 @@ function DispatchBoard({ tenantId }: { tenantId: string }) {
     [registration, setRegistration] = useState("");
   const [pickup, setPickup] = useState({ address: "", lat: "", lng: "" }),
     [dropoff, setDropoff] = useState({ address: "", lat: "", lng: "" });
+  const [priority, setPriority] = useState<
+    "low" | "normal" | "high" | "urgent"
+  >("normal");
   const [jobType, setJobType] = useState("food_delivery"),
     [externalRef, setExternalRef] = useState("");
   const [trackingToken, setTrackingToken] = useState("");
@@ -129,6 +136,69 @@ function DispatchBoard({ tenantId }: { tenantId: string }) {
     vehicles = ((data.data?.vehicles ?? []) as any[]).filter(
       (v) => v.product_key === productKey,
     );
+  const plan = useMemo(
+    () =>
+      planAssignments(
+        { tenant_id: tenantId, product_key: productKey },
+        jobs,
+        data.data?.agents ?? [],
+        data.data?.vehicles ?? [],
+      ),
+    [tenantId, productKey, jobs, data.data?.agents, data.data?.vehicles],
+  );
+  const [review, setReview] = useState<{
+    product: string;
+    picks: typeof plan.picks;
+  } | null>(null);
+  const applying = useRef(false);
+  async function confirmAllocation() {
+    if (
+      !review ||
+      !review.picks.length ||
+      review.product !== productKey ||
+      applying.current ||
+      saving
+    )
+      return;
+    applying.current = true;
+    setSaving(true);
+    try {
+      const latest = await data.refetch({ throwOnError: true });
+      if (!latest.isSuccess || !latest.data || latest.data.stopsUnavailable)
+        throw Error("Board unavailable");
+      const current = planAssignments(
+        { tenant_id: tenantId, product_key: productKey },
+        latest.data.jobs ?? [],
+        latest.data.agents ?? [],
+        latest.data.vehicles ?? [],
+      );
+      const outcome = await applyAssignments(
+        review.picks,
+        current.picks,
+        ({ jobId, agentId, vehicleId }) =>
+          assignFn({ data: { tenantId, jobId, agentId, vehicleId } }),
+      );
+      if (outcome.status === "changed")
+        toast.error(
+          "The plan changed. Review the refreshed board before assigning.",
+        );
+      else if (outcome.status === "interrupted")
+        toast.error(
+          outcome.confirmed +
+            " confirmed. Check the refreshed board before retrying.",
+        );
+      else toast.success(outcome.confirmed + " assignments confirmed");
+    } catch {
+      toast.error("Could not verify the board. Refresh to check assignments.");
+    } finally {
+      setReview(null);
+      await refresh().catch(() =>
+        toast.error("Refresh the board before continuing."),
+      );
+      applying.current = false;
+      setSaving(false);
+    }
+  }
   const exceptions = (operations.data?.exceptions ?? []) as any[],
     recommendations = (operations.data?.recommendations ?? []) as any[],
     externalJobs = (operations.data?.jobs ?? []) as any[];
@@ -234,10 +304,12 @@ function DispatchBoard({ tenantId }: { tenantId: string }) {
                       aria-label="Dispatch product"
                       value={productKey}
                       onChange={(e) => {
+                        setReview(null);
                         setProductKey(e.target.value);
                         setPickup({ address: "", lat: "", lng: "" });
                         setDropoff({ address: "", lat: "", lng: "" });
                         setExternalRef("");
+                        setPriority("normal");
                         setTrackingToken("");
                         setAgentName("");
                         setRegistration("");
@@ -252,7 +324,23 @@ function DispatchBoard({ tenantId }: { tenantId: string }) {
                       value={jobType}
                       onChange={(e) => setJobType(e.target.value)}
                       placeholder="food_delivery"
+                      aria-label="Job type"
                     />
+                    <label className="mt-3 block text-sm">
+                      Job priority
+                      <select
+                        className="mt-1 min-h-11 w-full rounded-md border bg-background px-3"
+                        value={priority}
+                        onChange={(e) =>
+                          setPriority(e.target.value as typeof priority)
+                        }
+                      >
+                        <option value="low">Low</option>
+                        <option value="normal">Normal</option>
+                        <option value="high">High</option>
+                        <option value="urgent">Urgent</option>
+                      </select>
+                    </label>
                     <Input
                       className="mt-3"
                       value={externalRef}
@@ -337,7 +425,7 @@ function DispatchBoard({ tenantId }: { tenantId: string }) {
                               productKey,
                               locationId: null,
                               jobType,
-                              priority: "normal",
+                              priority,
                               externalRef: externalRef || null,
                               stops: [
                                 {
@@ -356,6 +444,7 @@ function DispatchBoard({ tenantId }: { tenantId: string }) {
                             },
                           });
                           setExternalRef("");
+                          setPriority("normal");
                         }, "Job created")
                       }
                     >
@@ -431,14 +520,115 @@ function DispatchBoard({ tenantId }: { tenantId: string }) {
                   <div className="border-b p-5">
                     <h2 className="font-semibold">Dispatch board</h2>
                   </div>
+                  {!data.data.stopsUnavailable &&
+                    (plan.picks.length + plan.missingStops + plan.unmatched >
+                      0 ||
+                      review?.product === productKey) && (
+                      <section
+                        aria-label="Driver allocation"
+                        className="space-y-3 border-b bg-muted/30 p-4"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <h3 className="font-semibold">Driver allocation</h3>
+                            <p className="text-sm">
+                              {plan.picks.length} matched · {plan.unmatched}{" "}
+                              waiting for resources · {plan.missingStops}{" "}
+                              missing stops
+                            </p>
+                          </div>
+                          {review?.product !== productKey &&
+                            plan.picks.length > 0 && (
+                              <Button
+                                variant="outline"
+                                className="min-h-11"
+                                onClick={() =>
+                                  setReview({
+                                    product: productKey,
+                                    picks: plan.picks,
+                                  })
+                                }
+                              >
+                                Review matches
+                              </Button>
+                            )}
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          Priority first, then scheduled time. Each linked
+                          driver and vehicle appears once in the plan.
+                        </p>
+                        {review?.product === productKey && (
+                          <>
+                            <ul className="max-h-80 divide-y overflow-auto rounded-xl border bg-background">
+                              {review.picks.map((p) => (
+                                <li
+                                  className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm [overflow-wrap:anywhere]"
+                                  key={p.jobId}
+                                >
+                                  <div className="min-w-0">
+                                    <strong>{p.reference}</strong> ·{" "}
+                                    {p.priority}
+                                    <p>
+                                      {p.driver}
+                                      {p.vehicle ? " · " + p.vehicle : ""}
+                                    </p>
+                                  </div>
+                                  <Button
+                                    variant="outline"
+                                    className="min-h-11"
+                                    aria-label={"Exclude " + p.reference}
+                                    onClick={() =>
+                                      setReview({
+                                        ...review,
+                                        picks: review.picks.filter(
+                                          (x) => x.jobId !== p.jobId,
+                                        ),
+                                      })
+                                    }
+                                  >
+                                    Exclude
+                                  </Button>
+                                </li>
+                              ))}
+                            </ul>
+                            <p className="text-sm">
+                              Confirming assigns each job in order. If one
+                              fails, earlier assignments remain in place.
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              <Button
+                                className="min-h-11"
+                                disabled={!review.picks.length}
+                                onClick={() => void confirmAllocation()}
+                              >
+                                Confirm {review.picks.length}{" "}
+                                {review.picks.length === 1
+                                  ? "assignment"
+                                  : "assignments"}
+                              </Button>
+                              <Button
+                                className="min-h-11"
+                                variant="outline"
+                                onClick={() => setReview(null)}
+                              >
+                                Cancel review
+                              </Button>
+                            </div>
+                          </>
+                        )}
+                      </section>
+                    )}
                   <div className="divide-y">
                     {jobs.map((job) => {
-                      const match = recommend(job, agents, vehicles);
+                      const match = plan.picks.find((p) => p.jobId === job.id);
                       return (
                         <div key={job.id} className="p-4">
                           <div className="flex flex-wrap items-start justify-between gap-3">
                             <div>
-                              <b>{job.job_type}</b>
+                              <b>{job.job_type}</b>{" "}
+                              <span className="text-xs font-medium capitalize">
+                                {job.priority}
+                              </span>
                               <p className="text-xs text-muted-foreground">
                                 {job.product_key} · {job.external_ref || job.id}
                               </p>
@@ -486,25 +676,21 @@ function DispatchBoard({ tenantId }: { tenantId: string }) {
                                         data: {
                                           tenantId,
                                           jobId: job.id,
-                                          agentId: match.agent.id,
-                                          vehicleId: match.vehicle?.id ?? null,
+                                          agentId: match.agentId,
+                                          vehicleId: match.vehicleId,
                                         },
                                       }),
                                     "Job assigned",
                                   )
                                 }
                               >
-                                Assign {match.agent.name}
-                                {match.vehicle
-                                  ? " · " +
-                                    (match.vehicle.registration ||
-                                      match.vehicle.vehicle_type)
-                                  : ""}
+                                Assign {match.driver}
+                                {match.vehicle ? " · " + match.vehicle : ""}
                               </Button>
                             ) : (
                               <p className="mt-3 text-sm text-muted-foreground">
                                 {job.stops?.length
-                                  ? "No available match for this product, capacity and skill set."
+                                  ? "No free match in this plan. Check driver links, capacity, skills and vehicle availability."
                                   : "Stop details required for assignment."}
                               </p>
                             ))}

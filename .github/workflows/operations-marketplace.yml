@@ -2,6 +2,7 @@ name: Operations marketplace concurrency
 on:
   pull_request:
     paths:
+      - 'src/routes/_authenticated/app.dispatch.tsx'
       - 'drizzle/migrations/**'
       - 'verification/operations/**'
       - 'src/modules/commerce/**'
@@ -34,6 +35,7 @@ jobs:
         with:
           node-version: '22'
       - uses: oven-sh/setup-bun@v2
+      - run: node --experimental-strip-types verification/operations/dispatch-plan.mjs
       - run: bun install --frozen-lockfile
       - run: node verification/operations/marketplace-postgres.mjs
         env:
