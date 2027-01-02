@@ -47,3 +47,6 @@ jobs:
         env:
           OPS_DISPOSABLE: "1"
       - run: node --experimental-strip-types verification/operations/field-drafts.mjs
+      - run: node verification/operations/own-fleet-postgres.mjs
+        env:
+          OPS_DISPOSABLE: "1"
