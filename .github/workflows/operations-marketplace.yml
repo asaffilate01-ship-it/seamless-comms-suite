@@ -40,3 +40,6 @@ jobs:
       - run: node verification/operations/field-postgres.mjs
         env:
           OPS_DISPOSABLE: "1"
+      - run: node --experimental-strip-types verification/operations/courier-postgres.mjs
+        env:
+          OPS_DISPOSABLE: "1"
