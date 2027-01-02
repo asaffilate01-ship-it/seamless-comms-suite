@@ -7,6 +7,7 @@ on:
       - 'src/modules/commerce/**'
       - 'src/modules/dispatch/**'
       - 'src/routes/_authenticated/app.commerce.tsx'
+      - 'src/routes/_authenticated/app.agent.tsx'
       - '.github/workflows/operations-marketplace.yml'
 permissions:
   contents: read
@@ -43,3 +44,4 @@ jobs:
       - run: node --experimental-strip-types verification/operations/courier-postgres.mjs
         env:
           OPS_DISPOSABLE: "1"
+      - run: node --experimental-strip-types verification/operations/field-drafts.mjs
